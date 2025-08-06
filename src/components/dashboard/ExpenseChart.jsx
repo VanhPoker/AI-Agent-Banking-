@@ -1,98 +1,127 @@
-import React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import React from 'react';
+import { Card } from "@/components/ui/card";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+
+const expenseData = [
+  { name: 'Ăn uống', value: 4920000, color: '#FF6B6B', icon: '🍔' },
+  { name: 'Mua sắm', value: 3690000, color: '#4ECDC4', icon: '🛍️' },
+  { name: 'Di chuyển', value: 1845000, color: '#45B7D1', icon: '🚗' },
+  { name: 'Giải trí', value: 1230000, color: '#96CEB4', icon: '🎬' },
+  { name: 'Hóa đơn', value: 615000, color: '#FECA57', icon: '📄' },
+];
 
 const monthlyData = [
-  { month: "T1", amount: 8500000 },
-  { month: "T2", amount: 9200000 },
-  { month: "T3", amount: 7800000 },
-  { month: "T4", amount: 10500000 },
-  { month: "T5", amount: 11200000 },
-  { month: "T6", amount: 9800000 },
-  { month: "T7", amount: 12300000 },
+  { month: 'T1', income: 25000000, expense: 18000000 },
+  { month: 'T2', income: 27000000, expense: 19500000 },
+  { month: 'T3', income: 26000000, expense: 20000000 },
+  { month: 'T4', income: 28000000, expense: 18500000 },
+  { month: 'T5', income: 30000000, expense: 22000000 },
+  { month: 'T6', income: 29000000, expense: 21000000 },
+  { month: 'T7', income: 31000000, expense: 12300000 },
 ];
 
-const categoryData = [
-  { name: "Ăn uống", value: 4200000, color: "#FFD700" },
-  { name: "Di chuyển", value: 2100000, color: "#87CEEB" },
-  { name: "Mua sắm", value: 3200000, color: "#98FB98" },
-  { name: "Giải trí", value: 1800000, color: "#DDA0DD" },
-  { name: "Khác", value: 1000000, color: "#F0E68C" },
-];
-
-export default function ExpenseChart({ chartType = "bar" }) {
+export default function ExpenseChart({ chartType = 'pie' }) {
   const formatCurrency = (value) => {
-    return `${(value / 1000000).toFixed(1)}M`;
+    return new Intl.NumberFormat('vi-VN', {
+      style: 'currency',
+      currency: 'VND',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0
+    }).format(value);
   };
 
-  return (
-    <Card className="glass-effect smooth-shadow border-0">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-          📊 Chi tiêu tháng 7
-          <span className="text-sm font-normal text-gray-600">12.3M VND</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {chartType === "bar" ? (
-          <div className="h-40">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData}>
-                <XAxis 
-                  dataKey="month" 
-                  axisLine={false}
-                  tickLine={false}
-                  fontSize={12}
-                />
-                <YAxis hide />
-                <Bar 
-                  dataKey="amount" 
-                  fill="url(#goldGradient)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <defs>
-                  <linearGradient id="goldGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FFD700" />
-                    <stop offset="100%" stopColor="#DAA520" />
-                  </linearGradient>
-                </defs>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-          <div className="h-40">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={30}
-                  outerRadius={70}
-                  dataKey="value"
-                >
-                  {categoryData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+  const totalExpense = expenseData.reduce((sum, item) => sum + item.value, 0);
+
+  if (chartType === 'bar') {
+    return (
+      <Card className="p-6 shadow-luxury border-0">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900">Thu chi theo tháng</h3>
+          <div className="text-sm text-gray-500">7 tháng gần đây</div>
+        </div>
         
-        <div className="grid grid-cols-2 gap-2 mt-4">
-          {categoryData.slice(0, 4).map((item, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div 
-                className="w-3 h-3 rounded-full" 
-                style={{ backgroundColor: item.color }}
-              ></div>
-              <span className="text-xs text-gray-600">{item.name}</span>
-              <span className="text-xs font-medium ml-auto">{formatCurrency(item.value)}</span>
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={monthlyData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+            <XAxis dataKey="month" axisLine={false} tickLine={false} />
+            <YAxis 
+              axisLine={false} 
+              tickLine={false} 
+              tickFormatter={(value) => `${value / 1000000}M`}
+            />
+            <Tooltip 
+              formatter={(value) => formatCurrency(value)}
+              labelStyle={{ color: '#666', fontWeight: 'bold' }}
+              contentStyle={{ 
+                backgroundColor: 'white', 
+                border: 'none', 
+                borderRadius: '12px', 
+                boxShadow: '0 10px 40px rgba(0,0,0,0.1)' 
+              }}
+            />
+            <Legend />
+            <Bar dataKey="income" fill="#10B981" name="Thu nhập" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="expense" fill="#EF4444" name="Chi tiêu" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-6 shadow-luxury border-0">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-gray-900">Chi tiêu tháng 7</h3>
+        <div className="text-sm text-gray-500">{formatCurrency(totalExpense)}</div>
+      </div>
+      
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="relative">
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie
+                data={expenseData}
+                cx="50%"
+                cy="50%"
+                innerRadius={60}
+                outerRadius={90}
+                paddingAngle={2}
+                dataKey="value"
+              >
+                {expenseData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+          
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-xl font-bold text-gray-900">{formatCurrency(totalExpense)}</div>
+              <div className="text-xs text-gray-500">Tổng chi tiêu</div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="space-y-3">
+          {expenseData.map((item, index) => (
+            <div key={index} className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-lg">{item.icon}</span>
+                <div>
+                  <p className="font-medium text-gray-900">{item.name}</p>
+                  <p className="text-sm text-gray-500">
+                    {((item.value / totalExpense) * 100).toFixed(1)}%
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="font-semibold text-gray-900">{formatCurrency(item.value)}</p>
+              </div>
             </div>
           ))}
         </div>
-      </CardContent>
+      </div>
     </Card>
   );
 }

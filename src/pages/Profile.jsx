@@ -1,0 +1,202 @@
+import React, { useState } from 'react';
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { 
+  User, 
+  Phone, 
+  Mail, 
+  MapPin, 
+  Calendar,
+  Camera,
+  Edit3,
+  Save,
+  X
+} from 'lucide-react';
+
+export default function Profile() {
+  const [isEditing, setIsEditing] = useState(false);
+  const [userInfo, setUserInfo] = useState({
+    fullName: 'Nguyễn Văn A',
+    email: 'nguyenvana@email.com',
+    phone: '0987654321',
+    address: '123 Đường ABC, Quận 1, TP.HCM',
+    dateOfBirth: '1990-01-15',
+    idNumber: '123456789',
+    joinDate: '2020-03-15'
+  });
+
+  const handleSave = () => {
+    setIsEditing(false);
+    // Save logic here
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    // Reset form logic here
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
+      <div className="px-6 py-8 max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">Hồ sơ cá nhân</h1>
+            <p className="text-gray-600">Quản lý thông tin tài khoản của bạn</p>
+          </div>
+          {!isEditing ? (
+            <Button onClick={() => setIsEditing(true)} className="gold-gradient text-white">
+              <Edit3 className="w-4 h-4 mr-2" />
+              Chỉnh sửa
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleCancel}>
+                <X className="w-4 h-4 mr-2" />
+                Hủy
+              </Button>
+              <Button onClick={handleSave} className="gold-gradient text-white">
+                <Save className="w-4 h-4 mr-2" />
+                Lưu
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Profile Picture */}
+          <Card className="p-6 shadow-luxury border-0 lg:col-span-1">
+            <div className="text-center">
+              <div className="relative inline-block mb-4">
+                <Avatar className="w-24 h-24">
+                  <AvatarImage src="" />
+                  <AvatarFallback className="text-2xl bg-gradient-to-r from-blue-500 to-purple-500 text-white">
+                    {userInfo.fullName.split(' ').map(n => n[0]).join('')}
+                  </AvatarFallback>
+                </Avatar>
+                {isEditing && (
+                  <button className="absolute bottom-0 right-0 w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white hover:bg-blue-600">
+                    <Camera className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">{userInfo.fullName}</h3>
+              <p className="text-sm text-gray-500 mb-4">ID: #123456789</p>
+              
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center justify-center gap-2 text-gray-600">
+                  <Calendar className="w-4 h-4" />
+                  <span>Tham gia từ {new Date(userInfo.joinDate).getFullYear()}</span>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Personal Information */}
+          <Card className="p-6 shadow-luxury border-0 lg:col-span-2">
+            <h3 className="text-lg font-semibold text-gray-900 mb-6">Thông tin cá nhân</h3>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <Label htmlFor="fullName">Họ và tên</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    id="fullName"
+                    value={userInfo.fullName}
+                    onChange={(e) => setUserInfo({...userInfo, fullName: e.target.value})}
+                    disabled={!isEditing}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    id="email"
+                    type="email"
+                    value={userInfo.email}
+                    onChange={(e) => setUserInfo({...userInfo, email: e.target.value})}
+                    disabled={!isEditing}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="phone">Số điện thoại</Label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    id="phone"
+                    value={userInfo.phone}
+                    onChange={(e) => setUserInfo({...userInfo, phone: e.target.value})}
+                    disabled={!isEditing}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="dateOfBirth">Ngày sinh</Label>
+                <div className="relative">
+                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    id="dateOfBirth"
+                    type="date"
+                    value={userInfo.dateOfBirth}
+                    onChange={(e) => setUserInfo({...userInfo, dateOfBirth: e.target.value})}
+                    disabled={!isEditing}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <Label htmlFor="address">Địa chỉ</Label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 text-gray-400 w-4 h-4" />
+                  <Input
+                    id="address"
+                    value={userInfo.address}
+                    onChange={(e) => setUserInfo({...userInfo, address: e.target.value})}
+                    disabled={!isEditing}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="idNumber">CMND/CCCD</Label>
+                <Input
+                  id="idNumber"
+                  value={userInfo.idNumber}
+                  onChange={(e) => setUserInfo({...userInfo, idNumber: e.target.value})}
+                  disabled={!isEditing}
+                />
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Account Security */}
+        <Card className="p-6 shadow-luxury border-0 mt-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-6">Bảo mật tài khoản</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <Button variant="outline" className="h-12">
+              Đổi mật khẩu
+            </Button>
+            <Button variant="outline" className="h-12">
+              Cài đặt xác thực 2 lớp
+            </Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
