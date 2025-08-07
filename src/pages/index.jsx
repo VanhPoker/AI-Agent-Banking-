@@ -1,4 +1,4 @@
-import Layout from "../Layout.jsx";
+import Layout from "./Layout.jsx";
 
 import Dashboard from "./Dashboard";
 import AIChat from "./AIChat";
@@ -73,6 +73,7 @@ function PagesContent() {
                 <Route path="/Settings" element={<Settings />} />
                 <Route path="/Topup" element={<Topup />} />
                 <Route path="/Transfer" element={<Transfer />} />
+                <Route path="*" element={<Dashboard />} />
             </Routes>
         </Layout>
     );
