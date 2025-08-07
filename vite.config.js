@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
@@ -6,6 +7,7 @@ import path from 'path'
 export default defineConfig({
   plugins: [react()],
   server: {
+    port: 8080,
     allowedHosts: true
   },
   resolve: {
@@ -21,4 +23,7 @@ export default defineConfig({
       },
     },
   },
+  define: {
+    '__WS_TOKEN__': JSON.stringify(''),
+  }
 }) 
