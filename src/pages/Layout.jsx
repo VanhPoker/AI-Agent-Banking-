@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -94,13 +95,15 @@ export default function Layout({ children, currentPageName }) {
       <header className="glass-effect sticky top-0 z-50 px-6 py-4">
         <div className="flex items-center justify-between max-w-7xl mx-auto">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 gold-gradient rounded-xl flex items-center justify-center shadow-lg">
-              <span className="text-white font-bold text-lg">PV</span>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">PVCombank</h1>
-              <p className="text-xs text-gray-500">Digital Banking</p>
-            </div>
+            <Link to={createPageUrl("Dashboard")} className="flex items-center gap-3">
+                <div className="w-10 h-10 gold-gradient rounded-xl flex items-center justify-center shadow-lg">
+                <span className="text-white font-bold text-lg">PV</span>
+                </div>
+                <div>
+                <h1 className="text-xl font-bold text-gray-900">PVCombank</h1>
+                <p className="text-xs text-gray-500">Digital Banking</p>
+                </div>
+            </Link>
           </div>
           
           <div className="flex items-center gap-3">

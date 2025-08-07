@@ -2,71 +2,16 @@ import React, { useState } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Bell, 
-  Check, 
-  Trash2, 
-  Settings,
-  CreditCard,
-  ArrowUpRight,
-  ArrowDownLeft,
-  AlertTriangle,
-  Gift
-} from 'lucide-react';
+import { Bell, Check, Trash2, Settings, CreditCard, ArrowUpRight, ArrowDownLeft, AlertTriangle, Gift } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 const notifications = [
-  {
-    id: 1,
-    type: 'transaction',
-    icon: ArrowUpRight,
-    title: 'Giao dịch chuyển tiền',
-    message: 'Bạn đã chuyển 1,000,000 VND cho Nguyễn Văn A thành công',
-    time: new Date('2024-07-15T10:30:00'),
-    read: false,
-    color: 'text-red-600 bg-red-100'
-  },
-  {
-    id: 2,
-    type: 'income',
-    icon: ArrowDownLeft,
-    title: 'Nhận tiền',
-    message: 'Bạn đã nhận 500,000 VND từ Trần Thị B',
-    time: new Date('2024-07-14T15:20:00'),
-    read: false,
-    color: 'text-green-600 bg-green-100'
-  },
-  {
-    id: 3,
-    type: 'card',
-    icon: CreditCard,
-    title: 'Thanh toán thẻ tín dụng',
-    message: 'Thanh toán 250,000 VND tại Starbucks Coffee',
-    time: new Date('2024-07-14T14:15:00'),
-    read: true,
-    color: 'text-blue-600 bg-blue-100'
-  },
-  {
-    id: 4,
-    type: 'alert',
-    icon: AlertTriangle,
-    title: 'Cảnh báo bảo mật',
-    message: 'Phát hiện đăng nhập từ thiết bị mới',
-    time: new Date('2024-07-13T22:00:00'),
-    read: false,
-    color: 'text-orange-600 bg-orange-100'
-  },
-  {
-    id: 5,
-    type: 'promotion',
-    icon: Gift,
-    title: 'Ưu đãi đặc biệt',
-    message: 'Miễn phí chuyển tiền liên ngân hàng trong tháng 7',
-    time: new Date('2024-07-13T09:00:00'),
-    read: true,
-    color: 'text-purple-600 bg-purple-100'
-  }
+  { id: 1, type: 'transaction', icon: ArrowUpRight, title: 'Giao dịch chuyển tiền', message: 'Bạn đã chuyển 1,000,000 VND cho Nguyễn Văn A thành công', time: new Date('2024-07-15T10:30:00'), read: false, color: 'text-red-600 bg-red-100' },
+  { id: 2, type: 'income', icon: ArrowDownLeft, title: 'Nhận tiền', message: 'Bạn đã nhận 500,000 VND từ Trần Thị B', time: new Date('2024-07-14T15:20:00'), read: false, color: 'text-green-600 bg-green-100' },
+  { id: 3, type: 'card', icon: CreditCard, title: 'Thanh toán thẻ tín dụng', message: 'Thanh toán 250,000 VND tại Starbucks Coffee', time: new Date('2024-07-14T14:15:00'), read: true, color: 'text-blue-600 bg-blue-100' },
+  { id: 4, type: 'alert', icon: AlertTriangle, title: 'Cảnh báo bảo mật', message: 'Phát hiện đăng nhập từ thiết bị mới', time: new Date('2024-07-13T22:00:00'), read: false, color: 'text-orange-600 bg-orange-100' },
+  { id: 5, type: 'promotion', icon: Gift, title: 'Ưu đãi đặc biệt', message: 'Miễn phí chuyển tiền liên ngân hàng trong tháng 7', time: new Date('2024-07-13T09:00:00'), read: true, color: 'text-purple-600 bg-purple-100' }
 ];
 
 export default function Notifications() {
@@ -74,11 +19,9 @@ export default function Notifications() {
   const [filter, setFilter] = useState('all');
 
   const markAsRead = (id) => {
-    setNotificationList(prev => 
-      prev.map(notif => 
-        notif.id === id ? { ...notif, read: true } : notif
-      )
-    );
+    setNotificationList(prev => prev.map(notif => 
+      notif.id === id ? { ...notif, read: true } : notif
+    ));
   };
 
   const deleteNotification = (id) => {
@@ -86,9 +29,7 @@ export default function Notifications() {
   };
 
   const markAllAsRead = () => {
-    setNotificationList(prev => 
-      prev.map(notif => ({ ...notif, read: true }))
-    );
+    setNotificationList(prev => prev.map(notif => ({ ...notif, read: true })));
   };
 
   const filteredNotifications = notificationList.filter(notif => {

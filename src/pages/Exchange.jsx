@@ -23,30 +23,48 @@ export default function Exchange() {
   const [amount, setAmount] = useState('');
   const [convertedAmount, setConvertedAmount] = useState('');
 
-  const formatCurrency = (amount, currency) => {
+  const formatDisplayCurrency = (amountStr, currency) => {
+    if (!amountStr) return '';
+    const number = parseFloat(amountStr);
     return new Intl.NumberFormat('vi-VN', {
       minimumFractionDigits: currency === 'VND' ? 0 : 2,
       maximumFractionDigits: currency === 'VND' ? 0 : 2
-    }).format(amount);
+    }).format(number);
   };
 
-  const convertCurrency = () => {
-    if (!amount) return;
-    
-    const fromRate = currencies.find(c => c.code === fromCurrency)?.rate || 1;
-    const toRate = currencies.find(c => c.code === toCurrency)?.rate || 1;
-    
-    const result = (parseFloat(amount) * toRate) / fromRate;
-    setConvertedAmount(result.toString());
+  const convertCurrency = (currentAmount, from, to) => {
+    if (!currentAmount) return '';
+    const fromRate = currencies.find(c => c.code === from)?.rate || 1;
+    const toRate = currencies.find(c => c.code === to)?.rate || 1;
+    const result = (parseFloat(currentAmount) * fromRate) / toRate;
+    return result.toFixed(to === 'VND' ? 0 : 2);
+  };
+
+  const handleAmountChange = (e) => {
+    const newAmount = e.target.value;
+    setAmount(newAmount);
+    setConvertedAmount(convertCurrency(newAmount, fromCurrency, toCurrency));
+  };
+  
+  const handleFromCurrencyChange = (newFrom) => {
+    setFromCurrency(newFrom);
+    setConvertedAmount(convertCurrency(amount, newFrom, toCurrency));
+  };
+
+  const handleToCurrencyChange = (newTo) => {
+    setToCurrency(newTo);
+    setConvertedAmount(convertCurrency(amount, fromCurrency, newTo));
   };
 
   const swapCurrencies = () => {
-    setFromCurrency(toCurrency);
-    setToCurrency(fromCurrency);
+    const newFrom = toCurrency;
+    const newTo = fromCurrency;
+    setFromCurrency(newFrom);
+    setToCurrency(newTo);
     setAmount(convertedAmount);
     setConvertedAmount(amount);
   };
-
+  
   const getCurrentRate = () => {
     const fromRate = currencies.find(c => c.code === fromCurrency)?.rate || 1;
     const toRate = currencies.find(c => c.code === toCurrency)?.rate || 1;
@@ -75,7 +93,7 @@ export default function Exchange() {
               <div key={currency.code} className="text-center p-3 bg-gray-50 rounded-lg">
                 <div className="text-2xl mb-1">{currency.flag}</div>
                 <div className="text-sm font-medium text-gray-900">{currency.code}</div>
-                <div className="text-xs text-gray-600">{formatCurrency(currency.rate)} VND</div>
+                <div className="text-xs text-gray-600">{formatDisplayCurrency(currency.rate, 'VND')} VND</div>
               </div>
             ))}
           </div>
@@ -90,7 +108,7 @@ export default function Exchange() {
             <div>
               <Label>Từ</Label>
               <div className="flex gap-2">
-                <Select value={fromCurrency} onValueChange={setFromCurrency}>
+                <Select value={fromCurrency} onValueChange={handleFromCurrencyChange}>
                   <SelectTrigger className="w-32">
                     <SelectValue />
                   </SelectTrigger>
@@ -103,9 +121,14 @@ export default function Exchange() {
                   </SelectContent>
                 </Select>
                 <Input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  type="text"
+                  value={formatDisplayCurrency(amount, fromCurrency)}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/,/g, '');
+                    if (!isNaN(value)) {
+                       handleAmountChange({ target: { value } });
+                    }
+                  }}
                   placeholder="Nhập số tiền"
                   className="flex-1"
                 />
@@ -128,7 +151,7 @@ export default function Exchange() {
             <div>
               <Label>Sang</Label>
               <div className="flex gap-2">
-                <Select value={toCurrency} onValueChange={setToCurrency}>
+                <Select value={toCurrency} onValueChange={handleToCurrencyChange}>
                   <SelectTrigger className="w-32">
                     <SelectValue />
                   </SelectTrigger>
@@ -141,8 +164,8 @@ export default function Exchange() {
                   </SelectContent>
                 </Select>
                 <Input
-                  type="number"
-                  value={convertedAmount}
+                  type="text"
+                  value={formatDisplayCurrency(convertedAmount, toCurrency)}
                   readOnly
                   placeholder="Kết quả quy đổi"
                   className="flex-1 bg-gray-50"
@@ -155,14 +178,10 @@ export default function Exchange() {
               <div className="bg-blue-50 p-3 rounded-lg">
                 <p className="text-sm text-blue-800">
                   <TrendingUp className="w-4 h-4 inline mr-1" />
-                  Tỷ giá hiện tại: 1 {fromCurrency} = {formatCurrency(getCurrentRate())} {toCurrency}
+                  Tỷ giá hiện tại: 1 {fromCurrency} = {formatDisplayCurrency(getCurrentRate(), toCurrency)} {toCurrency}
                 </p>
               </div>
             )}
-
-            <Button onClick={convertCurrency} className="w-full gold-gradient text-white">
-              Quy đổi
-            </Button>
           </div>
         </Card>
 

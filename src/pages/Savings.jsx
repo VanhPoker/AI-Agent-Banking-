@@ -5,24 +5,8 @@ import { Progress } from "@/components/ui/progress";
 import { PiggyBank, Plus, Target, TrendingUp } from 'lucide-react';
 
 const savingsGoals = [
-  {
-    id: 1,
-    name: 'Du lịch Nhật Bản',
-    target: 50000000,
-    current: 32000000,
-    deadline: '2024-12-31',
-    category: 'travel',
-    monthly: 3000000
-  },
-  {
-    id: 2,
-    name: 'Mua laptop mới',
-    target: 25000000,
-    current: 18000000,
-    deadline: '2024-09-30',
-    category: 'technology',
-    monthly: 2500000
-  }
+  { id: 1, name: 'Du lịch Nhật Bản', target: 50000000, current: 32000000, deadline: '2024-12-31', category: 'travel', monthly: 3000000 },
+  { id: 2, name: 'Mua laptop mới', target: 25000000, current: 18000000, deadline: '2024-09-30', category: 'technology', monthly: 2500000 }
 ];
 
 export default function Savings() {

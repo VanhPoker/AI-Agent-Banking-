@@ -1,582 +1,376 @@
+
 import React, { useState, useRef, useEffect } from 'react';
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Bot,
-  Send,
-  ArrowLeft,
-  Mic,
-  MicOff,
-  Phone,
-  PhoneCall
-} from 'lucide-react';
+import { Bot, Send, ArrowLeft, Mic, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
-// Import all response cards
-import BalanceCard from '../components/ai/response_cards/BalanceCard';
-import ExpenseCard from '../components/ai/response_cards/ExpenseCard';
-import SavingsGoalCard from '../components/ai/response_cards/SavingsGoalCard';
-import ConfirmationCard from '../components/ai/response_cards/ConfirmationCard.jsx';
-import DisambiguationCard from '../components/ai/response_cards/DisambiguationCard';
-import SuggestionCard from '../components/ai/response_cards/SuggestionCard';
-import CreditScoreCard from '../components/ai/response_cards/CreditScoreCard';
-import TransactionSuccessCard from '../components/ai/response_cards/TransactionSuccessCard';
-import TransferFormCard from '../components/ai/response_cards/TransferFormCard';
-import InvestmentCard from '../components/ai/response_cards/InvestmentCard';
-import InvestmentPortfolioCard from '../components/ai/response_cards/InvestmentPortfolioCard';
-import BillSetupCard from '../components/ai/response_cards/BillSetupCard';
-import LoanComparisonCard from '../components/ai/response_cards/LoanComparisonCard';
-import SecurityAlertCard from '../components/ai/response_cards/SecurityAlertCard';
-import TrendAnalysisCard from '../components/ai/response_cards/TrendAnalysisCard';
-import InterestRateCard from '../components/ai/response_cards/InterestRateCard';
-import BudgetSetupCard from '../components/ai/response_cards/BudgetSetupCard';
-import ReminderCard from '../components/ai/response_cards/ReminderCard';
-import SearchResultCard from '../components/ai/response_cards/SearchResultCard';
-import ReportCard from '../components/ai/response_cards/ReportCard';
-import PromotionCard from '../components/ai/response_cards/PromotionCard';
-import HelpCard from '../components/ai/response_cards/HelpCard';
-import TransactionDetailCard from '../components/ai/response_cards/TransactionDetailCard';
-import BudgetSuccessCard from '../components/ai/response_cards/BudgetSuccessCard';
-import SavingsSuccessCard from '../components/ai/response_cards/SavingsSuccessCard';
-import CreditTipsCard from '../components/ai/response_cards/CreditTipsCard';
-import BillSuccessCard from '../components/ai/response_cards/BillSuccessCard';
-import BankComparisonCard from '../components/ai/response_cards/BankComparisonCard';
-import InvestmentOptionsCard from '../components/ai/response_cards/InvestmentOptionsCard';
-import InvestmentConfirmCard from '../components/ai/response_cards/InvestmentConfirmCard';
+// Import AI Agent System
+import ActionManager from '../components/ai/core/ActionManager';
+import { TransferWidgetDefinition } from '../components/ai/core/TransferWidget';
+import { BalanceWidgetDefinition } from '../components/ai/core/BalanceWidget';
+import { ExpenseWidgetDefinition } from '../components/ai/core/ExpenseWidget';
+import { SavingsWidgetDefinition } from '../components/ai/core/SavingsWidget';
+import { CreditScoreWidgetDefinition } from '../components/ai/core/CreditScoreWidget';
+import { InvestmentWidgetDefinition } from '../components/ai/core/InvestmentWidget';
+import { BillPaymentWidgetDefinition } from '../components/ai/core/BillPaymentWidget';
+import { LoanWidgetDefinition } from '../components/ai/core/LoanWidget';
+import { BudgetWidgetDefinition } from '../components/ai/core/BudgetWidget';
+import { FinancialGoalWidgetDefinition } from '../components/ai/core/FinancialGoalWidget';
+import { InterestInfoWidgetDefinition } from '../components/ai/core/InterestInfoWidget';
+import { EmergencyWidgetDefinition } from '../components/ai/core/EmergencyWidget';
+import { SecurityWidgetDefinition } from '../components/ai/core/SecurityWidget';
+import { PromotionWidgetDefinition } from '../components/ai/core/PromotionWidget';
+import { InsuranceWidgetDefinition } from '../components/ai/core/InsuranceWidget';
+import { HelpWidgetDefinition } from '../components/ai/core/HelpWidget';
+import { TaxWidgetDefinition } from '../components/ai/core/TaxWidget';
+import { ReminderWidgetDefinition } from '../components/ai/core/ReminderWidget';
+import { ComparisonWidgetDefinition } from '../components/ai/core/ComparisonWidget';
+import { HistoryWidgetDefinition } from '../components/ai/core/HistoryWidget';
+import { ReportWidgetDefinition } from '../components/ai/core/ReportWidget';
+import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget';
+import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget';
+import WidgetRenderer from '../components/ai/widgets/WidgetRenderer';
 
-const ResponseComponents = {
-  BalanceCard, ExpenseCard, SavingsGoalCard, ConfirmationCard, DisambiguationCard,
-  SuggestionCard, CreditScoreCard, TransactionSuccessCard, TransferFormCard,
-  InvestmentCard, InvestmentPortfolioCard, BillSetupCard, LoanComparisonCard,
-  SecurityAlertCard, TrendAnalysisCard, InterestRateCard, BudgetSetupCard,
-  ReminderCard, SearchResultCard, ReportCard, PromotionCard, HelpCard,
-  TransactionDetailCard, BudgetSuccessCard, SavingsSuccessCard, CreditTipsCard,
-  BillSuccessCard, BankComparisonCard, InvestmentOptionsCard, InvestmentConfirmCard
-};
-
-// Keep existing demoScenarios and proactiveScenarios arrays
-const demoScenarios = [
-  { id: 1, triggers: ["chuyển 1,000,000 vnd cho nguyễn văn a", "chuyển 1 triệu cho nguyễn văn a", "chuyển 1m cho nguyễn văn a"], responseComponent: 'ConfirmationCard',
-    responseData: { title: "Xác nhận chuyển tiền", details: [
-      { label: "Người nhận", value: "Nguyễn Văn A" },
-      { label: "Số tài khoản", value: "123456789" },
-      { label: "Số tiền", value: 1000000 }
-    ], confirmText: "Xác nhận", cancelText: "Hủy" }
-  },
-  { id: 2, triggers: ["tôi muốn chuyển tiền", "chuyển tiền"], responseComponent: 'TransferFormCard', responseData: {} },
-  { id: 3, triggers: ["chuyển 500,000 vnd cho anh tuấn", "chuyển 500k cho tuấn"], responseComponent: 'DisambiguationCard',
-    responseData: { title: "Tôi tìm thấy hai người tên 'Tuấn':", options: [
-      { name: "Nguyễn Anh Tuấn", accountNumber: "0987654321" },
-      { name: "Lê Văn Tuấn", accountNumber: "0123456789" }
-    ]}
-  },
-  { id: 4, triggers: ["số dư tài khoản của tôi là bao nhiêu", "kiểm tra số dư", "xem số dư", "số dư của tôi?"], responseComponent: 'BalanceCard', responseData: {} },
-  { id: 5, triggers: ["cho tôi biết về chi tiêu tháng này", "chi tiêu tháng này", "phân tích chi tiêu"], responseComponent: 'ExpenseCard', responseData: {} },
-  { id: 6, triggers: ["tôi muốn tiết kiệm để đi du lịch", "tiết kiệm du lịch", "lập kế hoạch tiết kiệm", "tiết kiệm đi du lịch"], responseComponent: 'SavingsGoalCard', responseData: {} },
-  { id: 8, triggers: ["tôi muốn đầu tư", "gợi ý đầu tư", "đầu tư gì"], responseComponent: 'InvestmentCard', responseData: {} },
-  { id: 9, triggers: ["điểm tín dụng của tôi là bao nhiêu", "kiểm tra điểm tín dụng", "xem điểm tín dụng"], responseComponent: 'CreditScoreCard',
-    responseData: { score: 720, level: "Tốt" }
-  },
-  { id: 10, triggers: ["thiết lập thanh toán hóa đơn tự động", "thanh toán hóa đơn tự động", "tự động thanh toán"], responseComponent: 'BillSetupCard', responseData: {} },
-  { id: 11, triggers: ["tôi cần vay tiền", "so sánh khoản vay", "vay tiền"], responseComponent: 'LoanComparisonCard', responseData: {} },
-  { id: 13, triggers: ["xu hướng chi tiêu", "phân tích xu hướng", "chi tiêu 3 tháng qua"], responseComponent: 'TrendAnalysisCard', responseData: {} },
-  { id: 14, triggers: ["lãi suất tiết kiệm hiện tại", "lãi suất tiết kiệm", "lãi suất"], responseComponent: 'InterestRateCard', responseData: {} },
-  { id: 15, triggers: ["tôi không biết cách sử dụng", "trợ giúp", "hướng dẫn"], responseComponent: 'HelpCard', responseData: {} },
-  { id: 17, triggers: ["gửi cho tôi báo cáo tài chính", "báo cáo tài chính", "báo cáo tháng"], responseComponent: 'ReportCard', responseData: {} },
-  { id: 18, triggers: ["đặt ngân sách cho mua sắm", "ngân sách mua sắm", "đặt ngân sách"], responseComponent: 'BudgetSetupCard', responseData: {} },
-  { id: 19, triggers: ["nhắc tôi thanh toán hóa đơn điện", "nhắc nhở thanh toán", "đặt nhắc nhở", "nhắc tôi thanh toán điện"], responseComponent: 'ReminderCard', responseData: {} },
-  { id: 20, triggers: ["tìm giao dịch chuyển khoản cho nguyễn văn a", "tìm giao dịch", "tìm kiếm giao dịch"], responseComponent: 'SearchResultCard', responseData: {} }
-];
-
-const proactiveScenarios = [
-  { id: 7, responseComponent: 'SuggestionCard',
-    responseData: { title: "💡 Mẹo tài chính", message: "Bạn đang chi nhiều cho ăn uống. Giảm 20% để tiết kiệm 1,000,000 VND.", actions: [
-      { label: "Đặt ngân sách", actionName: "show_budget_setup", isPrimary: true, icon: "check" },
-      { label: "Bỏ qua", actionName: "dismiss", isPrimary: false, icon: "x" }
-    ]}
-  },
-  { id: 12, responseComponent: 'SecurityAlertCard', responseData: {} },
-  { id: 16, responseComponent: 'PromotionCard', responseData: {} }
-];
-
+/**
+ * AIChat - Trang chính của AI Assistant với tích hợp Widget System
+ */
 export default function AIChat() {
-  const [messages, setMessages] = useState([
-    {
-      id: 1, sender: 'ai', timestamp: new Date(),
-      message: '👋 **Chào mừng bạn đến với AI Assistant của PVCombank!**\n\nTôi có thể giúp bạn:\n• Kiểm tra số dư và giao dịch\n• Chuyển tiền và thanh toán\n• Phân tích chi tiêu\n• Tư vấn tài chính\n• Và nhiều hơn nữa!\n\nHãy thử các gợi ý bên dưới hoặc đặt câu hỏi cho tôi! 💬',
-    }
-  ]);
-  
+  const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [isOnCall, setIsOnCall] = useState(false);
-  const [callDuration, setCallDuration] = useState(0);
   const messagesEndRef = useRef(null);
+  const messagesRef = useRef(messages); // Ref to hold the current messages state for event listener
+  const actionManagerRef = useRef(null);
   const navigate = useNavigate();
+  const proactiveTimer = useRef(null);
+
+  // Effect to keep messagesRef updated with the latest messages state
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const resetProactiveTimer = () => {
+    clearTimeout(proactiveTimer.current);
+    proactiveTimer.current = setTimeout(() => {
+      showProactiveSuggestion();
+    }, 20000); // 20 seconds of inactivity
+  };
+  
+  const showProactiveSuggestion = () => {
+    // Check if the last message was from the user or if there are no messages
+    // Use messagesRef.current for up-to-date messages
+    if (messagesRef.current.length === 0 || messagesRef.current[messagesRef.current.length - 1].sender === 'user') {
+      const suggestions = [
+        { trigger: 'Kích hoạt ưu đãi sinh nhật', category: 'promotion'},
+        { trigger: 'Bạn đã nghĩ đến việc đầu tư chưa?', category: 'investment'},
+        { trigger: 'Cùng đặt mục tiêu tiết kiệm nhé?', category: 'savings'}
+      ];
+      const randomSuggestion = suggestions[Math.floor(Math.random() * suggestions.length)];
+      
+      addMessage({
+          id: `proactive-${Date.now()}`,
+          sender: 'ai',
+          type: 'text',
+          content: '💡 **Gợi ý:** ' + randomSuggestion.trigger,
+          timestamp: new Date()
+      });
+      
+      processUserInput(randomSuggestion.trigger, 'PROACTIVE');
+    }
+  };
+
+  // Initialize Action Manager
+  useEffect(() => {
+    actionManagerRef.current = new ActionManager();
+    
+    // Register ALL widgets
+    actionManagerRef.current.registerWidget('transfer', TransferWidgetDefinition);
+    actionManagerRef.current.registerWidget('balance', BalanceWidgetDefinition);
+    actionManagerRef.current.registerWidget('expense', ExpenseWidgetDefinition);
+    actionManagerRef.current.registerWidget('savings', SavingsWidgetDefinition);
+    actionManagerRef.current.registerWidget('credit_score', CreditScoreWidgetDefinition);
+    actionManagerRef.current.registerWidget('investment', InvestmentWidgetDefinition);
+    actionManagerRef.current.registerWidget('bill_payment', BillPaymentWidgetDefinition);
+    actionManagerRef.current.registerWidget('loan', LoanWidgetDefinition);
+    actionManagerRef.current.registerWidget('budget', BudgetWidgetDefinition);
+    actionManagerRef.current.registerWidget('financial_goal', FinancialGoalWidgetDefinition);
+    actionManagerRef.current.registerWidget('interest_info', InterestInfoWidgetDefinition);
+    actionManagerRef.current.registerWidget('emergency', EmergencyWidgetDefinition);
+    actionManagerRef.current.registerWidget('security', SecurityWidgetDefinition);
+    actionManagerRef.current.registerWidget('promotion', PromotionWidgetDefinition);
+    actionManagerRef.current.registerWidget('insurance', InsuranceWidgetDefinition);
+    actionManagerRef.current.registerWidget('help', HelpWidgetDefinition);
+    actionManagerRef.current.registerWidget('tax', TaxWidgetDefinition);
+    actionManagerRef.current.registerWidget('reminder', ReminderWidgetDefinition);
+    actionManagerRef.current.registerWidget('comparison', ComparisonWidgetDefinition);
+    actionManagerRef.current.registerWidget('history', HistoryWidgetDefinition);
+    actionManagerRef.current.registerWidget('report', ReportWidgetDefinition);
+    actionManagerRef.current.registerWidget('search', SearchWidgetDefinition);
+    actionManagerRef.current.registerWidget('credit_card', CreditCardWidgetDefinition);
+    
+    actionManagerRef.current.addEventListener((eventType, data) => {
+      console.log('ActionManager Event:', eventType, data);
+      
+      if (eventType === 'flowCreated') {
+        // Use messagesRef.current to access the most current messages state
+        const existingMessageIndex = messagesRef.current.findIndex(msg => msg.flowId === data.flowId);
+        if (existingMessageIndex === -1) {
+            addMessage({
+              id: `widget-${data.flowId}`,
+              type: 'widget',
+              sender: 'ai',
+              widgetType: data.widgetType,
+              flowId: data.flowId,
+              state: data.state,
+              timestamp: new Date()
+            });
+        }
+      } else if (eventType === 'flowUpdated') {
+        updateMessage(`widget-${data.flowId}`, { state: data.state });
+      } else if (eventType === 'flowCompleted') {
+        updateMessage(`widget-${data.flowId}`, { isCompleted: true });
+        if (data.finalState.actionResult?.action === 'navigate') {
+            navigate(createPageUrl(data.finalState.actionResult.page));
+        }
+      }
+    });
+
+    addWelcomeMessage();
+    resetProactiveTimer();
+
+    return () => {
+      if (actionManagerRef.current) {
+        actionManagerRef.current.eventListeners = [];
+      }
+      clearTimeout(proactiveTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Call timer
-  useEffect(() => {
-    let interval = null;
-    if (isOnCall) {
-      interval = setInterval(() => {
-        setCallDuration(duration => duration + 1);
-      }, 1000);
-    } else if (!isOnCall && callDuration !== 0) {
-      clearInterval(interval);
-      setCallDuration(0);
-    }
-    return () => clearInterval(interval);
-  }, [isOnCall, callDuration]);
-
-  const formatTime = (date) => {
-    return new Intl.DateTimeFormat('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
+  const addMessage = (message) => {
+    setMessages(prev => [...prev, message]);
   };
 
-  const formatCallTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const findMatchingScenario = (message) => {
-    const lowerMessage = message.toLowerCase().trim();
-    return demoScenarios.find(scenario => 
-      scenario.triggers.some(trigger => 
-        lowerMessage.includes(trigger.toLowerCase()) || trigger.toLowerCase().includes(lowerMessage)
-      )
-    );
-  };
-
-  const handleSendMessage = async (message = inputMessage, isUserMessage = true) => {
-    if (!message.trim()) return;
-
-    if (isUserMessage) {
-      const userMessage = { id: Date.now(), sender: 'user', message, timestamp: new Date() };
-      setMessages(prev => [...prev, userMessage]);
-    }
-    
-    setInputMessage('');
-    setIsLoading(true);
-
-    const matchingScenario = findMatchingScenario(message);
-
-    setTimeout(() => {
-      if (matchingScenario) {
-        const aiMessage = {
-          id: Date.now() + 1, sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: matchingScenario.responseComponent,
-          responseData: matchingScenario.responseData || {},
-        };
-        setMessages(prev => [...prev, aiMessage]);
-      } else {
-        const aiMessage = {
-          id: Date.now() + 1, sender: 'ai', timestamp: new Date(),
-          message: "Tôi hiểu bạn đang tìm kiếm hỗ trợ! 🤔\n\nHiện tại tôi có thể giúp bạn với:\n• **Giao dịch**: Chuyển tiền, kiểm tra số dư\n• **Phân tích**: Chi tiêu, xu hướng tài chính\n• **Quản lý**: Tiết kiệm, ngân sách\n• **Tư vấn**: Đầu tư, vay vốn\n\nHãy thử hỏi: *\"Số dư tài khoản\"* hoặc *\"Chuyển tiền\"* nhé! 💡",
-        };
-        setMessages(prev => [...prev, aiMessage]);
-      }
-      setIsLoading(false);
-    }, 800);
+  const updateMessage = (messageId, updates) => {
+    setMessages(prev => prev.map(msg => 
+      msg.id === messageId ? { ...msg, ...updates } : msg
+    ));
   };
   
-  // Proactive messages
-  useEffect(() => {
-    const timers = [
-      setTimeout(() => addProactiveMessage(0), 15000),
-      setTimeout(() => addProactiveMessage(2), 45000),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, []);
+  const addWelcomeMessage = () => {
+     addMessage({
+      id: 'welcome',
+      type: 'text',
+      sender: 'ai',
+      content: '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
+      timestamp: new Date()
+    });
+  }
 
-  const addProactiveMessage = (index) => {
-    const scenario = proactiveScenarios[index];
-    if (scenario) {
-      const aiMessage = {
-        id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-        responseComponent: scenario.responseComponent,
-        responseData: scenario.responseData,
-      };
-      setMessages(prev => [...prev, aiMessage]);
+  const handleAIAction = async (actionData) => {
+    if (!actionManagerRef.current) return;
+    try {
+      setIsLoading(true);
+      const result = await actionManagerRef.current.processAction(actionData);
+      console.log('Action processed:', result);
+      
+      if (result?.actionResult?.action === 'navigate') {
+        navigate(createPageUrl(result.actionResult.page));
+      }
+
+      if (result && !result.success && result.error) {
+         addMessage({
+            id: Date.now(),
+            type: 'text', 
+            sender: 'ai',
+            content: `⚠️ **Lỗi**: ${result.error}`,
+            timestamp: new Date()
+          });
+      }
+    } catch (error) {
+      console.error('Action processing error:', error);
+      addMessage({
+        id: Date.now(),
+        type: 'text', 
+        sender: 'ai',
+        content: `❌ **Lỗi hệ thống**: ${error.message}`,
+        timestamp: new Date()
+      });
+    } finally {
+        setIsLoading(false);
     }
   };
 
-  const handleCardAction = (actionName, data = {}) => {
-    let responseMessage = {};
+  const handleWidgetAction = (actionData) => {
+    console.log('Widget Action received in AIChat:', actionData);
+    return handleAIAction(actionData);
+  };
 
-    switch (actionName) {
-      case 'confirm':
-        if (data && data.title && data.title.includes("chuyển tiền")) {
-          const details = data.details || [];
-          const amountDetail = details.find(d => d.label === "Số tiền");
-          const amount = amountDetail ? amountDetail.value : 0;
-          
-          responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-            responseComponent: 'TransactionSuccessCard',
-            responseData: { 
-              message: `✅ Chuyển thành công ${amount.toLocaleString('vi-VN')} VND!`,
-              newBalance: 46800000 - amount 
-            }
-          };
-        } else {
-          responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(),
-            message: "✅ Đã xác nhận thành công! Yêu cầu của bạn đang được xử lý.",
-          };
-        }
-        break;
-
-      case 'select_option':
-        if (data && data.name) {
-          const confirmData = {
-            title: "Xác nhận chuyển tiền",
-            details: [
-              { label: "Người nhận", value: data.name },
-              { label: "Số tài khoản", value: data.accountNumber },
-              { label: "Số tiền", value: 500000 }
-            ],
-            confirmText: "Xác nhận", cancelText: "Hủy"
-          };
-          responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-            responseComponent: 'ConfirmationCard',
-            responseData: confirmData
-          };
-        }
-        break;
-      
-      case 'show_budget_setup':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'BudgetSetupCard',
-          responseData: { category: data.category || 'shopping' }
-        };
-        break;
-
-      case 'confirm_budget_setup':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'BudgetSuccessCard',
-          responseData: { category: data.category, amount: data.amount }
-        };
-        break;
-
-      case 'submit_transfer':
-        if (data && data.recipient && data.amount) {
-          const confirmData = {
-            title: "Xác nhận chuyển tiền",
-            details: [
-              { label: "Người nhận", value: data.recipient },
-              { label: "Số tài khoản", value: data.accountNumber || "Tự động tìm" },
-              { label: "Số tiền", value: parseInt(data.amount) }
-            ],
-            confirmText: "Xác nhận", cancelText: "Hủy"
-          };
-          responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-            responseComponent: 'ConfirmationCard',
-            responseData: confirmData
-          };
-        }
-        break;
-
-      case 'setup_reminder':
-         responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: false,
-          message: `🔔 Đã đặt nhắc nhở thanh toán cho "${data.type}" vào lúc ${data.time} ngày ${new Date(data.date).toLocaleDateString('vi-VN')}.`,
-        };
-        break;
-
-      case 'setup_auto_pay':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'BillSuccessCard',
-          responseData: { billCount: 3 }
-        };
-        break;
-      
-      case 'apply_loan':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: false,
-          message: "📝 Yêu cầu vay của bạn đã được gửi! Chuyên viên của chúng tôi sẽ liên hệ với bạn trong 24 giờ làm việc để thẩm định.",
-        };
-        break;
-        
-      case 'confirm_transaction':
-        responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: false,
-            message: "✅ Cảm ơn bạn đã xác nhận! Giao dịch đã được ghi nhận.",
-        };
-        break;
-
-      case 'report_fraud':
-        responseMessage = {
-            id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: false,
-            message: "🔒 Thẻ của bạn đã được tạm khóa. Vui lòng liên hệ hotline 1900 1234 để được hỗ trợ khẩn cấp.",
-        };
-        break;
-
-      case 'view_transactions':
-      case 'view_receipt':
-      case 'view_transaction_details':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'TransactionDetailCard',
-          responseData: { title: "Chi tiết giao dịch" }
-        };
-        break;
-
-      case 'view_report_in_app':
-        setMessages(prev => [...prev, {
-          id: Date.now(), sender: 'ai', timestamp: new Date(),
-          message: "Đang chuyển bạn đến trang Phân tích tài chính..."
-        }]);
-        setTimeout(() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          navigate(createPageUrl("Analytics"));
-        }, 500);
-        return;
-
-      case 'view_detailed_analysis':
-        setMessages(prev => [...prev, {
-          id: Date.now(), sender: 'ai', timestamp: new Date(),
-          message: "Đang chuyển bạn đến trang Phân tích chi tiết..."
-        }]);
-        setTimeout(() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          navigate(createPageUrl("Analytics"));
-        }, 500);
-        return;
-
-      case 'view_portfolio_suggestions':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'InvestmentPortfolioCard',
-          responseData: { riskLevel: data.riskLevel || 'medium' }
-        };
-        break;
-
-      case 'view_other_portfolios':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'InvestmentOptionsCard',
-          responseData: {}
-        };
-        break;
-
-      case 'improve_score':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'CreditTipsCard',
-          responseData: { currentScore: 720 }
-        };
-        break;
-
-      case 'compare_with_other_banks':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'BankComparisonCard',
-          responseData: {}
-        };
-        break;
-
-      case 'open_savings_account':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'SavingsSuccessCard',
-          responseData: { goalName: "Tiết kiệm chung", amount: 10000000 }
-        };
-        break;
-
-      case 'invest_now':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'InvestmentConfirmCard',
-          responseData: { portfolio: data.portfolio, amount: 50000000 }
-        };
-        break;
-
-      case 'view_savings_details':
-        setMessages(prev => [...prev, {
-          id: Date.now(), sender: 'ai', timestamp: new Date(),
-          message: "Đang chuyển bạn đến trang Tiết kiệm..."
-        }]);
-        setTimeout(() => navigate(createPageUrl("Savings")), 500);
-        return;
-
-      case 'view_bill_schedule':
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(), isCard: true,
-          responseComponent: 'SearchResultCard',
-          responseData: { title: "Lịch thanh toán hóa đơn" }
-        };
-        break;
-
-      default:
-        responseMessage = {
-          id: Date.now(), sender: 'ai', timestamp: new Date(),
-          message: `✅ Đã tiếp nhận yêu cầu "${actionName}". Hệ thống đang xử lý...`,
-        };
+  const processUserInput = async (input, source = 'CHAT') => {
+    resetProactiveTimer();
+    if (isLoading) return;
+    
+    if(source !== 'PROACTIVE') {
+        addMessage({
+          id: Date.now(),
+          sender: 'user',
+          type: 'text',
+          content: input,
+          timestamp: new Date()
+        });
     }
+    
+    await handleAIAction({
+      type: 'NEW_INTENT',
+      payload: { intent: input, triggerText: input },
+      source
+    });
+  };
 
-    setMessages(prev => [...prev, responseMessage]);
+  const handleSendMessage = (message = inputMessage) => {
+    if (!message.trim() || isLoading) return;
+    setInputMessage('');
+    processUserInput(message, 'CHAT');
   };
 
   const renderMessage = (message) => {
     const isUser = message.sender === 'user';
-    
-    if (message.isCard) {
-      const ComponentToRender = ResponseComponents[message.responseComponent];
-      if (!ComponentToRender) return null;
-      
+
+    if (message.type === 'widget') {
       return (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          key={message.id}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex justify-start mb-4"
+          className="flex items-start gap-3 mb-4"
         >
-          <div className="w-full max-w-lg">
-            {!isUser && (
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-6 h-6 gold-gradient rounded-full flex items-center justify-center">
-                  <Bot className="w-3 h-3 text-white" />
-                </div>
-                <span className="text-xs text-gray-500">AI Assistant</span>
-              </div>
-            )}
-            <ComponentToRender data={message.responseData || {}} onAction={handleCardAction} />
-            <p className="text-xs mt-1 text-gray-500 px-2">
-              {formatTime(message.timestamp)}
-            </p>
+          <div className="w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+            <Bot className="w-4 h-4 text-white" />
+          </div>
+          <div className="flex-1">
+            <WidgetRenderer
+                widgetType={message.widgetType}
+                state={message.state}
+                flowId={message.flowId}
+                onAction={handleWidgetAction}
+            />
           </div>
         </motion.div>
       );
     }
-    
+
     return (
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        key={message.id}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}
+        className={`flex gap-3 mb-4 ${isUser ? 'flex-row-reverse' : ''}`}
       >
-        <div className={`max-w-[85%] ${isUser ? 'order-2' : 'order-1'}`}>
-          {!isUser && (
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-6 h-6 gold-gradient rounded-full flex items-center justify-center">
-                <Bot className="w-3 h-3 text-white" />
-              </div>
-              <span className="text-xs text-gray-500">AI Assistant</span>
+        {!isUser && (
+            <div className="w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0">
+                <Bot className="w-4 h-4 text-white" />
             </div>
-          )}
-          
-          <div className={`rounded-2xl p-4 ${
-            isUser 
-              ? 'bg-blue-500 text-white' 
-              : 'bg-gray-100 text-gray-900'
-          }`}>
-            <div className="whitespace-pre-line text-sm">
-              {message.message.split('**').map((part, index) => 
-                index % 2 === 1 ? <strong key={index}>{part}</strong> : part
-              )}
-            </div>
+        )}
+        <div className={`max-w-xs lg:max-w-md ${isUser ? 'text-right' : ''}`}>
+          <div className={`rounded-2xl p-3 ${isUser ? 'bg-blue-500 text-white' : 'bg-white shadow-sm'}`}>
+            <div className="whitespace-pre-wrap text-sm" dangerouslySetInnerHTML={{ __html: message.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
           </div>
-          
-          <p className={`text-xs mt-1 ${
-            isUser ? 'text-gray-400 text-right' : 'text-gray-500'
-          }`}>
-            {formatTime(message.timestamp)}
-          </p>
         </div>
       </motion.div>
     );
   };
-
-  const quickSuggestions = [
-    "Chuyển 1M cho Nguyễn Văn A",
-    "Tôi muốn chuyển tiền", 
-    "Chuyển 500k cho Tuấn",
-    "Số dư của tôi?",
-    "Chi tiêu tháng này", 
-    "Tiết kiệm đi du lịch",
-    "Gợi ý đầu tư",
-    "Điểm tín dụng",
-    "Thanh toán hóa đơn tự động",
-    "So sánh khoản vay",
-    "Xu hướng chi tiêu",
-    "Lãi suất tiết kiệm",
-    "Báo cáo tài chính tháng",
-    "Đặt ngân sách mua sắm",
-    "Nhắc tôi thanh toán điện",
-    "Tìm giao dịch gần đây",
-    "Trợ giúp"
+  
+  // Complete 30 demo scenarios
+  const demoScenarios = [
+    // Transfer scenarios (1-5)
+    { label: "Chuyển 1,000,000 VND cho Nguyễn Văn A", trigger: "Chuyển 1,000,000 VND cho Nguyễn Văn A", category: "transfer" },
+    { label: "Tôi muốn chuyển tiền", trigger: "Tôi muốn chuyển tiền", category: "transfer" },
+    { label: "Chuyển 500k cho Tuấn", trigger: "Chuyển 500k cho Tuấn", category: "transfer" },
+    { label: "Chuyển 1,000,000 VND sang tài khoản tiết kiệm", trigger: "Chuyển 1,000,000 VND sang tài khoản tiết kiệm", category: "transfer" },
+    { label: "Tìm giao dịch chuyển khoản cho Nguyễn Văn A gần đây", trigger: "Tìm giao dịch chuyển khoản cho Nguyễn Văn A gần đây", category: "search" },
+    
+    // Balance & Analysis scenarios (6-10)
+    { label: "Số dư tài khoản của tôi là bao nhiêu?", trigger: "Số dư tài khoản của tôi là bao nhiêu?", category: "balance" },
+    { label: "Cho tôi biết về chi tiêu tháng này", trigger: "Cho tôi biết về chi tiêu tháng này", category: "expense" },
+    { label: "Chi tiêu của tôi có xu hướng thế nào trong 3 tháng qua?", trigger: "Chi tiêu của tôi có xu hướng thế nào trong 3 tháng qua?", category: "expense" },
+    { label: "Lịch sử giao dịch 6 tháng qua", trigger: "Lịch sử giao dịch 6 tháng qua", category: "history" },
+    { label: "Gửi cho tôi báo cáo tài chính tháng này", trigger: "Gửi cho tôi báo cáo tài chính tháng này", category: "report" },
+    
+    // Savings scenarios (11-15)
+    { label: "Tôi muốn tiết kiệm để đi du lịch", trigger: "Tôi muốn tiết kiệm để đi du lịch", category: "savings" },
+    { label: "Mở sổ tiết kiệm mới", trigger: "Mở sổ tiết kiệm mới", category: "savings" },
+    { label: "Thiết lập mục tiêu tài chính", trigger: "Thiết lập mục tiêu tài chính", category: "financial_goal" },
+    { label: "Lãi suất tiết kiệm hiện tại là bao nhiêu?", trigger: "Lãi suất tiết kiệm hiện tại là bao nhiêu?", category: "interest_info" },
+    { label: "So sánh lãi suất với ngân hàng khác", trigger: "So sánh lãi suất với ngân hàng khác", category: "comparison" },
+    
+    // Investment & Credit scenarios (16-20)
+    { label: "Tôi muốn đầu tư. Bạn gợi ý gì?", trigger: "Tôi muốn đầu tư. Bạn gợi ý gì?", category: "investment" },
+    { label: "Phân tích rủi ro đầu tư", trigger: "Phân tích rủi ro đầu tư", category: "investment" },
+    { label: "Điểm tín dụng của tôi là bao nhiêu?", trigger: "Điểm tín dụng của tôi là bao nhiêu?", category: "credit_score" },
+    { label: "Làm thế nào để cải thiện điểm tín dụng?", trigger: "Làm thế nào để cải thiện điểm tín dụng?", category: "credit_score" },
+    { label: "Đăng ký thẻ tín dụng mới", trigger: "Đăng ký thẻ tín dụng mới", category: "credit_card" },
+    
+    // Bills & Loans scenarios (21-25) 
+    { label: "Giúp tôi thiết lập thanh toán hóa đơn tự động", trigger: "Giúp tôi thiết lập thanh toán hóa đơn tự động", category: "bill_payment" },
+    { label: "Nhắc tôi thanh toán hóa đơn điện vào 25/07", trigger: "Nhắc tôi thanh toán hóa đơn điện vào 25/07", category: "reminder" },
+    { label: "Tôi cần vay tiền. Có lựa chọn nào không?", trigger: "Tôi cần vay tiền. Có lựa chọn nào không?", category: "loan" },
+    { label: "Tôi cần tư vấn về thuế thu nhập cá nhân", trigger: "Tôi cần tư vấn về thuế thu nhập cá nhân", category: "tax" },
+    { label: "Tôi cần hỗ trợ tài chính khẩn cấp", trigger: "Tôi cần hỗ trợ tài chính khẩn cấp", category: "emergency" },
+    
+    // Budget & Management scenarios (26-30)
+    { label: "Tôi muốn đặt ngân sách cho mua sắm", trigger: "Tôi muốn đặt ngân sách cho mua sắm", category: "budget" },
+    { label: "Cảnh báo giao dịch bất thường", trigger: "Cảnh báo giao dịch bất thường", category: "security" },
+    { label: "Kích hoạt ưu đãi sinh nhật", trigger: "Kích hoạt ưu đãi sinh nhật", category: "promotion" },
+    { label: "Tư vấn sản phẩm bảo hiểm", trigger: "Tư vấn sản phẩm bảo hiểm", category: "insurance" },
+    { label: "Thông tin lãi suất mới nhất", trigger: "Thông tin lãi suất mới nhất", category: "interest_info" }
   ];
 
-  const toggleVoiceMode = () => {
-    setIsListening(!isListening);
-    if (!isListening) {
-      setTimeout(() => {
-        setIsListening(false);
-        handleSendMessage("Số dư tài khoản của tôi là bao nhiêu?");
-      }, 2000);
+  // Group scenarios by category for better UX
+  const groupedScenarios = demoScenarios.reduce((acc, scenario) => {
+    const category = scenario.category || 'Khác';
+    if (!acc[category]) {
+      acc[category] = [];
     }
-  };
+    acc[category].push(scenario);
+    return acc;
+  }, {});
 
-  const toggleCallMode = () => {
-    setIsOnCall(!isOnCall);
-    if (!isOnCall) {
-      // Start call
-      setTimeout(() => {
-        handleSendMessage("Tôi muốn kiểm tra số dư tài khoản", false);
-      }, 1500);
-    }
+  const categoryLabels = {
+    transfer: '💸 Chuyển tiền',
+    balance: '💰 Số dư & Tài khoản', 
+    expense: '📊 Chi tiêu & Phân tích',
+    savings: '🎯 Tiết kiệm',
+    investment: '📈 Đầu tư',
+    credit_score: '⭐ Tín dụng',
+    bill_payment: '💡 Hóa đơn',
+    loan: '🏦 Vay vốn',
+    budget: '💰 Ngân sách',
+    financial_goal: '🎯 Mục tiêu tài chính',
+    comparison: '🆚 So sánh',
+    reminder: '🔔 Nhắc nhở',
+    search: '🔍 Tìm kiếm',
+    history: '📜 Lịch sử',
+    report: '📄 Báo cáo',
+    security: '🛡️ Bảo mật',
+    promotion: '🎉 Ưu đãi',
+    insurance: '👨‍⚕️ Bảo hiểm',
+    credit_card: '💳 Thẻ tín dụng',
+    tax: '🧾 Thuế',
+    emergency: '🆘 Khẩn cấp',
+    help: '❓ Trợ giúp',
+    interest_info: '📈 Thông tin Lãi suất',
+    other: '🔧 Khác'
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex flex-col">
-      {/* Call Status Bar */}
-      <AnimatePresence>
-        {isOnCall && (
-          <motion.div
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -50 }}
-            className="bg-green-500 text-white px-4 py-3 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-3">
-              <PhoneCall className="w-5 h-5 animate-pulse" />
-              <div>
-                <span className="font-medium">Cuộc gọi đang hoạt động</span>
-                <p className="text-xs opacity-90">Bạn có thể nói để tương tác với AI</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="text-lg font-mono">{formatCallTime(callDuration)}</span>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={toggleCallMode}
-                className="bg-red-500 hover:bg-red-600 text-white"
-              >
-                Kết thúc
-              </Button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b px-4 py-3 flex items-center gap-3">
+    <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
+      <header className="glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10">
         <Link to={createPageUrl("Dashboard")} className="p-2 hover:bg-gray-100 rounded-full">
           <ArrowLeft className="w-5 h-5 text-gray-600" />
         </Link>
@@ -587,101 +381,63 @@ export default function AIChat() {
           <h1 className="text-lg font-semibold text-gray-900">AI Assistant</h1>
           <p className="text-sm text-gray-500">Trợ lý tài chính thông minh</p>
         </div>
-        <Button
-          variant={isOnCall ? "destructive" : "outline"}
-          size="sm"
-          onClick={toggleCallMode}
-          className={isOnCall ? 'bg-red-500 hover:bg-red-600' : ''}
-        >
-          {isOnCall ? <PhoneCall className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={toggleVoiceMode}
-          className={isListening ? 'bg-red-50 border-red-200' : ''}
-        >
-          {isListening ? <MicOff className="w-4 h-4 text-red-600" /> : <Mic className="w-4 h-4" />}
-        </Button>
-      </div>
+        <Button variant="outline" size="icon"><Mic className="w-4 h-4" /></Button>
+      </header>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="max-w-4xl mx-auto">
-          <AnimatePresence>
-            {messages.map((message) => <div key={message.id}>{renderMessage(message)}</div>)}
-            {isLoading && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex justify-start mb-4"
-              >
-                <div className="bg-gray-100 rounded-2xl p-4">
-                  <div className="flex gap-1">
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          <div ref={messagesEndRef} />
-        </div>
-      </div>
-
-      {/* Input */}
-      <div className="bg-white border-t p-4">
-        <div className="max-w-4xl mx-auto space-y-3">
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
-            {quickSuggestions.map((suggestion, index) => (
-              <Button 
-                key={index} 
-                variant="outline" 
-                size="sm" 
-                className="flex-shrink-0 text-xs whitespace-nowrap"
-                onClick={() => handleSendMessage(suggestion)}
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
-          
-          {isListening || isOnCall ? (
-            <div className="flex items-center justify-center py-4">
-              <div className={`${isOnCall ? 'bg-green-50' : 'bg-red-50'} rounded-full p-4 flex items-center gap-3`}>
-                <div className={`w-3 h-3 ${isOnCall ? 'bg-green-500' : 'bg-red-500'} rounded-full animate-pulse`}></div>
-                <span className={`${isOnCall ? 'text-green-700' : 'text-red-700'} font-medium`}>
-                  {isOnCall ? 'Đang trong cuộc gọi... Hãy nói!' : 'Đang nghe... Nói gì đi!'}
-                </span>
-                <div className="flex gap-1">
-                  {[1,2,3,4,5].map(i => (
-                    <div key={i} className={`w-1 ${isOnCall ? 'bg-green-500' : 'bg-red-500'} rounded-full animate-pulse`} 
-                         style={{height: `${Math.random() * 20 + 10}px`, animationDelay: `${i * 0.1}s`}} />
-                  ))}
-                </div>
+      <main className="flex-1 overflow-y-auto px-4 py-4">
+        <AnimatePresence>
+          {messages.map(renderMessage)}
+        </AnimatePresence>
+        {isLoading && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-3 mb-4">
+            <div className="w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0 mt-1"><Bot className="w-4 h-4 text-white" /></div>
+            <div className="bg-white shadow-sm rounded-2xl p-4 flex items-center gap-2">
+                <div className="w-2 h-2 bg-yellow-500 rounded-full animate-bounce"></div>
+                <div className="w-2 h-2 bg-yellow-500 rounded-full animate-bounce [animation-delay:0.2s]"></div>
+                <div className="w-2 h-2 bg-yellow-500 rounded-full animate-bounce [animation-delay:0.4s]"></div>
+            </div>
+          </motion.div>
+        )}
+        <div ref={messagesEndRef} />
+      </main>
+      
+      <footer className="glass-effect border-t border-white/20 px-4 py-3 space-y-3">
+        <div className="max-h-32 overflow-y-auto">
+          {Object.entries(groupedScenarios).map(([category, scenarios]) => (
+            <div key={category} className="mb-3">
+              <h6 className="text-xs font-semibold text-gray-600 mb-1 px-2">{categoryLabels[category] || category}</h6>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {scenarios.slice(0, 3).map((scenario, index) => (
+                  <Button 
+                    key={`${category}-${index}`} 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-shrink-0 text-xs whitespace-nowrap bg-white/80 border-gray-300 hover:bg-white" 
+                    onClick={() => processUserInput(scenario.trigger)}
+                  >
+                    <Sparkles className="w-3 h-3 mr-1 text-yellow-500" />
+                    {scenario.label.length > 25 ? scenario.label.substring(0, 25) + '...' : scenario.label}
+                  </Button>
+                ))}
               </div>
             </div>
-          ) : (
-            <div className="flex gap-3">
-              <Input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                placeholder="Hỏi tôi bất cứ điều gì về tài chính..."
-                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage(inputMessage)}
-                className="flex-1"
-              />
-              <Button
-                onClick={() => handleSendMessage(inputMessage)}
-                disabled={!inputMessage.trim() || isLoading}
-                className="gold-gradient text-white px-6"
-              >
-                <Send className="w-5 h-5" />
-              </Button>
-            </div>
-          )}
+          ))}
         </div>
-      </div>
+        
+        <div className="flex gap-3">
+          <Input
+            value={inputMessage}
+            onChange={(e) => {setInputMessage(e.target.value); resetProactiveTimer();}}
+            placeholder="Bạn cần giúp gì?"
+            onKeyDown={(e) => {e.key === 'Enter' && handleSendMessage(); resetProactiveTimer();}}
+            className="flex-1 bg-white/90"
+            disabled={isLoading}
+          />
+          <Button onClick={() => handleSendMessage()} disabled={!inputMessage.trim() || isLoading} className="gold-gradient text-white px-6">
+            <Send className="w-5 h-5" />
+          </Button>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, Plus, Eye, EyeOff, Lock, Settings } from 'lucide-react';
+import { CreditCard, Plus, Lock, Settings } from 'lucide-react';
 
 const cardData = [
   {

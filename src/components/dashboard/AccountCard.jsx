@@ -1,79 +1,48 @@
-import React from 'react';
+import React from "react";
+import { Eye, EyeOff, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Eye, EyeOff, CreditCard } from "lucide-react";
 
 export default function AccountCard({ account, showBalance, onToggleBalance }) {
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0
+      currency: 'VND'
     }).format(amount);
   };
 
-  const getAccountTypeIcon = (type) => {
-    switch (type) {
-      case 'savings': return '🏦';
-      case 'checking': return '💳';
-      case 'credit': return '🔴';
-      default: return '💰';
-    }
-  };
-
-  const getAccountTypeName = (type) => {
-    switch (type) {
-      case 'savings': return 'Tiết kiệm';
-      case 'checking': return 'Thanh toán';
-      case 'credit': return 'Tín dụng';
-      default: return 'Tài khoản';
-    }
-  };
-
   return (
-    <Card className="relative overflow-hidden shadow-luxury border-0">
-      <div className={`absolute inset-0 ${
-        account.is_primary 
-          ? 'gold-gradient' 
-          : account.account_type === 'credit' 
-            ? 'bg-gradient-to-br from-red-500 to-red-600'
-            : 'blue-gradient'
-      }`} />
+    <Card className="glass-effect smooth-shadow border-0 overflow-hidden relative">
+      <div className="absolute top-0 right-0 w-32 h-32 gold-gradient opacity-10 rounded-full transform translate-x-8 -translate-y-8"></div>
       
-      <div className="relative p-6 text-white">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">{getAccountTypeIcon(account.account_type)}</span>
-            <div>
-              <p className="text-sm opacity-90">{getAccountTypeName(account.account_type)}</p>
-              <p className="text-xs opacity-75">****{account.account_number.slice(-4)}</p>
-            </div>
+      <div className="p-6 relative z-10">
+        <div className="flex justify-between items-start mb-4">
+          <div>
+            <p className="text-sm font-medium text-gray-600 mb-1">Tài khoản chính</p>
+            <p className="text-xs text-gray-500">{account?.account_number || "•••• •••• •••• 1234"}</p>
           </div>
-          
-          <button 
+          <button
             onClick={onToggleBalance}
-            className="p-2 hover:bg-white/20 rounded-full transition-colors"
+            className="p-2 rounded-full hover:bg-white/50 transition-colors duration-200"
           >
-            {showBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {showBalance ? 
+              <EyeOff className="w-4 h-4 text-gray-600" /> : 
+              <Eye className="w-4 h-4 text-gray-600" />
+            }
           </button>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-sm opacity-90">Số dư khả dụng</p>
-          <p className="text-2xl font-bold">
-            {showBalance ? formatCurrency(account.balance) : '••••••••'}
+        <div className="mb-4">
+          <p className="text-sm text-gray-600 mb-1">Số dư khả dụng</p>
+          <p className="text-3xl font-bold text-gray-900">
+            {showBalance ? formatCurrency(account?.balance || 46800000) : "••••••••"}
           </p>
         </div>
 
-        {account.is_primary && (
-          <div className="absolute top-4 right-4">
-            <div className="bg-white/20 backdrop-blur-sm px-2 py-1 rounded-full">
-              <span className="text-xs font-medium">Chính</span>
-            </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 px-3 py-1 bg-green-50 rounded-full">
+            <TrendingUp className="w-3 h-3 text-green-600" />
+            <span className="text-xs font-medium text-green-700">+5.2% tháng này</span>
           </div>
-        )}
-
-        <div className="absolute -bottom-2 -right-2 opacity-20">
-          <CreditCard className="w-16 h-16" />
         </div>
       </div>
     </Card>

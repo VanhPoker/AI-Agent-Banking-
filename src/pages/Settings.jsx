@@ -2,18 +2,14 @@ import React, { useState } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { 
   Shield, 
   Bell, 
   Eye, 
-  Smartphone, 
-  CreditCard, 
-  Globe,
-  Lock,
   HelpCircle,
   User,
-  ChevronRight
+  ChevronRight,
+  Lock
 } from 'lucide-react';
 
 const settingsSections = [

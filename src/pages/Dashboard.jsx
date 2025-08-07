@@ -1,47 +1,50 @@
 import React, { useState, useEffect } from 'react';
-import { Account, Transaction } from '@/api/entities';
 import AccountCard from '../components/dashboard/AccountCard';
 import QuickActions from '../components/dashboard/QuickActions';
 import ExpenseChart from '../components/dashboard/ExpenseChart';
 import RecentTransactions from '../components/dashboard/RecentTransactions';
-import AIAssistant from '../components/ai/AIAssistant';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TrendingUp, TrendingDown, DollarSign, PiggyBank, Eye, EyeOff } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, PiggyBank, Eye, EyeOff, Send, QrCode, ArrowRightLeft, MoreHorizontal } from 'lucide-react';
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
 
 export default function Dashboard() {
-  const [accounts, setAccounts] = useState([]);
-  const [showBalance, setShowBalance] = useState(false);
-  const [isAIOpen, setIsAIOpen] = useState(false);
+  const navigate = useNavigate();
+  const [showBalance, setShowBalance] = useState(true);
   const [chartType, setChartType] = useState('pie');
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  const sampleAccounts = [
+    { id: 1, account_number: '88812345678', account_type: 'checking', balance: 46800000, is_primary: true },
+    { id: 2, account_number: '88887654321', account_type: 'savings', balance: 25000000, is_primary: false },
+    { id: 3, account_number: '55551234567', account_type: 'credit', balance: -5000000, is_primary: false },
+  ];
 
-  const loadData = async () => {
-    try {
-      const accountsData = await Account.list();
-      setAccounts(accountsData);
-    } catch (error) {
-      console.error('Error loading data:', error);
+  const handleQuickAction = (action) => {
+    switch (action) {
+      case 'Chuyển tiền':
+        navigate(createPageUrl('Transfer'));
+        break;
+      case 'Thanh toán':
+        navigate(createPageUrl('Payment'));
+        break;
+      case 'QR Pay':
+        navigate(createPageUrl('QRPay'));
+        break;
+      case 'Nạp tiền':
+        navigate(createPageUrl('Topup'));
+        break;
+      default:
+        console.log('Quick action clicked:', action);
     }
   };
 
-  const handleQuickAction = (action) => {
-    console.log('Quick action clicked:', action);
-    // Implement navigation or action handling
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      minimumFractionDigits: 0
-    }).format(amount);
-  };
-
-  const totalBalance = accounts.reduce((sum, account) => sum + account.balance, 0);
+  const quickActionsData = [
+    { title: 'Chuyển tiền', icon: Send },
+    { title: 'Thanh toán', icon: QrCode },
+    { title: 'Nạp tiền', icon: ArrowRightLeft },
+    { title: 'Xem thêm', icon: MoreHorizontal },
+  ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
@@ -63,69 +66,19 @@ export default function Dashboard() {
                 {showBalance ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 {showBalance ? 'Ẩn số dư' : 'Hiện số dư'}
               </Button>
-              <div className="text-right">
-                <p className="text-sm text-gray-500">Hôm nay</p>
-                <p className="text-lg font-semibold text-gray-900">
-                  {new Date().toLocaleDateString('vi-VN', { 
-                    weekday: 'long', 
-                    day: 'numeric', 
-                    month: 'long' 
-                  })}
-                </p>
-              </div>
             </div>
           </div>
         </div>
 
         {/* Account Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {accounts.length > 0 ? (
-            accounts.map((account) => (
-              <AccountCard
-                key={account.id}
-                account={account}
-                showBalance={showBalance}
-                onToggleBalance={() => setShowBalance(!showBalance)}
-              />
-            ))
-          ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:col-span-2 lg:col-span-3">
-              {/* Sample accounts for demo */}
-              <AccountCard
-                account={{
-                  id: 1,
-                  account_number: '88812345678',
-                  account_type: 'checking',
-                  balance: 46800000,
-                  is_primary: true
-                }}
-                showBalance={showBalance}
-                onToggleBalance={() => setShowBalance(!showBalance)}
-              />
-              <AccountCard
-                account={{
-                  id: 2,
-                  account_number: '88887654321',
-                  account_type: 'savings',
-                  balance: 25000000,
-                  is_primary: false
-                }}
-                showBalance={showBalance}
-                onToggleBalance={() => setShowBalance(!showBalance)}
-              />
-              <AccountCard
-                account={{
-                  id: 3,
-                  account_number: '55551234567',
-                  account_type: 'credit',
-                  balance: -5000000,
-                  is_primary: false
-                }}
-                showBalance={showBalance}
-                onToggleBalance={() => setShowBalance(!showBalance)}
-              />
-            </div>
-          )}
+          {sampleAccounts.map((account) => (
+            <AccountCard
+              key={account.id}
+              account={account}
+              showBalance={showBalance}
+            />
+          ))}
         </div>
 
         {/* Stats Cards */}
@@ -189,8 +142,23 @@ export default function Dashboard() {
 
         {/* Quick Actions */}
         <div className="mb-8">
-          <QuickActions onActionClick={handleQuickAction} />
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Hành động nhanh</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {quickActionsData.map(action => (
+                    <button
+                        key={action.title}
+                        onClick={() => handleQuickAction(action.title)}
+                        className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl shadow-luxury hover:shadow-lg transition-shadow duration-300"
+                    >
+                        <div className="w-12 h-12 bg-gradient-to-r from-blue-100 to-blue-200 rounded-xl flex items-center justify-center mb-2">
+                            <action.icon className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <span className="text-sm font-medium text-gray-700">{action.title}</span>
+                    </button>
+                ))}
+            </div>
         </div>
+
 
         {/* Charts and Transactions */}
         <div className="grid lg:grid-cols-2 gap-6 mb-8">
@@ -216,12 +184,6 @@ export default function Dashboard() {
           <RecentTransactions />
         </div>
       </div>
-
-      {/* AI Assistant */}
-      <AIAssistant 
-        isOpen={isAIOpen} 
-        onToggle={() => setIsAIOpen(!isAIOpen)} 
-      />
     </div>
   );
 }

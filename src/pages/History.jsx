@@ -5,64 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { 
-  Search, 
-  Filter, 
-  Download, 
-  Calendar as CalendarIcon,
-  ArrowUpRight,
-  ArrowDownLeft,
-  ArrowRightLeft
-} from 'lucide-react';
+import { Search, Filter, Download, Calendar as CalendarIcon, ArrowUpRight, ArrowDownLeft, ArrowRightLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 
 const transactionHistory = [
-  {
-    id: 'TXN20240715001',
-    date: new Date('2024-07-15T10:30:00'),
-    type: 'transfer',
-    description: 'Chuyển tiền cho Nguyễn Văn A',
-    amount: -1000000,
-    balance: 45800000,
-    status: 'completed'
-  },
-  {
-    id: 'TXN20240714002',
-    date: new Date('2024-07-14T15:20:00'),
-    type: 'expense',
-    description: 'Thanh toán tại Starbucks',
-    amount: -250000,
-    balance: 46800000,
-    status: 'completed'
-  },
-  {
-    id: 'TXN20240713003',
-    date: new Date('2024-07-13T09:00:00'),
-    type: 'income',
-    description: 'Lương tháng 7',
-    amount: 25000000,
-    balance: 47050000,
-    status: 'completed'
-  },
-  {
-    id: 'TXN20240712004',
-    date: new Date('2024-07-12T14:45:00'),
-    type: 'expense',
-    description: 'Rút tiền ATM',
-    amount: -2000000,
-    balance: 22050000,
-    status: 'completed'
-  },
-  {
-    id: 'TXN20240711005',
-    date: new Date('2024-07-11T11:15:00'),
-    type: 'transfer',
-    description: 'Nhận tiền từ Trần Thị B',
-    amount: 500000,
-    balance: 24050000,
-    status: 'completed'
-  }
+  { id: 'TXN20240715001', date: new Date('2024-07-15T10:30:00'), type: 'transfer', description: 'Chuyển tiền cho Nguyễn Văn A', amount: -1000000, balance: 45800000, status: 'completed' },
+  { id: 'TXN20240714002', date: new Date('2024-07-14T15:20:00'), type: 'expense', description: 'Thanh toán tại Starbucks', amount: -250000, balance: 46800000, status: 'completed' },
+  { id: 'TXN20240713003', date: new Date('2024-07-13T09:00:00'), type: 'income', description: 'Lương tháng 7', amount: 25000000, balance: 47050000, status: 'completed' },
+  { id: 'TXN20240712004', date: new Date('2024-07-12T14:45:00'), type: 'expense', description: 'Rút tiền ATM', amount: -2000000, balance: 22050000, status: 'completed' },
+  { id: 'TXN20240711005', date: new Date('2024-07-11T11:15:00'), type: 'transfer', description: 'Nhận tiền từ Trần Thị B', amount: 500000, balance: 24050000, status: 'completed' }
 ];
 
 export default function History() {
@@ -80,10 +32,14 @@ export default function History() {
 
   const getTransactionIcon = (type) => {
     switch (type) {
-      case 'income': return <ArrowDownLeft className="w-4 h-4 text-green-600" />;
-      case 'expense': return <ArrowUpRight className="w-4 h-4 text-red-600" />;
-      case 'transfer': return <ArrowRightLeft className="w-4 h-4 text-blue-600" />;
-      default: return <ArrowRightLeft className="w-4 h-4 text-gray-600" />;
+      case 'income':
+        return <ArrowDownLeft className="w-4 h-4 text-green-600" />;
+      case 'expense':
+        return <ArrowUpRight className="w-4 h-4 text-red-600" />;
+      case 'transfer':
+        return <ArrowRightLeft className="w-4 h-4 text-blue-600" />;
+      default:
+        return <ArrowRightLeft className="w-4 h-4 text-gray-600" />;
     }
   };
 
