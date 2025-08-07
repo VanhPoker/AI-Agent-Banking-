@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,15 +33,19 @@ import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget';
 import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget';
 import WidgetRenderer from '../components/ai/widgets/WidgetRenderer';
 
+// Import LiveKit Voice Room
+import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom';
+
 /**
- * AIChat - Trang chính của AI Assistant với tích hợp Widget System
+ * AIChat - Trang chính của AI Assistant với tích hợp Widget System và LiveKit Voice
  */
 export default function AIChat() {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isVoiceConnected, setIsVoiceConnected] = useState(false);
   const messagesEndRef = useRef(null);
-  const messagesRef = useRef(messages); // Ref to hold the current messages state for event listener
+  const messagesRef = useRef(messages);
   const actionManagerRef = useRef(null);
   const navigate = useNavigate();
   const proactiveTimer = useRef(null);
@@ -381,10 +384,21 @@ export default function AIChat() {
           <h1 className="text-lg font-semibold text-gray-900">AI Assistant</h1>
           <p className="text-sm text-gray-500">Trợ lý tài chính thông minh</p>
         </div>
-        <Button variant="outline" size="icon"><Mic className="w-4 h-4" /></Button>
+        <div className="flex items-center gap-2">
+          {isVoiceConnected && (
+            <div className="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              Voice
+            </div>
+          )}
+          <Button variant="outline" size="icon"><Mic className="w-4 h-4" /></Button>
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
+        {/* LiveKit Voice Room - Always at top */}
+        <LiveKitVoiceRoom onConnectionChange={setIsVoiceConnected} />
+
         <AnimatePresence>
           {messages.map(renderMessage)}
         </AnimatePresence>
