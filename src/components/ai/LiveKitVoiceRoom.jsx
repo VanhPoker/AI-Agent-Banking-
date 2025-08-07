@@ -7,7 +7,6 @@ import {
   BarVisualizer,
   DisconnectButton 
 } from '@livekit/components-react';
-import '@livekit/components-styles';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Phone, PhoneOff } from 'lucide-react';
