@@ -1,62 +1,81 @@
-
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { create, getNumericDate } from "https://deno.land/x/djwt@v2.8/mod.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-serve(async (req) => {
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
+};
+serve(async (req)=>{
+  // Xử lý CORS preflight request
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+    return new Response(null, {
+      headers: corsHeaders
+    });
   }
-
   try {
-    const { roomName, participantName } = await req.json()
-    
-    const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY')
-    const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET')
-    const LIVEKIT_WS_URL = Deno.env.get('LIVEKIT_WS_URL')
-
+    const { roomName, participantName } = await req.json();
+    // Lấy các biến môi trường
+    const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY');
+    const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET');
+    const LIVEKIT_WS_URL = Deno.env.get('LIVEKIT_WS_URL');
+    // == THÊM LOG ĐỂ DEBUG ==
+    console.log(`LiveKit API Key found: ${LIVEKIT_API_KEY ? 'Yes' : 'No'}`);
+    console.log(`LiveKit WS URL found: ${LIVEKIT_WS_URL ? 'Yes' : 'No'}`);
+    // Cảnh báo: Không bao giờ log giá trị của secret!
+    console.log(`LiveKit API Secret found: ${LIVEKIT_API_SECRET ? 'Yes' : 'No'}`);
+    // ========================
     if (!LIVEKIT_API_KEY || !LIVEKIT_API_SECRET || !LIVEKIT_WS_URL) {
-      throw new Error('LiveKit environment variables not configured')
+      throw new Error('LiveKit environment variables not configured');
     }
-
-    // Import JWT from Deno's standard library
-    const { create, getNumericDate } = await import("https://deno.land/x/djwt@v2.8/mod.ts")
-
+    // == SỬA LỖI QUAN TRỌNG: Chuyển đổi secret string thành CryptoKey ==
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(LIVEKIT_API_SECRET), {
+      name: "HMAC",
+      hash: "SHA-256"
+    }, true, [
+      "sign",
+      "verify"
+    ] // mục đích sử dụng
+    );
+    // =============================================================
     const payload = {
       iss: LIVEKIT_API_KEY,
       sub: participantName,
       iat: getNumericDate(new Date()),
-      exp: getNumericDate(new Date(Date.now() + 6 * 60 * 60 * 1000)), // 6 hours
+      // Token có hiệu lực trong 6 giờ
+      exp: getNumericDate(new Date(Date.now() + 6 * 60 * 60 * 1000)),
       video: {
         room: roomName,
         roomJoin: true,
         canPublish: true,
         canSubscribe: true,
         canPublishData: true,
-        canUpdateOwnMetadata: true,
+        canUpdateOwnMetadata: true
       }
-    }
-
-    const token = await create({ alg: "HS256", typ: "JWT" }, payload, LIVEKIT_API_SECRET)
-
+    };
+    // Tạo token với header, payload, và CryptoKey đã tạo
+    const token = await create({
+      alg: "HS256",
+      typ: "JWT"
+    }, payload, key // Sử dụng CryptoKey đã tạo, không phải string
+    );
     return new Response(JSON.stringify({
       token,
-      wsUrl: LIVEKIT_WS_URL,
-      roomName,
-      participantName
+      wsUrl: LIVEKIT_WS_URL
     }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
+      }
+    });
   } catch (error) {
-    console.error('Error generating LiveKit token:', error)
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('Error generating LiveKit token:', error);
+    return new Response(JSON.stringify({
+      error: error.message
+    }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
+      }
+    });
   }
-})
+});
