@@ -1,5 +1,4 @@
 
-import './App.css'
 import Pages from "@/pages/index.jsx"
 import { Toaster } from "@/components/ui/toaster"
 import { ErrorBoundary } from "react-error-boundary"
@@ -22,4 +21,4 @@ function App() {
   )
 }
 
-export default App 
+export default App
