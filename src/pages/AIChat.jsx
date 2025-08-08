@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   useRoom,
@@ -6,8 +7,9 @@ import {
   Participant,
   DataPacket_Kind,
   LocalParticipant,
+  Chat,
+  ChatEntry,
 } from '@livekit/components-react';
-import { RoomServiceClient } from 'livekit-server-sdk';
 import {
   createLocalAudioTrack,
   createLocalVideoTrack,
@@ -19,14 +21,6 @@ import { Input } from "@/components/ui/input"
 import { Send } from 'lucide-react';
 
 const LIVEKIT_URL = process.env.NEXT_PUBLIC_LIVEKIT_URL;
-const LIVEKIT_API_KEY = process.env.NEXT_PUBLIC_LIVEKIT_API_KEY;
-const LIVEKIT_API_SECRET = process.env.NEXT_PUBLIC_LIVEKIT_API_SECRET;
-
-const roomService = new RoomServiceClient(
-  LIVEKIT_URL,
-  LIVEKIT_API_KEY,
-  LIVEKIT_API_SECRET,
-);
 
 export default function AIChat() {
   const [messages, setMessages] = useState([]);
