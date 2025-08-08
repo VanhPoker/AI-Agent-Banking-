@@ -1,20 +1,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  useRoom,
-  useParticipant,
-  Room,
-  Participant,
-  DataPacket_Kind,
-  LocalParticipant,
-  Chat,
-  ChatEntry,
+  useRoomContext
+  
 } from '@livekit/components-react';
 import {
-  createLocalAudioTrack,
-  createLocalVideoTrack,
-  LocalAudioTrack,
-  LocalVideoTrack,
+ 
+  DataPacket_Kind
+ 
 } from 'livekit-client';
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -29,7 +22,7 @@ export default function AIChat() {
   const [token, setToken] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentFlow, setCurrentFlow] = useState(null);
-  const { connect, isConnecting, room, participants, audioTracks } = useRoom();
+  const { connect, isConnecting, room, participants, audioTracks } = useRoomContext();
 
   useEffect(() => {
     const getToken = async () => {
