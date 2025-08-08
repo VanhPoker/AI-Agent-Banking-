@@ -18,10 +18,9 @@ import {
   useParticipants,
   useConnectionState,
   Chat,
-  ChatEntry,
-  useChatMessages
+  ChatEntry
 } from '@livekit/components-react';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, DataPacket_Kind } from 'livekit-client';
 import { supabase } from '@/integrations/supabase/client';
 
 // Import AI Agent System
@@ -169,29 +168,32 @@ function VoiceAssistantWidget({
   const { state, audioTrack } = useVoiceAssistant();
   const [showChat, setShowChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]);
   
   const room = useRoomContext();
   const connectionState = useConnectionState();
   const { localParticipant } = useLocalParticipant();
   const { participants = [] } = useParticipants();
   
-  // Use LiveKit Chat hooks
-  const chatMessages = useChatMessages();
-  
   // Check if bot participant exists
   const botExists = participants.some(p => p.identity === 'bot_ai');
 
-  // Handle chat messages from LiveKit
+  // Handle data messages from LiveKit (for chat and tool calls)
   useEffect(() => {
-    if (chatMessages && chatMessages.length > 0) {
-      const latestMessage = chatMessages[chatMessages.length - 1];
+    if (!room) return;
+    
+    const handleDataReceived = (payload, participant, kind, topic) => {
+      console.log('Data received from LiveKit:', { payload, participant: participant?.identity, kind, topic });
       
       try {
-        // Try to parse as tool call or widget action
-        const parsedMessage = JSON.parse(latestMessage.message);
+        const decoder = new TextDecoder();
+        const message = decoder.decode(payload);
+        const parsedMessage = JSON.parse(message);
+        
+        console.log('Parsed message:', parsedMessage);
         
         if (parsedMessage.type === 'tool_call' && onToolCall && actionManagerRef?.current) {
-          console.log('Tool call received via chat:', parsedMessage);
+          console.log('Tool call received:', parsedMessage);
           onToolCall({
             type: 'TOOL_CALL',
             payload: {
@@ -200,25 +202,53 @@ function VoiceAssistantWidget({
               callId: parsedMessage.call_id
             }
           });
-        } else if (parsedMessage.type === 'widget_action') {
-          console.log('Widget action received via chat:', parsedMessage);
-          // Handle widget actions
+        } else if (parsedMessage.type === 'chat_message') {
+          console.log('Chat message received:', parsedMessage);
+          setChatMessages(prev => [...prev, {
+            id: Date.now().toString(),
+            sender: parsedMessage.sender || 'ai',
+            content: parsedMessage.message,
+            timestamp: new Date(parsedMessage.timestamp)
+          }]);
+          
+          // Also trigger main message handler
+          onMessageReceived?.({
+            id: Date.now().toString(),
+            sender: parsedMessage.sender || 'ai',
+            content: parsedMessage.message,
+            timestamp: new Date(parsedMessage.timestamp)
+          });
         }
       } catch (error) {
+        console.error('Error parsing data message:', error);
         // If not JSON, treat as regular message
-        const message = {
-          id: latestMessage.id || Date.now().toString(),
-          sender: latestMessage.from?.identity || 'ai',
-          content: latestMessage.message,
-          timestamp: new Date(latestMessage.timestamp)
-        };
+        const decoder = new TextDecoder();
+        const message = decoder.decode(payload);
         
-        onMessageReceived?.(message);
+        setChatMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender: participant?.identity || 'ai',
+          content: message,
+          timestamp: new Date()
+        }]);
+        
+        onMessageReceived?.({
+          id: Date.now().toString(),
+          sender: participant?.identity || 'ai',
+          content: message,
+          timestamp: new Date()
+        });
       }
-    }
-  }, [chatMessages, onToolCall, onMessageReceived, actionManagerRef]);
+    };
 
-  // Send message function using LiveKit Chat
+    room.on('dataReceived', handleDataReceived);
+    
+    return () => {
+      room.off('dataReceived', handleDataReceived);
+    };
+  }, [room, onToolCall, onMessageReceived, actionManagerRef]);
+
+  // Send message function using LiveKit Data Channel
   const sendMessage = async (msg, isWidgetAction = false) => {
     const messageToSend = msg;
     if (!messageToSend?.trim() || isSending || !room) return false;
@@ -226,7 +256,7 @@ function VoiceAssistantWidget({
     setIsSending(true);
     
     try {
-      // Send via LiveKit Chat
+      // Send via LiveKit Data Channel
       const messageData = {
         type: isWidgetAction ? 'widget_action' : 'chat_message',
         message: messageToSend,
@@ -234,16 +264,25 @@ function VoiceAssistantWidget({
         timestamp: new Date().toISOString()
       };
       
-      // Send as JSON string via LiveKit chat
-      await room.localParticipant?.publishData(
-        new TextEncoder().encode(JSON.stringify(messageData)),
-        { reliable: true }
-      );
+      // Add to local chat if it's a user message
+      if (!isWidgetAction) {
+        setChatMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender: 'user',
+          content: messageToSend,
+          timestamp: new Date()
+        }]);
+      }
       
-      console.log('Message sent via LiveKit Chat:', messageData);
+      // Send as JSON string via LiveKit data channel
+      const encoder = new TextEncoder();
+      const data = encoder.encode(JSON.stringify(messageData));
+      await room.localParticipant?.publishData(data, { reliable: true });
+      
+      console.log('Message sent via LiveKit Data Channel:', messageData);
       return true;
     } catch (error) {
-      console.error('Error sending message via LiveKit Chat:', error);
+      console.error('Error sending message via LiveKit:', error);
       return false;
     } finally {
       setIsSending(false);
@@ -256,21 +295,6 @@ function VoiceAssistantWidget({
       sendMessageRef.current = sendMessage;
     }
   }, [sendMessageRef, room, localParticipant]);
-
-  // Send tool result back to LiveKit agent
-  const sendToolResult = async (callId, result) => {
-    if (!room) return;
-    
-    const toolResult = {
-      type: 'tool_result',
-      call_id: callId,
-      result: result
-    };
-    
-    const encoder = new TextEncoder();
-    const data = encoder.encode(JSON.stringify(toolResult));
-    await room.localParticipant?.publishData(data, { reliable: true });
-  };
 
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
@@ -328,20 +352,22 @@ function VoiceAssistantWidget({
         </div>
       </div>
       
-      {/* LiveKit Chat Component */}
+      {/* Chat Messages Display */}
       {showChat && (
         <div className="mt-3 border-t border-gray-200 pt-3">
-          <div className="h-48 mb-2">
-            <Chat 
-              style={{ height: '100%' }}
-              messageFormatter={(chatEntry) => (
-                <ChatEntry 
-                  key={chatEntry.id}
-                  entry={chatEntry}
-                  hideTimestamp={false}
-                />
-              )}
-            />
+          <div className="h-48 mb-2 overflow-y-auto bg-gray-50 rounded p-2">
+            {chatMessages.map((message, index) => (
+              <div key={index} className={`mb-2 p-2 rounded text-sm ${
+                message.sender === 'user' 
+                  ? 'bg-blue-100 text-blue-900 ml-8' 
+                  : 'bg-white text-gray-900 mr-8'
+              }`}>
+                <div className="font-medium text-xs opacity-70 mb-1">
+                  {message.sender === 'user' ? 'Bạn' : 'AI'}
+                </div>
+                <div>{message.content}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
