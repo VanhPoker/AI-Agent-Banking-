@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 // Import all widget components
@@ -25,8 +26,15 @@ import HelpWidgetComponent from './HelpWidgetComponent';
 import TaxWidgetComponent from './TaxWidgetComponent';
 import CreditCardWidgetComponent from './CreditCardWidgetComponent';
 
+interface WidgetComponentProps {
+  state: any;
+  onAction: (action: any) => void;
+  flowId: string;
+}
 
-const WidgetComponents = {
+type WidgetComponent = React.ComponentType<WidgetComponentProps>;
+
+const WidgetComponents: Record<string, WidgetComponent> = {
   transfer: TransferWidgetComponent,
   balance: BalanceWidgetComponent,
   expense: ExpenseWidgetComponent,
@@ -52,7 +60,14 @@ const WidgetComponents = {
   credit_card: CreditCardWidgetComponent
 };
 
-export default function WidgetRenderer({ widgetType, state, onAction, flowId }) {
+interface WidgetRendererProps {
+  widgetType: string;
+  state: any;
+  onAction: (action: any) => void;
+  flowId: string;
+}
+
+export default function WidgetRenderer({ widgetType, state, onAction, flowId }: WidgetRendererProps): JSX.Element {
   const WidgetComponent = WidgetComponents[widgetType];
   
   if (!WidgetComponent) {
@@ -76,7 +91,7 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }) 
     console.error("Error rendering widget:", widgetType, error);
     return (
       <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
-        <p><strong>Lỗi render widget:</strong> {error.message}</p>
+        <p><strong>Lỗi render widget:</strong> {(error as Error).message}</p>
       </div>
     );
   }
