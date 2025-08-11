@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Mic, MicOff, Send, Phone, PhoneOff, MessageSquare } from 'lucide-react';
+import { Mic, MicOff, Send } from 'lucide-react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -11,39 +11,19 @@ import {
   BarVisualizer,
   useConnectionState,
   useDataChannel,
-  useRoomInfo,
   useLocalParticipant
 } from '@livekit/components-react';
 import { ConnectionState, DataPacket_Kind, Room } from 'livekit-client';
 import { toast } from 'sonner';
 
 import WidgetRenderer from '@/components/ai/widgets/WidgetRenderer';
-
-// Types
-interface ChatMessage {
-  id: string;
-  text: string;
-  sender: 'user' | 'assistant';
-  timestamp: Date;
-}
-
-interface WidgetAction {
-  type: string;
-  flowId: string;
-  payload: any;
-}
-
-interface WidgetFlow {
-  id: string;
-  type: string;
-  state: any;
-}
-
-interface DataChannelMessage {
-  type: 'chat' | 'widget_action' | 'widget_result';
-  data: any;
-  timestamp?: string;
-}
+import type { 
+  ChatMessage, 
+  WidgetAction, 
+  WidgetFlow, 
+  DataChannelMessage,
+  VoiceAssistantComponentProps 
+} from '@/types';
 
 const AIChat: React.FC = () => {
   const [token, setToken] = useState<string>('');
@@ -228,14 +208,6 @@ const AIChat: React.FC = () => {
   );
 };
 
-interface VoiceAssistantComponentProps {
-  chatMessages: ChatMessage[];
-  setChatMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
-  widgetFlows: WidgetFlow[];
-  setWidgetFlows: React.Dispatch<React.SetStateAction<WidgetFlow[]>>;
-  onWidgetAction: (action: WidgetAction) => void;
-}
-
 const VoiceAssistantComponent: React.FC<VoiceAssistantComponentProps> = ({
   chatMessages,
   setChatMessages,
@@ -245,7 +217,6 @@ const VoiceAssistantComponent: React.FC<VoiceAssistantComponentProps> = ({
 }) => {
   const { state, audioTrack } = useVoiceAssistant();
   const connectionState = useConnectionState();
-  const { localParticipant } = useLocalParticipant();
 
   const handleDataReceived = useCallback((payload: Uint8Array) => {
     try {
