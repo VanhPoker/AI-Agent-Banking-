@@ -49,6 +49,7 @@ export default function AIChat() {
   const actionManagerRef = useRef(null);
   const navigate = useNavigate();
   const proactiveTimer = useRef(null);
+  const sendVoiceChatMessageRef = useRef(null);
 
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
@@ -210,8 +211,165 @@ export default function AIChat() {
     }
   };
 
+  // Thêm hàm để xử lý tin nhắn từ LiveKit Voice Assistant
+  const handleVoiceAssistantMessage = (message) => {
+    if (!message) return;
+    
+    try {
+      // Nếu tin nhắn là JSON, thử phân tích
+      if (typeof message.content === 'string' && 
+          (message.content.startsWith('{') || message.content.startsWith('['))) {
+        try {
+          const parsedContent = JSON.parse(message.content);
+          
+          // Kiểm tra xem có phải widget message không
+          if (parsedContent.type === 'widget') {
+            addMessage({
+              id: `widget-${Date.now()}`,
+              type: 'widget',
+              sender: 'ai',
+              widgetType: parsedContent.widgetType || 'transfer',
+              state: parsedContent.state || { step: 'input_recipient' },
+              flowId: parsedContent.flowId || `flow-${Date.now()}`
+            });
+            return;
+          }
+        } catch (e) {
+          // Nếu parse lỗi, xử lý như text thông thường
+          console.log('Failed to parse JSON message:', e);
+        }
+      }
+      
+      // Phân tích nội dung tin nhắn để kiểm tra yêu cầu chuyển khoản
+      if (message.content && typeof message.content === 'string') {
+        const content = message.content.toLowerCase();
+        
+        // Nếu tin nhắn có từ khóa liên quan đến chuyển khoản
+        if ((content.includes('chuyển khoản') || content.includes('chuyển tiền')) && 
+            !content.includes('thành công') && !content.includes('đã chuyển')) {
+          
+          // Khởi tạo widget chuyển khoản
+          addMessage({
+            id: `transfer-${Date.now()}`,
+            type: 'widget',
+            sender: 'ai',
+            widgetType: 'transfer',
+            state: { 
+              step: 'input_recipient'
+            },
+            flowId: `flow-${Date.now()}`
+          });
+          return;
+        }
+      }
+      
+      // Xử lý phản hồi sau khi gửi lệnh chuyển khoản
+      if (message.content && typeof message.content === 'string') {
+        const content = message.content.toLowerCase();
+        
+        // Kiểm tra nếu là tin nhắn xác nhận giao dịch thành công
+        if ((content.includes('chuyển khoản thành công') || 
+             content.includes('đã chuyển') || 
+             content.includes('giao dịch thành công'))) {
+          
+          // Tìm widget chuyển khoản đang ở trạng thái 'processing'
+          const processingWidgetIndex = messages.findIndex(m => 
+            m.type === 'widget' && 
+            m.widgetType === 'transfer' && 
+            m.state.step === 'processing'
+          );
+          
+          if (processingWidgetIndex !== -1) {
+            const widget = messages[processingWidgetIndex];
+            const updatedMessages = [...messages];
+            
+            // Cập nhật trạng thái widget thành 'completed'
+            updatedMessages[processingWidgetIndex] = {
+              ...widget,
+              state: {
+                ...widget.state,
+                step: 'completed',
+                transactionId: `TX${Date.now().toString().slice(-8)}`
+              }
+            };
+            
+            setMessages(updatedMessages);
+            return;
+          }
+        }
+      }
+      
+      // Xử lý tin nhắn text thông thường
+      addMessage({
+        id: Date.now(),
+        type: 'text',
+        sender: 'ai',
+        content: message.content,
+        timestamp: new Date()
+      });
+    } catch (error) {
+      console.error('Error handling voice assistant message:', error);
+      // Fallback to regular message display
+      addMessage({
+        id: Date.now(),
+        type: 'text',
+        sender: 'ai',
+        content: message?.content || 'Có lỗi xảy ra khi xử lý tin nhắn',
+        timestamp: new Date()
+      });
+    }
+  };
+
+  // Cập nhật hàm handleWidgetAction để gửi action tới LiveKit agent
   const handleWidgetAction = (actionData) => {
     console.log('Widget Action received in AIChat:', actionData);
+    
+    // Nếu action là từ widget chuyển khoản
+    if (actionData.type === 'TRIGGER_ACTION' && 
+        actionData.payload?.actionName === 'confirmTransfer') {
+      
+      // Tìm widget đang xử lý dựa trên flowId
+      const widgetIndex = messages.findIndex(m => 
+        m.type === 'widget' && m.flowId === actionData.flowId
+      );
+      
+      if (widgetIndex !== -1) {
+        const widget = messages[widgetIndex];
+        const updatedMessages = [...messages];
+        
+        // Cập nhật trạng thái widget thành 'processing'
+        updatedMessages[widgetIndex] = {
+          ...widget,
+          state: {
+            ...widget.state,
+            step: 'processing'
+          }
+        };
+        
+        setMessages(updatedMessages);
+        
+        // Gửi thông tin xác nhận chuyển khoản tới LiveKit agent
+        if (sendVoiceChatMessageRef.current) {
+          const recipient = widget.state.recipient;
+          const amount = widget.state.amount;
+          
+          // Gửi tin nhắn có cấu trúc tới LiveKit agent
+          sendVoiceChatMessageRef.current(JSON.stringify({
+            action: 'transfer_money',
+            parameters: {
+              recipientName: recipient.name,
+              recipientAccount: recipient.accountNumber,
+              amount: amount
+            }
+          }));
+        }
+      }
+      
+      // Không gọi thêm Action Manager
+      return;
+    }
+    
+    // Xử lý các widget action khác bằng Action Manager
     return handleAIAction(actionData);
   };
 
@@ -371,6 +529,42 @@ export default function AIChat() {
     other: '🔧 Khác'
   };
 
+  // Thêm nút test trong AIChat.jsx để gửi cấu trúc JSON test
+  const testSendStructuredData = () => {
+    if (sendVoiceChatMessageRef.current) {
+      console.log('Sending structured data to LiveKit Agent...');
+      
+      const testData = {
+        action: 'transfer_money',
+        parameters: {
+          recipientName: 'Nguyễn Văn A',
+          recipientAccount: '19001234567',
+          amount: 1000000
+        },
+        requestId: Date.now().toString()
+      };
+      
+      sendVoiceChatMessageRef.current(testData);
+      
+      // Thêm message dưới dạng processing để chờ phản hồi
+      addMessage({
+        id: `test-${Date.now()}`,
+        type: 'widget',
+        sender: 'ai',
+        widgetType: 'transfer',
+        state: { 
+          step: 'processing',
+          recipient: {
+            name: 'Nguyễn Văn A',
+            accountNumber: '19001234567'
+          },
+          amount: 1000000
+        },
+        flowId: `flow-${Date.now()}`
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
       <header className="glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10">
@@ -396,8 +590,12 @@ export default function AIChat() {
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4">
-        {/* LiveKit Voice Room - Always at top */}
-        <LiveKitVoiceRoom onConnectionChange={setIsVoiceConnected} />
+        {/* LiveKitVoiceRoom với cả 3 prop */}
+        <LiveKitVoiceRoom 
+          onConnectionChange={setIsVoiceConnected} 
+          onMessageReceived={handleVoiceAssistantMessage}
+          sendMessageRef={sendVoiceChatMessageRef}
+        />
 
         <AnimatePresence>
           {messages.map(renderMessage)}

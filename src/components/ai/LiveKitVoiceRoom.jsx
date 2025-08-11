@@ -1,20 +1,30 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import React from 'react';
+
 import { 
-  LiveKitRoom, 
+  LiveKitRoom,
   AudioTrack, 
   useVoiceAssistant,
   BarVisualizer,
-  DisconnectButton,
-  useDataChannel,
-  useRoomContext,
   useLocalParticipant,
   useParticipants,
-  useConnectionState
+  useConnectionState,
+  useRoomContext,
+  // Thêm các components chat
+  ChatEntry,
+ 
+  Chat // Import từ file bạn đã gửi
 } from '@livekit/components-react';
-import { DataPacket_Kind, ConnectionState } from 'livekit-client';
+import { 
+  DataPacket_Kind,
+  // Thêm ChatManager
+  RoomEvent
+} from 'livekit-client';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Phone, PhoneOff, MessageCircle, Send } from 'lucide-react';
+import { X } from 'lucide-react';
+import { Bot } from 'lucide-react';
 
 // Khai báo topic cho text stream, phải trùng với backend
 const STREAM_TEXT_TOPIC = 'ai-text-stream';
@@ -141,8 +151,9 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef 
   const [messageInput, setMessageInput] = useState('');
   const [showChat, setShowChat] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]); // Thêm state cho chatMessages
   
-  const room = useRoomContext();
+  const { room } = useRoomContext();
   const connectionState = useConnectionState();
   const { localParticipant } = useLocalParticipant();
   const { participants = [] } = useParticipants();
@@ -246,71 +257,46 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef 
   }, [room]);
   
   // Send message function - Try both methods: Text Stream and Data Channel
-  const sendMessage = async (msg) => {
+  const sendMessage = useCallback(async (msg) => {
     const messageToSend = msg || messageInput;
     if (!messageToSend.trim() || isSending || !localParticipant) return false;
     
     setIsSending(true);
     
-    // Hiển thị tin nhắn của người dùng ngay lập tức (Optimistic UI)
+    // Hiển thị tin nhắn của người dùng
+    const isJsonObject = typeof messageToSend === 'object';
+    const displayMessage = isJsonObject ? JSON.stringify(messageToSend) : messageToSend;
+    
     setMessages(prev => [...prev, {
       id: Date.now().toString(),
       sender: 'me',
-      content: messageToSend,
+      content: displayMessage,
       timestamp: new Date()
     }]);
     
     if (!msg) setMessageInput('');
     
-    // Reset textarea height if using textarea
+    // Reset textarea height
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = '40px';
     }
     
     try {
-      let sendSuccess = false;
+      // Sử dụng Chat API của LiveKit thay vì sendText
+      await room.localParticipant.publishMessage(
+        isJsonObject ? JSON.stringify(messageToSend) : messageToSend
+      );
       
-      // Phương thức 1: Sử dụng LiveKit Text API nếu có
-      if (localParticipant.sendText && typeof localParticipant.sendText === 'function') {
-        try {
-          await localParticipant.sendText(messageToSend, { topic: STREAM_TEXT_TOPIC });
-          sendSuccess = true;
-          console.log('Message sent using Text API');
-        } catch (e) {
-          console.warn('Failed to send using Text API:', e);
-        }
-      }
-      
-      // Phương thức 2: Fallback to DataChannel if Text API fails
-      if (!sendSuccess && useDataChannel) {
-        const { send } = useDataChannel();
-        if (send) {
-          const messageData = {
-            type: 'chat',
-            message: messageToSend,
-            sender: localParticipant.identity
-          };
-          
-          send(JSON.stringify(messageData), DataPacket_Kind.RELIABLE);
-          sendSuccess = true;
-          console.log('Message sent using DataChannel');
-        }
-      }
-      
-      if (!sendSuccess) {
-        console.error('Failed to send message: No available method');
-        // Hiển thị thông báo lỗi cho người dùng
-      }
-      
-      return sendSuccess;
+      console.log('Message sent using LiveKit Chat API');
+      return true;
     } catch (error) {
       console.error('Error sending message:', error);
       return false;
     } finally {
       setIsSending(false);
     }
-  };
+  }, [localParticipant, messageInput, isSending, room]);
   
   // Auto-resize textarea
   const handleInputChange = (e) => {
@@ -344,8 +330,110 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef 
     if (sendMessageRef) {
       sendMessageRef.current = sendMessage;
     }
-  }, [sendMessageRef, localParticipant]);
+  }, [sendMessageRef, sendMessage]);
 
+  // Thêm đoạn code này để xử lý chat qua LiveKit Chat API
+  useEffect(() => {
+    if (!room) return;
+    
+    // Đăng ký handler cho chat message
+    const onChatMessage = (message) => {
+      console.log('LiveKit Chat Message received:', message);
+      
+      // Thêm tin nhắn vào state
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        sender: message.from?.identity || 'ai',
+        content: message.content,
+        timestamp: new Date()
+      }]);
+      
+      // Gọi callback nếu có
+      if (onMessageReceived) {
+        onMessageReceived({
+          content: message.content,
+          sender: message.from?.identity || 'ai'
+        });
+      }
+    };
+    
+    // Đăng ký lắng nghe sự kiện RoomEvent.ChatMessage
+    room.on(RoomEvent.ChatMessage, onChatMessage);
+    
+    return () => {
+      room.off(RoomEvent.ChatMessage, onChatMessage);
+    };
+  }, [room, onMessageReceived]);
+  
+  // Xử lý tin nhắn chat từ LiveKit
+  useEffect(() => {
+    if (!room) return;
+    
+    const handleChatMessage = (message) => {
+      console.log('Received message from LiveKit Chat:', message);
+      
+      // Thêm tin nhắn vào state cho ChatTile
+      setChatMessages(prev => [...prev, {
+        name: message.from?.identity || 'AI Assistant',
+        message: message.content,
+        isSelf: false,
+        timestamp: Date.now()
+      }]);
+      
+      // Gọi callback
+      if (onMessageReceived) {
+        onMessageReceived({
+          content: message.content,
+          sender: message.from?.identity || 'ai'
+        });
+      }
+    };
+    
+    // Đăng ký lắng nghe sự kiện RoomEvent.ChatMessage
+    room.on(RoomEvent.ChatMessage, handleChatMessage);
+    
+    return () => {
+      room.off(RoomEvent.ChatMessage, handleChatMessage);
+    };
+  }, [room, onMessageReceived]);
+  
+  // Hàm gửi tin nhắn
+  const handleSendMessage = async (message) => {
+    if (!message || !room) return null;
+    
+    try {
+      // Gửi tin nhắn qua LiveKit Chat API
+      await room.localParticipant.publishMessage(message);
+      
+      // Thêm tin nhắn của mình vào ChatTile
+      const newMessage = {
+        name: localParticipant.identity || 'Me',
+        message: message,
+        isSelf: true,
+        timestamp: Date.now()
+      };
+      
+      setChatMessages(prev => [...prev, newMessage]);
+      
+      // Cập nhật sendMessageRef
+      if (sendMessageRef) {
+        sendMessageRef.current = async (msg) => {
+          await room.localParticipant.publishMessage(msg);
+          return true;
+        };
+      }
+      
+      // Trả về tin nhắn cho ChatTile
+      return {
+        id: Date.now().toString(),
+        content: message
+      };
+    } catch (error) {
+      console.error('Error sending message:', error);
+      return null;
+    }
+  };
+  
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
       <div className="flex items-center justify-between mb-3">
@@ -428,7 +516,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef 
                   </div>
                 </div>
               ))
-            )}
+           ) }
             <div ref={messagesEndRef} />
           </div>
 
@@ -465,6 +553,29 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef 
 
       {/* Hidden audio component for playback */}
       {audioTrack && <AudioTrack trackRef={audioTrack} />}
+
+      <div className="flex flex-col h-full bg-white rounded-lg shadow">
+        <div className="flex justify-between items-center px-4 py-3 border-b">
+          <div className="flex items-center space-x-2">
+            <div className="flex items-center justify-center w-8 h-8 bg-blue-500 rounded-full text-white">
+              <Bot size={18} />
+            </div>
+            <span className="font-medium">AI Assistant</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onDisconnect}>
+            <X size={20} />
+          </Button>
+        </div>
+        
+        <div className="flex-1 overflow-hidden">
+          {/* Sử dụng ChatTile component */}
+          <Chat
+            messages={chatMessages}
+            accentColor="#3b82f6"
+            onSend={handleSendMessage}
+          />
+        </div>
+      </div>
     </div>
   );
 }

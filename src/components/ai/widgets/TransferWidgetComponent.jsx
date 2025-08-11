@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from '@/components/ui/button';
@@ -72,7 +71,18 @@ export default function TransferWidgetComponent({ state, onAction, flowId }) {
           </Button>
           <Button
             className="gold-gradient text-white"
-            onClick={() => onAction({ type: 'TRIGGER_ACTION', flowId, payload: { actionName: 'confirmTransfer' } })}
+            onClick={() => onAction({ 
+              type: 'TRIGGER_ACTION', 
+              flowId, 
+              payload: { 
+                actionName: 'confirmTransfer',
+                data: {
+                  recipientName: recipient?.name,
+                  recipientAccount: recipient?.accountNumber,
+                  amount: amount
+                }
+              } 
+            })}
           >
             <Send className="w-4 h-4 mr-2" /> Xác nhận
           </Button>
