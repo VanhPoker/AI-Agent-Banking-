@@ -4,8 +4,42 @@
  * Cung cấp cấu trúc và các phương thức chung
  */
 
+interface WidgetDefinition {
+  type: string;
+  name: string;
+  shortName: string;
+  description: string;
+  triggers: string[];
+  fields?: WidgetField[];
+  actions?: WidgetAction[];
+  defaultState?: any;
+}
+
+interface WidgetField {
+  name: string;
+  type: string;
+  description: string;
+  required?: boolean;
+  enum?: string[];
+}
+
+interface WidgetAction {
+  name: string;
+  description: string;
+  parameters?: any;
+}
+
 export class BaseWidget {
-  constructor(definition) {
+  type: string;
+  name: string;
+  shortName: string;
+  description: string;
+  triggers: string[];
+  fields: WidgetField[];
+  actions: WidgetAction[];
+  defaultState: any;
+
+  constructor(definition: WidgetDefinition) {
     if (!definition || !definition.type || !definition.name || !definition.triggers) {
       throw new Error('Widget definition is invalid. Missing type, name, or triggers.');
     }
@@ -21,7 +55,7 @@ export class BaseWidget {
   }
 
   // Tạo schema cho AI function calls
-  getActionSchema() {
+  getActionSchema(): any {
     return {
       createAction: {
         name: `create_${this.shortName}`,
@@ -36,10 +70,10 @@ export class BaseWidget {
     };
   }
 
-  getFieldsSchema() {
+  getFieldsSchema(): any {
     return {
       type: 'object',
-      properties: this.fields.reduce((props, field) => {
+      properties: this.fields.reduce((props: any, field: WidgetField) => {
         props[field.name] = {
           type: this.mapFieldType(field.type),
           description: field.description,
@@ -51,8 +85,8 @@ export class BaseWidget {
     };
   }
 
-  mapFieldType(fieldType) {
-    const typeMap = {
+  mapFieldType(fieldType: string): string {
+    const typeMap: Record<string, string> = {
       'text': 'string',
       'number': 'number',
       'email': 'string',

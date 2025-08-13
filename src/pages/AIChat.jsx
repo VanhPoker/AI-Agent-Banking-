@@ -197,7 +197,15 @@ export default function AIChat() {
             timestamp: new Date()
           });
       }
-   
+    } catch (error) {
+      console.error('Action processing error:', error);
+      addMessage({
+        id: Date.now(),
+        type: 'text', 
+        sender: 'ai',
+        content: `❌ **Lỗi hệ thống**: ${error.message}`,
+        timestamp: new Date()
+      });
     } finally {
         setIsLoading(false);
     }
