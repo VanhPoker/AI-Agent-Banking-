@@ -1,0 +1,57 @@
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.cursor-animation {
+  animation: blink 1s step-end infinite;
+}
+
+/* TailwindCSS custom colors và shadows */
+.shadow-blue {
+  box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+}
+
+.shadow-purple {
+  box-shadow: 0 0 5px rgba(139, 92, 246, 0.5);
+}
+
+.shadow-green {
+  box-shadow: 0 0 5px rgba(34, 197, 94, 0.5);
+}
+
+.shadow-amber {
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.5);
+}
+
+.text-ts-blue {
+  text-shadow: 0 0 2px rgba(59, 130, 246, 0.3);
+}
+
+.text-ts-purple {
+  text-shadow: 0 0 2px rgba(139, 92, 246, 0.3);
+}
+
+.text-ts-green {
+  text-shadow: 0 0 2px rgba(34, 197, 94, 0.3);
+}
+
+.text-ts-amber {
+  text-shadow: 0 0 2px rgba(245, 158, 11, 0.3);
+}
+
+.drop-shadow-blue {
+  filter: drop-shadow(0 1px 1px rgba(59, 130, 246, 0.1));
+}
+
+.drop-shadow-purple {
+  filter: drop-shadow(0 1px 1px rgba(139, 92, 246, 0.1));
+}
+
+.drop-shadow-green {
+  filter: drop-shadow(0 1px 1px rgba(34, 197, 94, 0.1));
+}
+
+.drop-shadow-amber {
+  filter: drop-shadow(0 1px 1px rgba(245, 158, 11, 0.1));
+}

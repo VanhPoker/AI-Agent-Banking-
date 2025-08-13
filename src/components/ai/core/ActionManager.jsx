@@ -462,13 +462,7 @@ class ActionManager {
 
     const matchedWidget = this.widgets.get(intent);
 
-    if (!matchedWidget) {
-      return { 
-        success: false, 
-        error: `Không thể hiểu yêu cầu: "${rawIntent}"`,
-        suggestions: this.getSuggestedIntents(rawIntent)
-      };
-    }
+   
 
     const { flowId, state } = this.createFlow(matchedWidget.type, initialData);
     
