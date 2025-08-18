@@ -1,28 +1,22 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
-import React from 'react';
-import { TranscriptionTile } from '../chat/TranscriptionTile';
-import { 
-  LiveKitRoom,
-  AudioTrack, 
-  useVoiceAssistant,
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import {
+  AudioTrack,
   BarVisualizer,
+  LiveKitRoom,
+  useChat,
   useLocalParticipant,
   useParticipants,
-  useConnectionState,
   useRoomContext,
-  useChat,
-  Chat
+  useVoiceAssistant
 } from '@livekit/components-react';
-import { 
-  DataPacket_Kind,
+
+import {
   RoomEvent,
   RpcError
 } from 'livekit-client';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Mic, MicOff, Phone, PhoneOff, Send, MessageCircle } from 'lucide-react';
-import { X } from 'lucide-react';
-import { Bot } from 'lucide-react';
+import { Mic, PhoneOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 window.addEventListener('livekit-rpc-transaction', (event) => {
   console.log('🚀 RPC Transaction Request:', event.detail);
@@ -167,11 +161,29 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
 function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef, externalSendMessage, roomSession }) {
   const { state, audioTrack } = useVoiceAssistant();
   const [showChat, setShowChat] = useState(false);
+  const pendingTransactions = useRef(new Map());
 
-  const { room } = useRoomContext();
+  const  room  = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
   const { send } = useChat();
+
+  // Thêm hàm kiểm tra kết nối bot
+  const checkBotConnection = () => {
+    // Kiểm tra danh sách participants
+    const remoteParticipants = participants.filter(p => 
+      p.identity !== localParticipant?.identity &&
+      (p.identity.startsWith('agent') || 
+       p.identity.startsWith('bot') || 
+       p.identity.toLowerCase().includes('assistant'))
+    );
+    
+    if (remoteParticipants.length > 0) {
+      console.log('Bot đã kết nối:', remoteParticipants.map(p => p.identity));
+    } else {
+      console.log('Chưa phát hiện bot trong phòng. Đang chờ kết nối...');
+    }
+  };
 
   // Check if bot participant exists
   const botExists = participants.some(p => 
@@ -209,11 +221,11 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       };
     }
   }, [sendMessageRef, send]);
-  
-  // Xử lý chat message
+   window.myLiveKitRoom = room;
+  // Xử lý chat message thông thường
   useEffect(() => {
     if (!room) return;
-    
+     
     const handleChatMessage = (message) => {
       console.log('LiveKit Chat Message received:', message);
       
@@ -233,8 +245,200 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       room.off(RoomEvent.ChatMessage, handleChatMessage);
     };
   }, [room, localParticipant, onMessageReceived]);
+
+  // Xử lý sự kiện banking-transaction-confirmed
+  useEffect(() => {
+    const handleTransactionConfirm = (event) => {
+      const { status, transactionId } = event.detail;
+      console.log('Banking transaction confirmed:', event.detail);
+      
+      const transaction = pendingTransactions.current.get(transactionId);
+      if (transaction && send) {
+        // Gửi kết quả về cho bot
+        send(JSON.stringify({
+          type: 'transaction_result',
+          action: 'initTransaction',
+          status: status || 'completed',
+          transactionId: transactionId,
+          data: transaction.data
+        }));
+        
+        // Xóa giao dịch khỏi danh sách đang xử lý
+        pendingTransactions.current.delete(transactionId);
+      }
+    };
+    
+    window.addEventListener('banking-transaction-confirmed', handleTransactionConfirm);
+    
+    return () => {
+      window.removeEventListener('banking-transaction-confirmed', handleTransactionConfirm);
+    };
+  }, [send]);
   
-  // Add this effect to register RPC methods
+  // Đăng ký TextStreamHandler để nhận metadata-topic
+  useEffect(() => {
+    if (!room) return;
+    
+    // Đảm bảo room đã kết nối đầy đủ trước khi đăng ký handler
+    const registerHandler = () => {
+      console.log('Đang đăng ký text stream handler cho metadata-topic');
+      
+      try {
+        // Đăng ký handler cho metadata-topic
+        room.registerTextStreamHandler('metadata-topic', async (reader, participantInfo) => {
+          const info = reader.info;
+      
+          console.log(
+            `Nhận được metadata stream từ ${participantInfo.identity}\n` +
+            `  Topic: ${info.topic}\n` +
+            `  Timestamp: ${info.timestamp}\n` +
+            `  ID: ${info.id}\n` +
+            `  Size: ${info.size || 'không xác định'}`
+          );
+         
+          try {
+            // Đọc toàn bộ nội dung stream
+            const text = await reader.readAll();
+            console.log(`Nội dung metadata nhận được: ${text}`);
+            
+            // Parse JSON metadata
+            const metadata = JSON.parse(text);
+            
+            // Xác nhận nhận metadata thành công
+            console.log('Đã parse metadata thành công:', metadata);
+            
+            // Xử lý metadata dựa vào method_name
+            if (metadata.method_name === 'initTransaction' && metadata.data) {
+              const { receiver, amount, description } = metadata.data;
+              
+              // Tạo transaction ID
+              const transactionId = crypto.randomUUID();
+              
+              // Lưu thông tin giao dịch
+              pendingTransactions.current.set(transactionId, {
+                data: {
+                  receiver: receiver || 'Người nhận không xác định',
+                  amount: amount || 0,
+                  description: description || '',
+                  timestamp: new Date().toISOString()
+                },
+                createdAt: new Date()
+              });
+              
+              console.log(`Created transaction with ID: ${transactionId}`, metadata.data);
+              
+              // Phát sự kiện để tạo widget
+              window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
+                detail: {
+                  action: 'getBankingTransaction',
+                  params: {
+                    receiver: receiver || 'Người nhận không xác định',
+                    amount: amount || 0,
+                    description: description || '',
+                    accountNumber: receiver ? `${receiver.substring(0, 3)}*****` : '(Không có số tài khoản)'
+                  },
+                  transactionId
+                }
+              }));
+              
+              // Thiết lập timeout để tự động hủy giao dịch nếu không nhận được phản hồi
+              setTimeout(() => {
+                if (pendingTransactions.current.has(transactionId)) {
+                  console.log(`Transaction ${transactionId} timed out`);
+                  pendingTransactions.current.delete(transactionId);
+                  
+                  // Thông báo timeout cho bot nếu cần
+                  if (send) {
+                    send(JSON.stringify({
+                      type: 'transaction_result',
+                      action: 'initTransaction',
+                      status: 'timeout',
+                      transactionId: transactionId
+                    }));
+                  }
+                }
+              }, 60000); // 60 giây
+            } else {
+              console.log('Received unknown or invalid metadata format:', metadata);
+            }
+          } catch (error) {
+            console.error('Error processing metadata stream:', error);
+          }
+        });
+        
+        console.log('Đăng ký handler thành công cho metadata-topic');
+        
+        // Gửi text stream thử nghiệm để kiểm tra handler có hoạt động không
+        if (localParticipant) {
+          setTimeout(() => {
+            try {
+              console.log('Đang gửi test stream để kiểm tra');
+              const testData = JSON.stringify({test: 'kiểm tra handler'});
+              
+              // Sử dụng sendText tương tự như send_text trong Python
+              if (typeof localParticipant.sendText === 'function') {
+                localParticipant.sendText(testData, { topic: 'metadata-topic' })
+                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+              }
+              // Fallback cho phiên bản khác của API
+              else if (typeof localParticipant.publishText === 'function') {
+                localParticipant.publishText(testData, { topic: 'metadata-topic' })
+                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+              }
+              // Fallback với publishData nếu không có sendText
+              else if (typeof localParticipant.publishData === 'function') {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(testData);
+                localParticipant.publishData(data, 'metadata-topic')
+                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+              }
+              else {
+                console.error('Không tìm thấy phương thức tương thích để gửi dữ liệu');
+                
+                // Log các phương thức có sẵn để debug
+                console.log('Các phương thức có sẵn trên localParticipant:', 
+                  Object.getOwnPropertyNames(Object.getPrototypeOf(localParticipant)));
+              }
+            } catch (err) {
+              console.error('Không thể gửi test stream:', err);
+            }
+          }, 2000);
+        }
+      } catch (regError) {
+        console.error('Lỗi khi đăng ký text stream handler:', regError);
+      }
+    };
+    
+    // Xử lý theo trạng thái phòng
+    if (room.state === 'connected') {
+      registerHandler();
+    } else {
+      const handleConnected = () => {
+        console.log('Room đã kết nối, đăng ký handler');
+        registerHandler();
+        room.off(RoomEvent.Connected, handleConnected);
+      };
+      
+      room.on(RoomEvent.Connected, handleConnected);
+    }
+    
+    return () => {
+      // Hủy đăng ký handler khi component unmount
+      if (room) {
+        try {
+          room.unregisterTextStreamHandler('metadata-topic');
+          console.log('Đã hủy đăng ký text stream handler');
+        } catch (error) {
+          console.error('Lỗi khi hủy đăng ký handler:', error);
+        }
+      }
+    };
+  }, [room, localParticipant]);
+console.log('room' , room);
+  // Add this effect to register RPC methods (giữ lại nếu vẫn cần)
   useEffect(() => {
     if (!localParticipant) return;
     
@@ -371,11 +575,10 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       {/* Hidden audio component for playback */}
       {audioTrack && <AudioTrack trackRef={audioTrack} />}
 
-  
-
       <div className="text-xs text-gray-500 text-center mt-3">
         💡 Nói chuyện trực tiếp với AI Assistant qua voice chat
       </div>
     </div>
   );
 }
+
