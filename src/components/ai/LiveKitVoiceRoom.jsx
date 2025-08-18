@@ -281,99 +281,10 @@ useEffect(() => {
   };
 }, [send]);
   
-  // Đăng ký TextStreamHandler để nhận metadata-topic
-  useEffect(() => {
-    if (!room) return;
-    
-    // Đảm bảo room đã kết nối đầy đủ trước khi đăng ký handler
-    const registerHandler = () => {
-      console.log('Đang đăng ký text stream handler cho metadata-topic');
-      
-      try {
-        // Đăng ký handler cho metadata-topic
-        room.registerTextStreamHandler('metadata-topic', async (reader, participantInfo) => {
-          const info = reader.info;
-          
-          console.log(
-            `Nhận được metadata stream từ ${participantInfo.identity}\n` +
-            `  Topic: ${info.topic}\n` +
-            `  Timestamp: ${info.timestamp}\n` +
-            `  ID: ${info.id}\n` +
-            `  Size: ${info.size || 'không xác định'}`
-          );
-          
-          try {
-            // Đọc toàn bộ nội dung stream
-            const text = await reader.readAll();
-            console.log(`Nội dung metadata nhận được: ${text}`);
-            
-            // Parse JSON metadata
-            const metadata = JSON.parse(text);
-            
-            // Xác nhận nhận metadata thành công
-            console.log('Đã parse metadata thành công:', metadata);
-            
-            // Xử lý metadata dựa vào method_name
-            if (metadata.method_name === 'initTransaction' && metadata.data) {
-              const { receiver, amount, description } = metadata.data;
-              
-              // Tạo transaction ID
-              const transactionId = crypto.randomUUID();
-              
-              // Lưu thông tin giao dịch
-              pendingTransactions.current.set(transactionId, {
-                data: {
-                  receiver: receiver || 'Người nhận không xác định',
-                  amount: amount || 0,
-                  description: description || '',
-                  timestamp: new Date().toISOString()
-                },
-                createdAt: new Date()
-              });
-              
-              console.log(`Created transaction with ID: ${transactionId}`, metadata.data);
-              
-              // Phát sự kiện để tạo widget
-              window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
-                detail: {
-                  action: 'getBankingTransaction',
-                  params: {
-                    receiver: receiver || 'Người nhận không xác định',
-                    amount: amount || 0,
-                    description: description || '',
-                    accountNumber: receiver ? `${receiver.substring(0, 3)}*****` : '(Không có số tài khoản)'
-                  },
-                  transactionId
-                }
-              }));
-              
-              // Thiết lập timeout để tự động hủy giao dịch nếu không nhận được phản hồi
-              setTimeout(() => {
-                if (pendingTransactions.current.has(transactionId)) {
-                  console.log(`Transaction ${transactionId} timed out`);
-                  pendingTransactions.current.delete(transactionId);
-                  
-                  // Thông báo timeout cho bot nếu cần
-                  if (send) {
-                    send(JSON.stringify({
-                      type: 'transaction_result',
-                      action: 'initTransaction',
-                      status: 'timeout',
-                      transactionId: transactionId
-                    }));
-                  }
-                }
-              }, 60000000); // 60 giây
-            } else {
-              console.log('Received unknown or invalid metadata format:', metadata);
-            }
-          } catch (error) {
-            console.error('Error processing metadata stream:', error);
-          }
-        });
-        
-        console.log('Đăng ký handler thành công cho metadata-topic');
-        useEffect(() => {
+  // Di chuyển useEffect xử lý account selection ra ngoài hàm registerHandler
+
+// Xử lý sự kiện khi người dùng chọn tài khoản từ danh sách
+useEffect(() => {
   const handleAccountSelection = (event) => {
     const selectedAccount = event.detail;
     console.log('Tài khoản được chọn:', selectedAccount);
@@ -390,156 +301,333 @@ useEffect(() => {
     window.removeEventListener('livekit-account-selected', handleAccountSelection);
   };
 }, [send]);
-        // Gửi text stream thử nghiệm để kiểm tra handler có hoạt động không
-        if (localParticipant) {
-          setTimeout(() => {
-            try {
-              console.log('Đang gửi test stream để kiểm tra');
-              const testData = JSON.stringify({test: 'kiểm tra handler'});
-              
-              // Sử dụng sendText tương tự như send_text trong Python
-              if (typeof localParticipant.sendText === 'function') {
-                localParticipant.sendText(testData, { topic: 'metadata-topic' })
-                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
-              }
-              // Fallback cho phiên bản khác của API
-              else if (typeof localParticipant.publishText === 'function') {
-                localParticipant.publishText(testData, { topic: 'metadata-topic' })
-                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
-              }
-              // Fallback với publishData nếu không có sendText
-              else if (typeof localParticipant.publishData === 'function') {
-                const encoder = new TextEncoder();
-                const data = encoder.encode(testData);
-                localParticipant.publishData(data, 'metadata-topic')
-                  .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
-              }
-              else {
-                console.error('Không tìm thấy phương thức tương thích để gửi dữ liệu');
-                
-                // Log các phương thức có sẵn để debug
-                console.log('Các phương thức có sẵn trên localParticipant:', 
-                  Object.getOwnPropertyNames(Object.getPrototypeOf(localParticipant)));
-              }
-            } catch (err) {
-              console.error('Không thể gửi test stream:', err);
-            }
-          }, 2000);
-        }
-      } catch (regError) {
-        console.error('Lỗi khi đăng ký text stream handler:', regError);
-      }
-    };
+
+// Đăng ký TextStreamHandler để nhận metadata-topic
+useEffect(() => {
+  if (!room) return;
+  
+  const registerHandler = () => {
+    console.log('Đang đăng ký text stream handler cho metadata-topic');
     
-    // Xử lý theo trạng thái phòng
-    if (room.state === 'connected') {
-      registerHandler();
-    } else {
-      const handleConnected = () => {
-        console.log('Room đã kết nối, đăng ký handler');
-        registerHandler();
-        room.off(RoomEvent.Connected, handleConnected);
-      };
-      
-      room.on(RoomEvent.Connected, handleConnected);
-    }
-    
-    return () => {
-      // Hủy đăng ký handler khi component unmount
-      if (room) {
+    try {
+      // Đăng ký handler cho metadata-topic
+      room.registerTextStreamHandler('metadata-topic', async (reader, participantInfo) => {
+        const info = reader.info;
+        
+        console.log(
+          `Nhận được metadata stream từ ${participantInfo.identity}\n` +
+          `  Topic: ${info.topic}\n` +
+          `  Timestamp: ${info.timestamp}\n` +
+          `  ID: ${info.id}\n` +
+          `  Size: ${info.size || 'không xác định'}`
+        );
+        
         try {
-          room.unregisterTextStreamHandler('metadata-topic');
-          console.log('Đã hủy đăng ký text stream handler');
-        } catch (error) {
-          console.error('Lỗi khi hủy đăng ký handler:', error);
-        }
-      }
-    };
-  }, [room, localParticipant]);
-console.log('room' , room);
-  // Add this effect to register RPC methods (giữ lại nếu vẫn cần)
-  useEffect(() => {
-    if (!localParticipant) return;
-    
-    // Đổi tên để tránh nhầm lẫn
-    const handleGlobalTransactionComplete = (event) => {
-      const result = event.detail;
-      console.log("Global transaction completed listener:", result);
-    };
-    
-    window.addEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-    
-    localParticipant.registerRpcMethod(
-      'getBankingTransaction',
-      async (data) => {
-        try {
-          // Parse input parameters
-          const params = JSON.parse(data.payload || '{}');
-          console.log("RPC Banking Transaction Request:", params);
-   
-          // Tạo transaction ID
-          const transactionId = crypto.randomUUID();
+          // Đọc toàn bộ nội dung stream
+          const text = await reader.readAll();
+          console.log(`Nội dung metadata nhận được: ${text}`);
           
-          // Thông báo giao dịch đang xử lý 
-          window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
-            detail: {
-              action: 'getBankingTransaction',
-              params: {
-                receiver: params.receiver || 'Nguyễn Văn A',
-                amount: params.amount || 1000000,
-                description: params.description || '',
-                accountNumber: params.accountNumber || '123456789'
-              },
-              transactionId
-            }
-          }));
+          // Parse JSON metadata
+          const metadata = JSON.parse(text);
           
-          // Tạm dừng thực thi để chờ người dùng xác nhận giao dịch
-          return new Promise((resolve) => {
-            // Lắng nghe sự kiện xác nhận giao dịch từ widget
-            const handleConfirmation = (event) => {
-              const { status, transactionId: confirmedId } = event.detail;
-              
-              // Chỉ xử lý cho đúng transactionId
-              if (confirmedId === transactionId) {
-                window.removeEventListener('banking-transaction-confirmed', handleConfirmation);
+          // Xác nhận nhận metadata thành công
+          console.log('Đã parse metadata thành công:', metadata);
+          
+          // Xử lý metadata dựa vào method_name
+          switch(metadata.method_name) {
+            case 'initTransaction':
+              // Giữ nguyên xử lý hiện tại cho initTransaction
+              if (metadata.data) {
+                const { receiver, amount, description } = metadata.data;
                 
-                // Trả kết quả về cho RPC
-                resolve(JSON.stringify({
-                  status: status || 'completed',
-                  transactionId: transactionId,
-                  receiver: params.receiver || 'Nguyễn Văn A',
-                  accountNumber: params.accountNumber || '123456789',
-                  amount: params.amount || 1000000,
-                  description: params.description || 'Chuyển khoản từ trợ lý ảo'
+                // Tạo transaction ID
+                const transactionId = crypto.randomUUID();
+                
+                // Lưu thông tin giao dịch
+                pendingTransactions.current.set(transactionId, {
+                  data: {
+                    receiver: receiver || 'Người nhận không xác định',
+                    amount: amount || 0,
+                    description: description || '',
+                    timestamp: new Date().toISOString()
+                  },
+                  createdAt: new Date()
+                });
+                
+                console.log(`Created transaction with ID: ${transactionId}`, metadata.data);
+                
+                // Phát sự kiện để tạo widget
+                window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
+                  detail: {
+                    action: 'getBankingTransaction',
+                    params: {
+                      receiver: receiver || 'Người nhận không xác định',
+                      amount: amount || 0,
+                      description: description || '',
+                      accountNumber: receiver ? `${receiver.substring(0, 3)}*****` : '(Không có số tài khoản)'
+                    },
+                    transactionId
+                  }
                 }));
+                
+                // Thiết lập timeout
+                setTimeout(() => {
+                  if (pendingTransactions.current.has(transactionId)) {
+                    console.log(`Transaction ${transactionId} timed out`);
+                    pendingTransactions.current.delete(transactionId);
+                    
+                    if (send) {
+                      send(JSON.stringify({
+                        type: 'transaction_result',
+                        action: 'initTransaction',
+                        status: 'timeout',
+                        transactionId: transactionId
+                      }));
+                    }
+                  }
+                }, 60000);
               }
-            };
-            
-            window.addEventListener('banking-transaction-confirmed', handleConfirmation);
-          });
+              break;
+              
+            case 'doneTransaction':
+              // Xử lý cho doneTransaction - sẽ thực hiện chuyển khoản ngay
+              if (metadata.data) {
+                const { 
+                  receiver, 
+                  receiver_account_number, 
+                  amount, 
+                  description 
+                } = metadata.data;
+                
+                // Tạo transaction ID
+                const transactionId = crypto.randomUUID();
+                
+                // Lưu thông tin giao dịch với thêm thông tin account_number
+                pendingTransactions.current.set(transactionId, {
+                  data: {
+                    receiver: receiver || 'Người nhận không xác định',
+                    receiver_account_number: receiver_account_number || '',
+                    amount: amount || 0,
+                    description: description || '',
+                    timestamp: new Date().toISOString()
+                  },
+                  createdAt: new Date()
+                });
+                
+                console.log(`Created doneTransaction with ID: ${transactionId}`, metadata.data);
+                
+                // Phát sự kiện để tạo widget
+                window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
+                  detail: {
+                    action: 'getBankingTransaction',
+                    params: {
+                      receiver: receiver || 'Người nhận không xác định',
+                      amount: amount || 0,
+                      description: description || '',
+                      accountNumber: receiver_account_number || '(Không có số tài khoản)'
+                    },
+                    transactionId
+                  }
+                }));
+                
+                // Thiết lập timeout
+                setTimeout(() => {
+                  if (pendingTransactions.current.has(transactionId)) {
+                    console.log(`doneTransaction ${transactionId} timed out`);
+                    pendingTransactions.current.delete(transactionId);
+                    
+                    if (send) {
+                      send(JSON.stringify({
+                        type: 'transaction_result',
+                        action: 'doneTransaction',
+                        status: 'timeout',
+                        transactionId: transactionId
+                      }));
+                    }
+                  }
+                }, 60000);
+              }
+              break;
+              
+            case 'destinationChoiceTransaction':
+              // Xử lý cho destinationChoiceTransaction - hiển thị danh sách tài khoản
+              if (Array.isArray(metadata.data) && metadata.data.length > 0) {
+                console.log('Nhận được danh sách lựa chọn tài khoản:', metadata.data);
+                
+                // Phát sự kiện để hiển thị modal chọn tài khoản
+                window.dispatchEvent(new CustomEvent('livekit-account-selection', { 
+                  detail: {
+                    accounts: metadata.data
+                  }
+                }));
+                
+                console.log('Đã phát sự kiện livekit-account-selection với data:', metadata.data);
+              } else {
+                console.error('destinationChoiceTransaction: Invalid data format', metadata.data);
+              }
+              break;
+              
+            default:
+              console.log(`Nhận được metadata với method_name không xử lý: ${metadata.method_name}`, metadata);
+              break;
+          }
         } catch (error) {
-          console.error("Banking transaction RPC error:", error);
-          throw new RpcError(1, "Could not process bank transaction");
+          console.error('Error processing metadata stream:', error);
         }
-      }
-    );
-    
-    return () => {
-      window.removeEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-      // Clean up by unregistering the RPC method when component unmounts
+      });
+      
+      console.log('Đăng ký handler thành công cho metadata-topic');
+      
+      // Gửi text stream thử nghiệm để kiểm tra handler có hoạt động không
       if (localParticipant) {
-        try {
-          localParticipant.unregisterRpcMethod('getBankingTransaction');
-        } catch (error) {
-          console.error("Error unregistering RPC method:", error);
-        }
+        setTimeout(() => {
+          try {
+            console.log('Đang gửi test stream để kiểm tra');
+            const testData = JSON.stringify({test: 'kiểm tra handler'});
+            
+            // Sử dụng sendText tương tự như send_text trong Python
+            if (typeof localParticipant.sendText === 'function') {
+              localParticipant.sendText(testData, { topic: 'metadata-topic' })
+                .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+            }
+            // Fallback cho phiên bản khác của API
+            else if (typeof localParticipant.publishText === 'function') {
+              localParticipant.publishText(testData, { topic: 'metadata-topic' })
+                .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+            }
+            // Fallback với publishData nếu không có sendText
+            else if (typeof localParticipant.publishData === 'function') {
+              const encoder = new TextEncoder();
+              const data = encoder.encode(testData);
+              localParticipant.publishData(data, 'metadata-topic')
+                .then(() => console.log('Gửi stream thử nghiệm thành công'))
+                .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+            }
+            else {
+              console.error('Không tìm thấy phương thức tương thích để gửi dữ liệu');
+              
+              // Log các phương thức có sẵn để debug
+              console.log('Các phương thức có sẵn trên localParticipant:', 
+                Object.getOwnPropertyNames(Object.getPrototypeOf(localParticipant)));
+            }
+          } catch (err) {
+            console.error('Không thể gửi test stream:', err);
+          }
+        }, 2000);
       }
+    } catch (regError) {
+      console.error('Lỗi khi đăng ký text stream handler:', regError);
+    }
+  };
+  
+  // Xử lý theo trạng thái phòng
+  if (room.state === 'connected') {
+    registerHandler();
+  } else {
+    const handleConnected = () => {
+      console.log('Room đã kết nối, đăng ký handler');
+      registerHandler();
+      room.off(RoomEvent.Connected, handleConnected);
     };
-  }, [localParticipant]);
+    
+    room.on(RoomEvent.Connected, handleConnected);
+  }
+  
+  return () => {
+    // Hủy đăng ký handler khi component unmount
+    if (room) {
+      try {
+        room.unregisterTextStreamHandler('metadata-topic');
+        console.log('Đã hủy đăng ký text stream handler');
+      } catch (error) {
+        console.error('Lỗi khi hủy đăng ký handler:', error);
+      }
+    }
+  };
+}, [room, localParticipant, send]);
+
+// Add this effect to register RPC methods (giữ lại nếu vẫn cần)
+useEffect(() => {
+  if (!localParticipant) return;
+  
+  // Đổi tên để tránh nhầm lẫn
+  const handleGlobalTransactionComplete = (event) => {
+    const result = event.detail;
+    console.log("Global transaction completed listener:", result);
+  };
+  
+  window.addEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
+  
+  localParticipant.registerRpcMethod(
+    'getBankingTransaction',
+    async (data) => {
+      try {
+        // Parse input parameters
+        const params = JSON.parse(data.payload || '{}');
+        console.log("RPC Banking Transaction Request:", params);
+   
+        // Tạo transaction ID
+        const transactionId = crypto.randomUUID();
+        
+        // Thông báo giao dịch đang xử lý 
+        window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
+          detail: {
+            action: 'getBankingTransaction',
+            params: {
+              receiver: params.receiver || 'Nguyễn Văn A',
+              amount: params.amount || 1000000,
+              description: params.description || '',
+              accountNumber: params.accountNumber || '123456789'
+            },
+            transactionId
+          }
+        }));
+        
+        // Tạm dừng thực thi để chờ người dùng xác nhận giao dịch
+        return new Promise((resolve) => {
+          // Lắng nghe sự kiện xác nhận giao dịch từ widget
+          const handleConfirmation = (event) => {
+            const { status, transactionId: confirmedId } = event.detail;
+            
+            // Chỉ xử lý cho đúng transactionId
+            if (confirmedId === transactionId) {
+              window.removeEventListener('banking-transaction-confirmed', handleConfirmation);
+              
+              // Trả kết quả về cho RPC
+              resolve(JSON.stringify({
+                status: status || 'completed',
+                transactionId: transactionId,
+                receiver: params.receiver || 'Nguyễn Văn A',
+                accountNumber: params.accountNumber || '123456789',
+                amount: params.amount || 1000000,
+                description: params.description || 'Chuyển khoản từ trợ lý ảo'
+              }));
+            }
+          };
+          
+          window.addEventListener('banking-transaction-confirmed', handleConfirmation);
+        });
+      } catch (error) {
+        console.error("Banking transaction RPC error:", error);
+        throw new RpcError(1, "Could not process bank transaction");
+      }
+    }
+  );
+  
+  return () => {
+    window.removeEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
+    // Clean up by unregistering the RPC method when component unmounts
+    if (localParticipant) {
+      try {
+        localParticipant.unregisterRpcMethod('getBankingTransaction');
+      } catch (error) {
+        console.error("Error unregistering RPC method:", error);
+      }
+    }
+  };
+}, [localParticipant]);
   
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">

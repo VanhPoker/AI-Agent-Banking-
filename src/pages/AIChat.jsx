@@ -31,10 +31,11 @@ import { HistoryWidgetDefinition } from '../components/ai/core/HistoryWidget';
 import { ReportWidgetDefinition } from '../components/ai/core/ReportWidget';
 import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget';
 import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget';
-import WidgetRenderer from '../components/ai/widgets/WidgetRenderer';
+import WidgetRenderer from '@/components/ai/widgets/WidgetRenderer';
 
 // Import LiveKit Voice Room
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom';
+import AccountSelectionModal from '@/components/ai/widgets/AccountSelectionModal';
 
 /**
  * AIChat - Trang chính của AI Assistant với tích hợp Widget System và LiveKit Voice
@@ -695,7 +696,7 @@ const addWelcomeMessage = () => {
             </div>
           ))}
         </div>
-        
+       
         <div className="flex gap-3">
           <Input
             value={inputMessage}
@@ -710,6 +711,9 @@ const addWelcomeMessage = () => {
           </Button>
         </div>
       </footer>
+   <AccountSelectionModal />
+      {/* Render AccountSelectionModal ở đây để tránh duplicate */}
+    
     </div>
   );
 }

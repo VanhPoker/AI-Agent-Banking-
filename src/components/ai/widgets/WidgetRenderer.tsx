@@ -24,7 +24,7 @@ import InsuranceWidgetComponent from './InsuranceWidgetComponent';
 import HelpWidgetComponent from './HelpWidgetComponent';
 import TaxWidgetComponent from './TaxWidgetComponent';
 import CreditCardWidgetComponent from './CreditCardWidgetComponent';
-import AccountSelectionModal from './AccountSelectionModal';
+
 
 interface WidgetComponentProps {
   state: any;
@@ -73,9 +73,6 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }: 
   if (!WidgetComponent) {
     return (
       <>
-        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
-        <AccountSelectionModal />
-        
         <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
           <p><strong>Lỗi giao diện:</strong> Không tìm thấy Widget UI cho loại: <strong>{widgetType}</strong></p>
           <p className="mt-1">Các widget khả dụng: {Object.keys(WidgetComponents).join(', ')}</p>
@@ -87,9 +84,6 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }: 
   try {
     return (
       <>
-        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
-        <AccountSelectionModal />
-        
         <WidgetComponent 
           state={state} 
           onAction={onAction} 
@@ -101,13 +95,23 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }: 
     console.error("Error rendering widget:", widgetType, error);
     return (
       <>
-        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
-        <AccountSelectionModal />
-        
         <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
           <p><strong>Lỗi render widget:</strong> {(error as Error).message}</p>
         </div>
       </>
     );
   }
+}
+
+export function ChatInterface() {
+  return (
+    <div>
+      {/* Các component khác */}
+      
+      {/* Render AccountSelectionModal ở đây để tránh duplicate */}
+      <AccountSelectionModal />
+      
+      {/* WidgetRenderer và các component khác */}
+    </div>
+  );
 }
