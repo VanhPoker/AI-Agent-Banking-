@@ -330,9 +330,6 @@ const addWelcomeMessage = () => {
       
       // Check if this is an RPC transaction
       if (transactionData.isRpcTransaction) {
-        // Lấy transactionId từ flowId
-        const transactionId = actionData.flowId.replace('flow-', '');
-        
         // Cập nhật UI sang trạng thái processing
         const widgetIndex = messages.findIndex(m => 
           m.type === 'widget' && m.flowId === actionData.flowId
@@ -349,20 +346,8 @@ const addWelcomeMessage = () => {
             return updated;
           });
           
-          // Sau 1 giây, gửi kết quả và cập nhật UI thành công
+          // Sau 1 giây, cập nhật UI thành công
           setTimeout(() => {
-            // 1. Gửi sự kiện hoàn tất cho LiveKit
-            window.dispatchEvent(new CustomEvent('livekit-rpc-transaction-completed', {
-              detail: {
-                status: 'success',
-                transactionId: transactionId,
-                receiver: transactionData.recipientName,
-                amount: transactionData.amount,
-                description: transactionData.description || ''
-              }
-            }));
-            
-            // 2. Cập nhật UI thành công
             setMessages(prev => {
               const updated = [...prev];
               updated[widgetIndex] = {
@@ -377,7 +362,6 @@ const addWelcomeMessage = () => {
             });
           }, 1000);
         }
-        
         return;
       }
       
@@ -596,9 +580,23 @@ const addWelcomeMessage = () => {
         console.log('Received RPC transaction request with ID:', transactionId);
         
         // Tạo flow ID chứa transaction ID
-        const flowId = `flow-${transactionId}`;
+        const flowId = transactionId;
         
-        // Add the transfer widget to the UI
+        // Trước khi thêm widget, tạo flow với ActionManager
+        if (actionManagerRef.current) {
+          actionManagerRef.current.createFlow('transfer', flowId, {
+            step: 'confirm',
+            recipient: {
+              name: params.receiver || 'Người nhận không xác định',
+              accountNumber: params.accountNumber || '(Không có số tài khoản)'
+            },
+            amount: params.amount || 0,
+            description: params.description || '',
+            transactionId: transactionId
+          });
+        }
+
+        // Sau đó thêm widget vào UI
         addMessage({
           id: `widget-${flowId}`,
           type: 'widget',

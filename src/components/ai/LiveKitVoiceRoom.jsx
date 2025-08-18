@@ -253,11 +253,11 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
           // Parse input parameters
           const params = JSON.parse(data.payload || '{}');
           console.log("RPC Banking Transaction Request:", params);
-       
+   
           // Tạo transaction ID
           const transactionId = crypto.randomUUID();
           
-          // Thông báo giao dịch đang xử lý (không cần đợi phản hồi)
+          // Thông báo giao dịch đang xử lý 
           window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
             detail: {
               action: 'getBankingTransaction',
@@ -271,20 +271,29 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
             }
           }));
           
-          // Giả lập thời gian xử lý
-          // await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Log kết quả
-          console.log("Returning fixed transaction result");
-          
-          // Trả về kết quả cố định
-          return JSON.stringify({
-            status: 'success',
-            transactionId: transactionId,
-            receiver: 'Nguyễn Văn A',
-            accountNumber: '123456789',
-            amount: params.amount || 1000000,
-            description: params.description || 'Chuyển khoản từ trợ lý ảo'
+          // Tạm dừng thực thi để chờ người dùng xác nhận giao dịch
+          return new Promise((resolve) => {
+            // Lắng nghe sự kiện xác nhận giao dịch từ widget
+            const handleConfirmation = (event) => {
+              const { status, transactionId: confirmedId } = event.detail;
+              
+              // Chỉ xử lý cho đúng transactionId
+              if (confirmedId === transactionId) {
+                window.removeEventListener('banking-transaction-confirmed', handleConfirmation);
+                
+                // Trả kết quả về cho RPC
+                resolve(JSON.stringify({
+                  status: status || 'completed',
+                  transactionId: transactionId,
+                  receiver: params.receiver || 'Nguyễn Văn A',
+                  accountNumber: params.accountNumber || '123456789',
+                  amount: params.amount || 1000000,
+                  description: params.description || 'Chuyển khoản từ trợ lý ảo'
+                }));
+              }
+            };
+            
+            window.addEventListener('banking-transaction-confirmed', handleConfirmation);
           });
         } catch (error) {
           console.error("Banking transaction RPC error:", error);
