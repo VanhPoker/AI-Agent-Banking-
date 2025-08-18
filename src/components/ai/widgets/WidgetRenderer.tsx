@@ -1,4 +1,3 @@
-
 import React from 'react';
 
 // Import all widget components
@@ -25,6 +24,7 @@ import InsuranceWidgetComponent from './InsuranceWidgetComponent';
 import HelpWidgetComponent from './HelpWidgetComponent';
 import TaxWidgetComponent from './TaxWidgetComponent';
 import CreditCardWidgetComponent from './CreditCardWidgetComponent';
+import AccountSelectionModal from './AccountSelectionModal';
 
 interface WidgetComponentProps {
   state: any;
@@ -72,27 +72,42 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }: 
   
   if (!WidgetComponent) {
     return (
-      <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
-        <p><strong>Lỗi giao diện:</strong> Không tìm thấy Widget UI cho loại: <strong>{widgetType}</strong></p>
-        <p className="mt-1">Các widget khả dụng: {Object.keys(WidgetComponents).join(', ')}</p>
-      </div>
+      <>
+        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
+        <AccountSelectionModal />
+        
+        <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
+          <p><strong>Lỗi giao diện:</strong> Không tìm thấy Widget UI cho loại: <strong>{widgetType}</strong></p>
+          <p className="mt-1">Các widget khả dụng: {Object.keys(WidgetComponents).join(', ')}</p>
+        </div>
+      </>
     );
   }
 
   try {
     return (
-      <WidgetComponent 
-        state={state} 
-        onAction={onAction} 
-        flowId={flowId}
-      />
+      <>
+        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
+        <AccountSelectionModal />
+        
+        <WidgetComponent 
+          state={state} 
+          onAction={onAction} 
+          flowId={flowId}
+        />
+      </>
     );
   } catch (error) {
     console.error("Error rendering widget:", widgetType, error);
     return (
-      <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
-        <p><strong>Lỗi render widget:</strong> {(error as Error).message}</p>
-      </div>
+      <>
+        {/* AccountSelectionModal luôn được render để lắng nghe sự kiện */}
+        <AccountSelectionModal />
+        
+        <div className="p-3 my-2 border border-red-200 bg-red-50 rounded-lg text-xs text-red-700">
+          <p><strong>Lỗi render widget:</strong> {(error as Error).message}</p>
+        </div>
+      </>
     );
   }
 }

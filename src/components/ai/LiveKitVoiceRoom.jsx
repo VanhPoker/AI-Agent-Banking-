@@ -246,30 +246,40 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     };
   }, [room, localParticipant, onMessageReceived]);
 
+  // Cập nhật hàm xử lý sự kiện banking-transaction-confirmed
+
   // Xử lý sự kiện banking-transaction-confirmed
-  useEffect(() => {
-    const handleTransactionConfirm = (event) => {
-      const { status, transactionId } = event.detail;
-      console.log('Banking transaction confirmed:', event.detail);
+useEffect(() => {
+  const handleTransactionConfirm = (event) => {
+    const { status, transactionId } = event.detail;
+    console.log('Banking transaction confirmed:', event.detail);
+    
+    const transaction = pendingTransactions.current.get(transactionId);
+    if (transaction && send) {
+      // Xác định loại giao dịch từ dữ liệu lưu trữ
+      const hasAccountNumber = !!transaction.data.receiver_account_number;
+      const transactionType = hasAccountNumber ? 'doneTransaction' : 'initTransaction';
       
-      const transaction = pendingTransactions.current.get(transactionId);
-      if (transaction && send) {
-        // Gửi kết quả về cho bot
-        send(JSON.stringify({
-          text: "ok rồi "
-        }));
-        
-        // Xóa giao dịch khỏi danh sách đang xử lý
-        pendingTransactions.current.delete(transactionId);
-      }
-    };
-    
-    window.addEventListener('banking-transaction-confirmed', handleTransactionConfirm);
-    
-    return () => {
-      window.removeEventListener('banking-transaction-confirmed', handleTransactionConfirm);
-    };
-  }, [send]);
+      // Gửi kết quả về cho bot
+      send(JSON.stringify({
+        type: 'transaction_result',
+        action: transactionType,
+        status: status || 'completed',
+        transactionId: transactionId,
+        data: transaction.data
+      }));
+      
+      // Xóa giao dịch khỏi danh sách đang xử lý
+      pendingTransactions.current.delete(transactionId);
+    }
+  };
+  
+  window.addEventListener('banking-transaction-confirmed', handleTransactionConfirm);
+  
+  return () => {
+    window.removeEventListener('banking-transaction-confirmed', handleTransactionConfirm);
+  };
+}, [send]);
   
   // Đăng ký TextStreamHandler để nhận metadata-topic
   useEffect(() => {
@@ -283,7 +293,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
         // Đăng ký handler cho metadata-topic
         room.registerTextStreamHandler('metadata-topic', async (reader, participantInfo) => {
           const info = reader.info;
-      
+          
           console.log(
             `Nhận được metadata stream từ ${participantInfo.identity}\n` +
             `  Topic: ${info.topic}\n` +
@@ -291,7 +301,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
             `  ID: ${info.id}\n` +
             `  Size: ${info.size || 'không xác định'}`
           );
-         
+          
           try {
             // Đọc toàn bộ nội dung stream
             const text = await reader.readAll();
@@ -363,7 +373,23 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
         });
         
         console.log('Đăng ký handler thành công cho metadata-topic');
-        
+        useEffect(() => {
+  const handleAccountSelection = (event) => {
+    const selectedAccount = event.detail;
+    console.log('Tài khoản được chọn:', selectedAccount);
+    
+    if (selectedAccount && send) {
+      // Gửi lại thông tin đã chọn cho bot qua Chat API
+      send(`Chuyển cho stk ${selectedAccount.receiver_account_number}`);
+    }
+  };
+  
+  window.addEventListener('livekit-account-selected', handleAccountSelection);
+  
+  return () => {
+    window.removeEventListener('livekit-account-selected', handleAccountSelection);
+  };
+}, [send]);
         // Gửi text stream thử nghiệm để kiểm tra handler có hoạt động không
         if (localParticipant) {
           setTimeout(() => {
