@@ -31,10 +31,11 @@ import { HistoryWidgetDefinition } from '../components/ai/core/HistoryWidget';
 import { ReportWidgetDefinition } from '../components/ai/core/ReportWidget';
 import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget';
 import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget';
-import WidgetRenderer from '../components/ai/widgets/WidgetRenderer';
+import WidgetRenderer from '@/components/ai/widgets/WidgetRenderer';
 
 // Import LiveKit Voice Room
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom';
+import AccountSelectionModal from '@/components/ai/widgets/AccountSelectionModal';
 
 /**
  * AIChat - Trang chính của AI Assistant với tích hợp Widget System và LiveKit Voice
@@ -55,7 +56,12 @@ export default function AIChat() {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
-
+const formatCurrency = (num) => {
+  return new Intl.NumberFormat('vi-VN', { 
+    style: 'currency', 
+    currency: 'VND' 
+  }).format(num);
+};
   const resetProactiveTimer = () => {
     clearTimeout(proactiveTimer.current);
     proactiveTimer.current = setTimeout(() => {
@@ -167,15 +173,16 @@ export default function AIChat() {
     ));
   };
   
-  const addWelcomeMessage = () => {
-     addMessage({
-      id: 'welcome',
-      type: 'text',
-      sender: 'ai',
-      content: '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
-      timestamp: new Date()
-    });
-  }
+ // Trong hàm addWelcomeMessage, thay đổi id 'welcome' thành giá trị duy nhất
+const addWelcomeMessage = () => {
+   addMessage({
+    id: `welcome-${Date.now()}`, // Thay id 'welcome' bằng id duy nhất
+    type: 'text',
+    sender: 'ai',
+    content: '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
+    timestamp: new Date()
+  });
+}
 
   const handleAIAction = async (actionData) => {
     if (!actionManagerRef.current) return;
@@ -319,45 +326,47 @@ export default function AIChat() {
     if (actionData.type === 'TRIGGER_ACTION' && 
         actionData.payload?.actionName === 'confirmTransfer') {
       
-      // Tìm widget đang xử lý dựa trên flowId
-      const widgetIndex = messages.findIndex(m => 
-        m.type === 'widget' && m.flowId === actionData.flowId
-      );
+      // Get transaction data
+      const transactionData = actionData.payload.data;
       
-      if (widgetIndex !== -1) {
-        const widget = messages[widgetIndex];
-        const updatedMessages = [...messages];
+      // Check if this is an RPC transaction
+      if (transactionData.isRpcTransaction) {
+        // Cập nhật UI sang trạng thái processing
+        const widgetIndex = messages.findIndex(m => 
+          m.type === 'widget' && m.flowId === actionData.flowId
+        );
         
-        // Cập nhật trạng thái widget thành 'processing'
-        updatedMessages[widgetIndex] = {
-          ...widget,
-          state: {
-            ...widget.state,
-            step: 'processing'
-          }
-        };
-        
-        setMessages(updatedMessages);
-        
-        // Gửi thông tin xác nhận chuyển khoản tới LiveKit agent
-        if (sendVoiceChatMessageRef.current) {
-          const recipient = widget.state.recipient;
-          const amount = widget.state.amount;
+        if (widgetIndex !== -1) {
+          // Cập nhật UI hiển thị đang xử lý
+          setMessages(prev => {
+            const updated = [...prev];
+            updated[widgetIndex] = {
+              ...updated[widgetIndex],
+              state: { ...updated[widgetIndex].state, step: 'processing' }
+            };
+            return updated;
+          });
           
-          // Gửi tin nhắn có cấu trúc tới LiveKit agent
-          sendVoiceChatMessageRef.current(JSON.stringify({
-            action: 'transfer_money',
-            parameters: {
-              recipientName: recipient.name,
-              recipientAccount: recipient.accountNumber,
-              amount: amount
-            }
-          }));
+          // Sau 1 giây, cập nhật UI thành công
+          setTimeout(() => {
+            setMessages(prev => {
+              const updated = [...prev];
+              updated[widgetIndex] = {
+                ...updated[widgetIndex],
+                state: { 
+                  ...updated[widgetIndex].state, 
+                  step: 'completed',
+                  transactionId: `TX${Date.now().toString().slice(-8)}`
+                }
+              };
+              return updated;
+            });
+          }, 1000);
         }
+        return;
       }
       
-      // Không gọi thêm Action Manager
-      return;
+      // Xử lý chuyển khoản thông thường...
     }
     
     // Xử lý các widget action khác bằng Action Manager
@@ -562,6 +571,60 @@ export default function AIChat() {
     }
   };
 
+  // Add this to your existing useEffect
+  useEffect(() => {
+    // Listen for RPC transaction events from LiveKitVoiceRoom
+    const handleRpcTransaction = (event) => {
+      const { action, params, transactionId } = event.detail;
+      
+      if (action === 'getBankingTransaction') {
+        console.log('Received RPC transaction request with ID:', transactionId);
+        
+        // Tạo flow ID chứa transaction ID
+        const flowId = transactionId;
+        
+        // Trước khi thêm widget, tạo flow với ActionManager
+        if (actionManagerRef.current) {
+          actionManagerRef.current.createFlow('transfer', flowId, {
+            step: 'confirm',
+            recipient: {
+              name: params.receiver || 'Người nhận không xác định',
+              accountNumber: params.accountNumber || '(Không có số tài khoản)'
+            },
+            amount: params.amount || 0,
+            description: params.description || '',
+            transactionId: transactionId
+          });
+        }
+
+        // Sau đó thêm widget vào UI
+        addMessage({
+          id: `widget-${flowId}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'transfer',
+          flowId,
+          state: {
+            step: 'confirm',
+            recipient: {
+              name: params.receiver || 'Người nhận không xác định',
+              accountNumber: params.accountNumber || '(Không có số tài khoản)'
+            },
+            amount: params.amount || 0,
+            description: params.description || '',
+            transactionId: transactionId // Lưu transactionId vào state
+          }
+        });
+      }
+    };
+    
+    window.addEventListener('livekit-rpc-transaction', handleRpcTransaction);
+    
+    return () => {
+      window.removeEventListener('livekit-rpc-transaction', handleRpcTransaction);
+    };
+  }, []);
+
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
       <header className="glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10">
@@ -633,7 +696,7 @@ export default function AIChat() {
             </div>
           ))}
         </div>
-        
+       
         <div className="flex gap-3">
           <Input
             value={inputMessage}
@@ -648,6 +711,9 @@ export default function AIChat() {
           </Button>
         </div>
       </footer>
+   <AccountSelectionModal />
+      {/* Render AccountSelectionModal ở đây để tránh duplicate */}
+    
     </div>
   );
 }
