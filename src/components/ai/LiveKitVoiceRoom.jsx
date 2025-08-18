@@ -256,11 +256,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       if (transaction && send) {
         // Gửi kết quả về cho bot
         send(JSON.stringify({
-          type: 'transaction_result',
-          action: 'initTransaction',
-          status: status || 'completed',
-          transactionId: transactionId,
-          data: transaction.data
+          text: "ok rồi "
         }));
         
         // Xóa giao dịch khỏi danh sách đang xử lý
@@ -357,7 +353,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                     }));
                   }
                 }
-              }, 60000); // 60 giây
+              }, 60000000); // 60 giây
             } else {
               console.log('Received unknown or invalid metadata format:', metadata);
             }
