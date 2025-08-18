@@ -55,7 +55,12 @@ export default function AIChat() {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
-
+const formatCurrency = (num) => {
+  return new Intl.NumberFormat('vi-VN', { 
+    style: 'currency', 
+    currency: 'VND' 
+  }).format(num);
+};
   const resetProactiveTimer = () => {
     clearTimeout(proactiveTimer.current);
     proactiveTimer.current = setTimeout(() => {
@@ -167,15 +172,16 @@ export default function AIChat() {
     ));
   };
   
-  const addWelcomeMessage = () => {
-     addMessage({
-      id: 'welcome',
-      type: 'text',
-      sender: 'ai',
-      content: '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
-      timestamp: new Date()
-    });
-  }
+ // Trong hàm addWelcomeMessage, thay đổi id 'welcome' thành giá trị duy nhất
+const addWelcomeMessage = () => {
+   addMessage({
+    id: `welcome-${Date.now()}`, // Thay id 'welcome' bằng id duy nhất
+    type: 'text',
+    sender: 'ai',
+    content: '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
+    timestamp: new Date()
+  });
+}
 
   const handleAIAction = async (actionData) => {
     if (!actionManagerRef.current) return;
@@ -319,45 +325,63 @@ export default function AIChat() {
     if (actionData.type === 'TRIGGER_ACTION' && 
         actionData.payload?.actionName === 'confirmTransfer') {
       
-      // Tìm widget đang xử lý dựa trên flowId
-      const widgetIndex = messages.findIndex(m => 
-        m.type === 'widget' && m.flowId === actionData.flowId
-      );
+      // Get transaction data
+      const transactionData = actionData.payload.data;
       
-      if (widgetIndex !== -1) {
-        const widget = messages[widgetIndex];
-        const updatedMessages = [...messages];
+      // Check if this is an RPC transaction
+      if (transactionData.isRpcTransaction) {
+        // Lấy transactionId từ flowId
+        const transactionId = actionData.flowId.replace('flow-', '');
         
-        // Cập nhật trạng thái widget thành 'processing'
-        updatedMessages[widgetIndex] = {
-          ...widget,
-          state: {
-            ...widget.state,
-            step: 'processing'
-          }
-        };
+        // Cập nhật UI sang trạng thái processing
+        const widgetIndex = messages.findIndex(m => 
+          m.type === 'widget' && m.flowId === actionData.flowId
+        );
         
-        setMessages(updatedMessages);
-        
-        // Gửi thông tin xác nhận chuyển khoản tới LiveKit agent
-        if (sendVoiceChatMessageRef.current) {
-          const recipient = widget.state.recipient;
-          const amount = widget.state.amount;
+        if (widgetIndex !== -1) {
+          // Cập nhật UI hiển thị đang xử lý
+          setMessages(prev => {
+            const updated = [...prev];
+            updated[widgetIndex] = {
+              ...updated[widgetIndex],
+              state: { ...updated[widgetIndex].state, step: 'processing' }
+            };
+            return updated;
+          });
           
-          // Gửi tin nhắn có cấu trúc tới LiveKit agent
-          sendVoiceChatMessageRef.current(JSON.stringify({
-            action: 'transfer_money',
-            parameters: {
-              recipientName: recipient.name,
-              recipientAccount: recipient.accountNumber,
-              amount: amount
-            }
-          }));
+          // Sau 1 giây, gửi kết quả và cập nhật UI thành công
+          setTimeout(() => {
+            // 1. Gửi sự kiện hoàn tất cho LiveKit
+            window.dispatchEvent(new CustomEvent('livekit-rpc-transaction-completed', {
+              detail: {
+                status: 'success',
+                transactionId: transactionId,
+                receiver: transactionData.recipientName,
+                amount: transactionData.amount,
+                description: transactionData.description || ''
+              }
+            }));
+            
+            // 2. Cập nhật UI thành công
+            setMessages(prev => {
+              const updated = [...prev];
+              updated[widgetIndex] = {
+                ...updated[widgetIndex],
+                state: { 
+                  ...updated[widgetIndex].state, 
+                  step: 'completed',
+                  transactionId: `TX${Date.now().toString().slice(-8)}`
+                }
+              };
+              return updated;
+            });
+          }, 1000);
         }
+        
+        return;
       }
       
-      // Không gọi thêm Action Manager
-      return;
+      // Xử lý chuyển khoản thông thường...
     }
     
     // Xử lý các widget action khác bằng Action Manager
@@ -561,6 +585,46 @@ export default function AIChat() {
       });
     }
   };
+
+  // Add this to your existing useEffect
+  useEffect(() => {
+    // Listen for RPC transaction events from LiveKitVoiceRoom
+    const handleRpcTransaction = (event) => {
+      const { action, params, transactionId } = event.detail;
+      
+      if (action === 'getBankingTransaction') {
+        console.log('Received RPC transaction request with ID:', transactionId);
+        
+        // Tạo flow ID chứa transaction ID
+        const flowId = `flow-${transactionId}`;
+        
+        // Add the transfer widget to the UI
+        addMessage({
+          id: `widget-${flowId}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'transfer',
+          flowId,
+          state: {
+            step: 'confirm',
+            recipient: {
+              name: params.receiver || 'Người nhận không xác định',
+              accountNumber: params.accountNumber || '(Không có số tài khoản)'
+            },
+            amount: params.amount || 0,
+            description: params.description || '',
+            transactionId: transactionId // Lưu transactionId vào state
+          }
+        });
+      }
+    };
+    
+    window.addEventListener('livekit-rpc-transaction', handleRpcTransaction);
+    
+    return () => {
+      window.removeEventListener('livekit-rpc-transaction', handleRpcTransaction);
+    };
+  }, []);
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">

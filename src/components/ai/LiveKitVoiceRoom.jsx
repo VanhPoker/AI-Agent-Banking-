@@ -15,13 +15,22 @@ import {
 } from '@livekit/components-react';
 import { 
   DataPacket_Kind,
-  RoomEvent
+  RoomEvent,
+  RpcError
 } from 'livekit-client';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Mic, MicOff, Phone, PhoneOff, Send, MessageCircle } from 'lucide-react';
 import { X } from 'lucide-react';
 import { Bot } from 'lucide-react';
+
+window.addEventListener('livekit-rpc-transaction', (event) => {
+  console.log('🚀 RPC Transaction Request:', event.detail);
+});
+
+window.addEventListener('livekit-rpc-transaction-completed', (event) => {
+  console.log('✅ RPC Transaction Completed:', event.detail);
+});
 
 export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived, sendMessageRef, handleSendMessage }) {
   const [token, setToken] = useState(null);
@@ -160,7 +169,6 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
   const [showChat, setShowChat] = useState(false);
 
   const { room } = useRoomContext();
-  const connectionState = useConnectionState();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
   const { send } = useChat();
@@ -225,6 +233,78 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       room.off(RoomEvent.ChatMessage, handleChatMessage);
     };
   }, [room, localParticipant, onMessageReceived]);
+  
+  // Add this effect to register RPC methods
+  useEffect(() => {
+    if (!localParticipant) return;
+    
+    // Đổi tên để tránh nhầm lẫn
+    const handleGlobalTransactionComplete = (event) => {
+      const result = event.detail;
+      console.log("Global transaction completed listener:", result);
+    };
+    
+    window.addEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
+    
+    localParticipant.registerRpcMethod(
+      'getBankingTransaction',
+      async (data) => {
+        try {
+          // Parse input parameters
+          const params = JSON.parse(data.payload || '{}');
+          console.log("RPC Banking Transaction Request:", params);
+       
+          // Tạo transaction ID
+          const transactionId = crypto.randomUUID();
+          
+          // Thông báo giao dịch đang xử lý (không cần đợi phản hồi)
+          window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
+            detail: {
+              action: 'getBankingTransaction',
+              params: {
+                receiver: params.receiver || 'Nguyễn Văn A',
+                amount: params.amount || 1000000,
+                description: params.description || '',
+                accountNumber: params.accountNumber || '123456789'
+              },
+              transactionId
+            }
+          }));
+          
+          // Giả lập thời gian xử lý
+          // await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          // Log kết quả
+          console.log("Returning fixed transaction result");
+          
+          // Trả về kết quả cố định
+          return JSON.stringify({
+            status: 'success',
+            transactionId: transactionId,
+            receiver: 'Nguyễn Văn A',
+            accountNumber: '123456789',
+            amount: params.amount || 1000000,
+            description: params.description || 'Chuyển khoản từ trợ lý ảo'
+          });
+        } catch (error) {
+          console.error("Banking transaction RPC error:", error);
+          throw new RpcError(1, "Could not process bank transaction");
+        }
+      }
+    );
+    
+    return () => {
+      window.removeEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
+      // Clean up by unregistering the RPC method when component unmounts
+      if (localParticipant) {
+        try {
+          localParticipant.unregisterRpcMethod('getBankingTransaction');
+        } catch (error) {
+          console.error("Error unregistering RPC method:", error);
+        }
+      }
+    };
+  }, [localParticipant]);
   
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
