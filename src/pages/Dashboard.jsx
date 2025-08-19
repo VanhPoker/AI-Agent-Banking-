@@ -20,14 +20,7 @@ export default function Dashboard() {
 
   const { accounts, loading, error, isAuthenticated } = useUserAccounts();
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      toast({
-        title: 'Chế độ demo',
-        description: 'Đang hiển thị dữ liệu demo từ cơ sở dữ liệu (không cần đăng nhập).',
-      });
-    }
-  }, [isAuthenticated, toast]);
+ 
 
   useEffect(() => {
     if (error) {
