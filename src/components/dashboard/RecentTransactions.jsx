@@ -12,12 +12,18 @@ export default function RecentTransactions() {
   const navigate = useNavigate();
   const { transactions, loading, error } = useRecentTransactions(5);
 
-  const formatCurrency = (amount) => {
+  const formatCurrency = (amount, transactionType) => {
+    // Đối với expense, hiển thị số âm; đối với income, hiển thị số dương
+    let displayAmount = amount;
+    if (transactionType === 'expense' && amount > 0) {
+      displayAmount = -amount;
+    }
+    
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
       currency: 'VND',
       minimumFractionDigits: 0
-    }).format(Math.abs(amount));
+    }).format(displayAmount);
   };
 
   const getTransactionIcon = (type) => {
@@ -35,7 +41,10 @@ export default function RecentTransactions() {
     }
   };
 
-  const getAmountColor = (amount) => {
+  const getAmountColor = (amount, transactionType) => {
+    // Expense luôn màu đỏ, Income luôn màu xanh
+    if (transactionType === 'expense') return 'text-red-600';
+    if (transactionType === 'income') return 'text-green-600';
     if (amount > 0) return 'text-green-600';
     if (amount < 0) return 'text-red-600';
     return 'text-gray-600';
@@ -137,9 +146,8 @@ export default function RecentTransactions() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className={`font-semibold text-sm ${getAmountColor(transaction.amount)}`}>
-                    {transaction.amount > 0 ? '+' : ''}
-                    {formatCurrency(transaction.amount)}
+                  <p className={`font-semibold text-sm ${getAmountColor(transaction.amount, transaction.transaction_type)}`}>
+                    {formatCurrency(transaction.amount, transaction.transaction_type)}
                   </p>
                 </div>
               </div>
