@@ -25,31 +25,36 @@ export default function TransferWidgetComponent({ state, onAction, flowId }) {
   const isRpcTransaction = !!transactionId;
 
   const handleConfirm = () => {
-    if (isRpcTransaction) {
-      // Thông báo xác nhận cho RPC đang chờ
+    // Kiểm tra nếu có transactionId (từ metadata)
+    const isMetadataTransaction = !!transactionId;
+    
+    if (isMetadataTransaction) {
+      // SỬA: Gửi event với transactionId để LiveKit biết transaction nào được confirm
       window.dispatchEvent(new CustomEvent('banking-transaction-confirmed', {
         detail: {
-          status: 'completed',
+          status: 'confirmed',
           transactionId: transactionId
         }
       }));
       
-      // Cập nhật UI sang trạng thái hoàn thành
+      // Gửi action để widget chuyển sang processing (không phải completed)
       onAction({
         type: 'TRIGGER_ACTION',
         flowId,
         payload: { 
           actionName: 'confirmTransfer',
           data: {
-            isRpcTransaction: true,
+            isMetadataTransaction: true,
             recipientName: recipient.name,
             amount,
             description
           }
         }
       });
+      
+      console.log(`Transaction ${transactionId} confirmed, widget will move to processing state`);
     } else {
-      // Xử lý thông thường cho chuyển khoản không qua RPC
+      // Xử lý thông thường cho chuyển khoản không từ metadata
       onAction({
         type: 'TRIGGER_ACTION',
         flowId,
@@ -125,7 +130,13 @@ export default function TransferWidgetComponent({ state, onAction, flowId }) {
       <Card className="p-4 bg-white/95 border-0 w-full max-w-sm">
         <div className="space-y-4 text-center">
           <Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" />
-          <p>Đang xử lý giao dịch...</p>
+          <div>
+            <p className="font-medium">Đang xử lý giao dịch...</p>
+            <p className="text-xs text-gray-500 mt-1">Chờ xác nhận từ hệ thống ngân hàng</p>
+            {transactionId && (
+              <p className="text-xs text-gray-400 mt-1">Mã giao dịch: {transactionId}</p>
+            )}
+          </div>
         </div>
       </Card>
     );

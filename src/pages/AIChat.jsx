@@ -322,51 +322,48 @@ const addWelcomeMessage = () => {
   const handleWidgetAction = (actionData) => {
     console.log('Widget Action received in AIChat:', actionData);
     
-    // Nếu action là từ widget chuyển khoản
+    // Nếu action là từ widget chuyển khoản với metadata transaction
     if (actionData.type === 'TRIGGER_ACTION' && 
         actionData.payload?.actionName === 'confirmTransfer') {
       
       // Get transaction data
       const transactionData = actionData.payload.data;
       
-      // Check if this is an RPC transaction
-      if (transactionData.isRpcTransaction) {
-        // Cập nhật UI sang trạng thái processing
+      // Check if this is a metadata transaction
+      if (transactionData.isMetadataTransaction) {
+        console.log('Processing metadata transaction confirmation');
+        
+        // Tìm widget tương ứng
         const widgetIndex = messages.findIndex(m => 
           m.type === 'widget' && m.flowId === actionData.flowId
         );
         
         if (widgetIndex !== -1) {
-          // Cập nhật UI hiển thị đang xử lý
+          console.log(`Found widget at index ${widgetIndex} for flowId: ${actionData.flowId}`);
+          
+          // SỬA: Chỉ chuyển sang "processing", KHÔNG phải "completed"
+          // Sẽ chờ nhận metadata doneTransaction mới chuyển sang completed
           setMessages(prev => {
             const updated = [...prev];
             updated[widgetIndex] = {
               ...updated[widgetIndex],
-              state: { ...updated[widgetIndex].state, step: 'processing' }
+              state: { 
+                ...updated[widgetIndex].state, 
+                step: 'processing', // CHỈ processing, chờ doneTransaction
+                transactionId: updated[widgetIndex].state.transactionId
+              }
             };
             return updated;
           });
           
-          // Sau 1 giây, cập nhật UI thành công
-          setTimeout(() => {
-            setMessages(prev => {
-              const updated = [...prev];
-              updated[widgetIndex] = {
-                ...updated[widgetIndex],
-                state: { 
-                  ...updated[widgetIndex].state, 
-                  step: 'completed',
-                  transactionId: `TX${Date.now().toString().slice(-8)}`
-                }
-              };
-              return updated;
-            });
-          }, 1000);
+          console.log(`Widget ${actionData.flowId} moved to processing state, waiting for doneTransaction metadata`);
+          return;
+        } else {
+          console.error(`Widget not found for flowId: ${actionData.flowId}`);
         }
-        return;
       }
       
-      // Xử lý chuyển khoản thông thường...
+      // Xử lý chuyển khoản thông thường qua ActionManager
     }
     
     // Xử lý các widget action khác bằng Action Manager
@@ -578,13 +575,14 @@ const addWelcomeMessage = () => {
       const { action, params, transactionId } = event.detail;
       
       if (action === 'getBankingTransaction') {
-        console.log('Received RPC transaction request with ID:', transactionId);
+        console.log('Received transaction request with ID:', transactionId);
         
-        // Tạo flow ID chứa transaction ID
+        // SỬA: Sử dụng transactionId làm flowId để đồng bộ
         const flowId = transactionId;
         
         // Trước khi thêm widget, tạo flow với ActionManager
         if (actionManagerRef.current) {
+          // SỬA: Tạo flow với flowId = transactionId
           actionManagerRef.current.createFlow('transfer', flowId, {
             step: 'confirm',
             recipient: {
@@ -593,17 +591,19 @@ const addWelcomeMessage = () => {
             },
             amount: params.amount || 0,
             description: params.description || '',
-            transactionId: transactionId
+            transactionId: transactionId // Giữ transactionId trong state
           });
+          
+          console.log(`Created ActionManager flow with ID: ${flowId}`);
         }
 
-        // Sau đó thêm widget vào UI
+        // Sau đó thêm widget vào UI với cùng flowId
         addMessage({
           id: `widget-${flowId}`,
           type: 'widget',
           sender: 'ai',
           widgetType: 'transfer',
-          flowId,
+          flowId, // flowId = transactionId
           state: {
             step: 'confirm',
             recipient: {
@@ -615,6 +615,8 @@ const addWelcomeMessage = () => {
             transactionId: transactionId // Lưu transactionId vào state
           }
         });
+        
+        console.log(`Added widget message with flowId: ${flowId}`);
       }
     };
     
@@ -624,6 +626,60 @@ const addWelcomeMessage = () => {
       window.removeEventListener('livekit-rpc-transaction', handleRpcTransaction);
     };
   }, []);
+
+  // Thêm useEffect này vào AIChat.jsx
+
+useEffect(() => {
+  // Lắng nghe sự kiện khi nhận được metadata doneTransaction
+  const handleTransactionCompleted = (event) => {
+    const { transactionId, status, data } = event.detail;
+    console.log('Received doneTransaction metadata, updating widget to completed:', event.detail);
+    
+    // Tìm widget có transactionId tương ứng và đang ở trạng thái processing
+    const widgetIndex = messages.findIndex(m => 
+      m.type === 'widget' && 
+      m.widgetType === 'transfer' && 
+      m.state.transactionId === transactionId &&
+      m.state.step === 'processing'
+    );
+    
+    if (widgetIndex !== -1) {
+      console.log(`Found processing widget at index ${widgetIndex}, updating to completed`);
+      
+      // Cập nhật widget sang trạng thái completed
+      setMessages(prev => {
+        const updated = [...prev];
+        updated[widgetIndex] = {
+          ...updated[widgetIndex],
+          state: { 
+            ...updated[widgetIndex].state, 
+            step: 'completed',
+            completedAt: new Date().toISOString(),
+            backendData: data // Lưu thông tin từ backend
+          }
+        };
+        return updated;
+      });
+      
+      console.log(`Widget ${transactionId} successfully moved to completed state`);
+    } else {
+      console.error(`Processing widget not found for transactionId: ${transactionId}`);
+      
+      // Log tất cả widgets để debug
+      console.log('Current widgets:', messages.filter(m => m.type === 'widget').map(w => ({
+        flowId: w.flowId,
+        transactionId: w.state.transactionId,
+        step: w.state.step
+      })));
+    }
+  };
+  
+  window.addEventListener('livekit-transaction-completed', handleTransactionCompleted);
+  
+  return () => {
+    window.removeEventListener('livekit-transaction-completed', handleTransactionCompleted);
+  };
+}, [messages]); // Dependency trên messages để luôn có thông tin mới nhất
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
@@ -712,7 +768,7 @@ const addWelcomeMessage = () => {
         </div>
       </footer>
    <AccountSelectionModal />
-      {/* Render AccountSelectionModal ở đây để tránh duplicate */}
+      
     
     </div>
   );
