@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Eye, EyeOff, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -10,6 +11,20 @@ export default function AccountCard({ account, showBalance, onToggleBalance }) {
     }).format(amount);
   };
 
+  // Xác định loại tài khoản để hiển thị tên phù hợp
+  const getAccountTypeLabel = (type) => {
+    switch (type) {
+      case 'checking':
+        return 'Tài khoản thanh toán';
+      case 'savings':
+        return 'Tài khoản tiết kiệm';
+      case 'credit':
+        return 'Thẻ tín dụng';
+      default:
+        return 'Tài khoản';
+    }
+  };
+
   return (
     <Card className="glass-effect smooth-shadow border-0 overflow-hidden relative">
       <div className="absolute top-0 right-0 w-32 h-32 gold-gradient opacity-10 rounded-full transform translate-x-8 -translate-y-8"></div>
@@ -17,7 +32,10 @@ export default function AccountCard({ account, showBalance, onToggleBalance }) {
       <div className="p-6 relative z-10">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <p className="text-sm font-medium text-gray-600 mb-1">Tài khoản chính</p>
+            <p className="text-sm font-medium text-gray-600 mb-1">
+              {account?.account_name || getAccountTypeLabel(account?.account_type)}
+              {account?.is_primary && ' (Chính)'}
+            </p>
             <p className="text-xs text-gray-500">{account?.account_number || "•••• •••• •••• 1234"}</p>
           </div>
           <button
@@ -33,8 +51,8 @@ export default function AccountCard({ account, showBalance, onToggleBalance }) {
 
         <div className="mb-4">
           <p className="text-sm text-gray-600 mb-1">Số dư khả dụng</p>
-          <p className="text-3xl font-bold text-gray-900">
-            {showBalance ? formatCurrency(account?.balance || 46800000) : "••••••••"}
+          <p className={`text-3xl font-bold ${account?.balance < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+            {showBalance ? formatCurrency(account?.balance || 0) : "••••••••"}
           </p>
         </div>
 

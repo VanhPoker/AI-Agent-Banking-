@@ -20,12 +20,6 @@ export default function Dashboard() {
 
   const { accounts, loading, error, isAuthenticated } = useUserAccounts();
 
-  const sampleAccounts = [
-    { id: 1, account_number: '88812345678', account_type: 'checking', balance: 46800000, is_primary: true },
-    { id: 2, account_number: '88887654321', account_type: 'savings', balance: 25000000, is_primary: false },
-    { id: 3, account_number: '55551234567', account_type: 'credit', balance: -5000000, is_primary: false },
-  ];
-
   useEffect(() => {
     if (!isAuthenticated) {
       toast({
@@ -40,6 +34,7 @@ export default function Dashboard() {
       toast({
         title: 'Lỗi tải tài khoản',
         description: error,
+        variant: 'destructive',
       });
     }
   }, [error, toast]);
@@ -70,7 +65,17 @@ export default function Dashboard() {
     { title: 'Xem thêm', icon: MoreHorizontal },
   ];
 
-  const accountsToRender = (accounts && accounts.length > 0) ? accounts : sampleAccounts;
+  // Hiển thị loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Đang tải dữ liệu tài khoản...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
@@ -96,16 +101,22 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Account Cards */}
+        {/* Account Cards - Sử dụng dữ liệu thực từ database */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {accountsToRender.map((account) => (
-            <AccountCard
-              key={account.id || account.account_number}
-              account={account}
-              showBalance={showBalance}
-              onToggleBalance={() => setShowBalance((s) => !s)}
-            />
-          ))}
+          {accounts && accounts.length > 0 ? (
+            accounts.map((account) => (
+              <AccountCard
+                key={account.id}
+                account={account}
+                showBalance={showBalance}
+                onToggleBalance={() => setShowBalance((s) => !s)}
+              />
+            ))
+          ) : (
+            <div className="col-span-full text-center py-8">
+              <p className="text-gray-500">Không có tài khoản nào để hiển thị</p>
+            </div>
+          )}
         </div>
 
         {/* Stats Cards */}
