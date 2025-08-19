@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,12 +19,18 @@ export default function History() {
   // Lấy tất cả giao dịch (không giới hạn số lượng)
   const { transactions, loading, error } = useRecentTransactions(100);
 
-  const formatCurrency = (amount) => {
+  const formatCurrency = (amount, transactionType) => {
+    // Đối với expense, hiển thị số âm; đối với income, hiển thị số dương
+    let displayAmount = amount;
+    if (transactionType === 'expense' && amount > 0) {
+      displayAmount = -amount;
+    }
+    
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
       currency: 'VND',
       minimumFractionDigits: 0
-    }).format(Math.abs(amount));
+    }).format(displayAmount);
   };
 
   const getTransactionIcon = (type) => {
@@ -43,7 +48,10 @@ export default function History() {
     }
   };
 
-  const getAmountColor = (amount) => {
+  const getAmountColor = (amount, transactionType) => {
+    // Expense luôn màu đỏ, Income luôn màu xanh
+    if (transactionType === 'expense') return 'text-red-600';
+    if (transactionType === 'income') return 'text-green-600';
     if (amount > 0) return 'text-green-600';
     if (amount < 0) return 'text-red-600';
     return 'text-gray-600';
@@ -254,9 +262,8 @@ export default function History() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className={`text-lg font-semibold ${getAmountColor(transaction.amount)}`}>
-                        {transaction.amount > 0 ? '+' : ''}
-                        {formatCurrency(transaction.amount)}
+                      <p className={`text-lg font-semibold ${getAmountColor(transaction.amount, transaction.transaction_type)}`}>
+                        {formatCurrency(transaction.amount, transaction.transaction_type)}
                       </p>
                       <p className="text-sm text-gray-500">
                         {getTransactionTypeLabel(transaction.transaction_type)}
