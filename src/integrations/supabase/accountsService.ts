@@ -21,23 +21,41 @@ export async function getCurrentUser() {
 }
 
 export async function fetchUserAccounts(): Promise<{ user: any; accounts: UserAccount[] }> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return { user: null, accounts: [] };
+  // Lấy user nếu có
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData?.user ?? null;
+
+  console.log("[fetchUserAccounts] user:", user ? user.id : "no-auth");
+
+  // Nếu có user -> chỉ lấy tài khoản của user đó
+  if (user) {
+    const { data, error } = await supabase
+      .from("user_accounts")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("is_primary", { ascending: false });
+
+    if (error) {
+      console.error("[fetchUserAccounts] error (authed):", error);
+      throw error;
+    }
+
+    return { user, accounts: (data as UserAccount[]) ?? [] };
   }
 
+  // Không có user -> lấy dữ liệu demo công khai (nhờ policy public SELECT)
   const { data, error } = await supabase
     .from("user_accounts")
     .select("*")
-    .eq("user_id", user.id)
-    .order("is_primary", { ascending: false });
+    .order("is_primary", { ascending: false })
+    .limit(10);
 
   if (error) {
-    console.error("[fetchUserAccounts] error:", error);
+    console.error("[fetchUserAccounts] error (public):", error);
     throw error;
   }
 
-  return { user, accounts: (data as UserAccount[]) ?? [] };
+  return { user: null, accounts: (data as UserAccount[]) ?? [] };
 }
 
 export function subscribeUserAccounts(
@@ -65,3 +83,4 @@ export function subscribeUserAccounts(
     supabase.removeChannel(channel);
   };
 }
+

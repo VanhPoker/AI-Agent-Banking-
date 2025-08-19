@@ -30,7 +30,7 @@ export default function Dashboard() {
     if (!isAuthenticated) {
       toast({
         title: 'Chế độ demo',
-        description: 'Bạn chưa đăng nhập, đang hiển thị dữ liệu mẫu.',
+        description: 'Đang hiển thị dữ liệu demo từ cơ sở dữ liệu (không cần đăng nhập).',
       });
     }
   }, [isAuthenticated, toast]);
