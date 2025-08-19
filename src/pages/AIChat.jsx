@@ -630,56 +630,112 @@ const addWelcomeMessage = () => {
   // Thêm useEffect này vào AIChat.jsx
 
 useEffect(() => {
-  // Lắng nghe sự kiện khi nhận được metadata doneTransaction
+  console.log('🎧 Setting up livekit-transaction-completed listener');
+  
   const handleTransactionCompleted = (event) => {
     const { transactionId, status, data } = event.detail;
-    console.log('Received doneTransaction metadata, updating widget to completed:', event.detail);
+    console.log('🎯 Received doneTransaction metadata:', event.detail);
     
-    // Tìm widget có transactionId tương ứng và đang ở trạng thái processing
-    const widgetIndex = messages.findIndex(m => 
+    // SỬA: Sử dụng messagesRef.current thay vì messages
+    const widgetIndex = messagesRef.current.findIndex(m => 
       m.type === 'widget' && 
       m.widgetType === 'transfer' && 
-      m.state.transactionId === transactionId &&
-      m.state.step === 'processing'
+      m.state?.transactionId === transactionId
+    );
+    
+    console.log(`🔍 Widget search result: index ${widgetIndex} for transaction_id ${transactionId}`);
+    console.log('📋 Current widgets in messagesRef:', messagesRef.current
+      .filter(m => m.type === 'widget')
+      .map(w => ({
+        id: w.id,
+        flowId: w.flowId,
+        transactionId: w.state?.transactionId,
+        step: w.state?.step,
+        recipientName: w.state?.recipient?.name
+      }))
     );
     
     if (widgetIndex !== -1) {
-      console.log(`Found processing widget at index ${widgetIndex}, updating to completed`);
+      const currentWidget = messagesRef.current[widgetIndex];
+      console.log(`✅ Found widget for transaction ${transactionId}:`, {
+        id: currentWidget.id,
+        currentStep: currentWidget.state.step,
+        flowId: currentWidget.flowId
+      });
       
-      // Cập nhật widget sang trạng thái completed
+      // Cập nhật widget sang completed - MERGE data thay vì replace
       setMessages(prev => {
         const updated = [...prev];
         updated[widgetIndex] = {
           ...updated[widgetIndex],
           state: { 
-            ...updated[widgetIndex].state, 
-            step: 'completed',
+            ...updated[widgetIndex].state, // Giữ tất cả data cũ
+            step: 'completed', // Chỉ update step
             completedAt: new Date().toISOString(),
-            backendData: data // Lưu thông tin từ backend
+            backendData: data, // Thêm data từ backend
+            // Merge recipient info if provided
+            recipient: {
+              ...updated[widgetIndex].state.recipient,
+              ...(data?.receiver && { name: data.receiver }),
+              ...(data?.receiver_account_number && { accountNumber: data.receiver_account_number })
+            },
+            // Update amount if provided
+            ...(data?.amount && { amount: data.amount }),
+            // Update description if provided  
+            ...(data?.description && { description: data.description })
           }
         };
+        
+        console.log(`🎉 Updated widget ${transactionId} to completed state`);
+        console.log('📊 New widget state:', updated[widgetIndex].state);
         return updated;
       });
       
-      console.log(`Widget ${transactionId} successfully moved to completed state`);
     } else {
-      console.error(`Processing widget not found for transactionId: ${transactionId}`);
+      console.error(`❌ Widget not found for transaction_id: ${transactionId}`);
+      console.log('📋 Available widgets:', messagesRef.current
+        .filter(m => m.type === 'widget')
+        .map(w => ({
+          id: w.id,
+          flowId: w.flowId,
+          transactionId: w.state?.transactionId,
+          step: w.state?.step
+        }))
+      );
       
-      // Log tất cả widgets để debug
-      console.log('Current widgets:', messages.filter(m => m.type === 'widget').map(w => ({
-        flowId: w.flowId,
-        transactionId: w.state.transactionId,
-        step: w.state.step
-      })));
+      // TRY FALLBACK: Tìm theo flowId nếu không tìm thấy theo transactionId
+      const fallbackWidgetIndex = messagesRef.current.findIndex(m => 
+        m.type === 'widget' && 
+        m.flowId === transactionId
+      );
+      
+      if (fallbackWidgetIndex !== -1) {
+        console.log(`🔧 Found widget by flowId, updating anyway`);
+        setMessages(prev => {
+          const updated = [...prev];
+          updated[fallbackWidgetIndex] = {
+            ...updated[fallbackWidgetIndex],
+            state: { 
+              ...updated[fallbackWidgetIndex].state,
+              step: 'completed',
+              completedAt: new Date().toISOString(),
+              backendData: data,
+              transactionId: transactionId // Ensure transactionId is set
+            }
+          };
+          return updated;
+        });
+      }
     }
   };
   
   window.addEventListener('livekit-transaction-completed', handleTransactionCompleted);
   
   return () => {
+    console.log('🧹 Removing livekit-transaction-completed listener');
     window.removeEventListener('livekit-transaction-completed', handleTransactionCompleted);
   };
-}, [messages]); // Dependency trên messages để luôn có thông tin mới nhất
+}, []); // SỬA: Empty dependency array thay vì [messages]
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
