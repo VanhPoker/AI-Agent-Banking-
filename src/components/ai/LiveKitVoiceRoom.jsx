@@ -321,26 +321,36 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
               case 'initTransaction':
                 // Xử lý initTransaction - phát sự kiện để hiện widget (không qua RPC)
                 if (metadata.data) {
-                  const { receiver, amount, description } = metadata.data;
+                  const { 
+                    receiver, 
+                    amount, 
+                    description,
+                    transaction_id // SỬA: Lấy transaction_id từ backend
+                  } = metadata.data;
                   
-                  // Tạo transaction ID
-              
+                  // SỬA: Không tự tạo transactionId nữa, dùng transaction_id từ backend
+                  if (!transaction_id) {
+                    console.error('initTransaction missing transaction_id from backend');
+                    return;
+                  }
                   
-                  // Lưu thông tin giao dịch
-                  pendingTransactions.current.set(transactionId, {
+                  console.log(`Received initTransaction with transaction_id: ${transaction_id}`, metadata.data);
+                  
+                  // Lưu thông tin giao dịch với transaction_id từ backend
+                  pendingTransactions.current.set(transaction_id, {
                     data: {
                       receiver: receiver || 'Người nhận không xác định',
                       amount: amount || 0,
                       description: description || '',
-                      timestamp: new Date().toISOString()
-                    
+                      timestamp: new Date().toISOString(),
+                      transaction_id: transaction_id // Lưu backend transaction_id
                     },
                     createdAt: new Date()
                   });
                   
-                  console.log(`Created transaction with ID: ${transactionId}`, metadata.data);
+                  console.log(`Created transaction with backend ID: ${transaction_id}`, metadata.data);
                   
-                  // SỬA: Dùng lại event name cũ để tương thích với Widget System
+                  // Phát sự kiện với transaction_id từ backend
                   window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
                     detail: {
                       action: 'getBankingTransaction',
@@ -350,22 +360,22 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                         description: description || '',
                         accountNumber: receiver ? `${receiver.substring(0, 3)}*****` : '(Không có số tài khoản)'
                       },
-                      
+                      transactionId: transaction_id // SỬA: Sử dụng transaction_id từ backend
                     }
                   }));
                   
-                  // Thiết lập timeout
+                  // Thiết lập timeout với transaction_id từ backend
                   setTimeout(() => {
-                    if (pendingTransactions.current.has(transactionId)) {
-                      console.log(`Transaction ${transactionId} timed out`);
-                      pendingTransactions.current.delete(transactionId);
+                    if (pendingTransactions.current.has(transaction_id)) {
+                      console.log(`Transaction ${transaction_id} timed out`);
+                      pendingTransactions.current.delete(transaction_id);
                       
                       if (send) {
                         send(JSON.stringify({
                           type: 'transaction_result',
                           action: 'initTransaction',
                           status: 'timeout',
-                          transactionId: transactionId
+                          transactionId: transaction_id
                         }));
                       }
                     }
@@ -374,6 +384,8 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                 break;
                 
               case 'doneTransaction':
+                console.log('🎯 RECEIVED DONETRANSACTION METADATA:', metadata.data);
+                
                 // Xử lý cho doneTransaction - thông báo giao dịch hoàn thành
                 if (metadata.data) {
                   const { 
@@ -381,65 +393,60 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                     receiver_account_number, 
                     amount, 
                     description,
-                    transaction_id // Backend có thể gửi kèm transaction_id
+                    transaction_id // Backend gửi transaction_id
                   } = metadata.data;
                   
-                  console.log('Nhận được doneTransaction từ backend:', metadata.data);
+                  console.log('📊 doneTransaction data:', {
+                    receiver,
+                    receiver_account_number,
+                    amount,
+                    description,
+                    transaction_id
+                  });
                   
-                  // Tìm transaction đang chờ xử lý
-                  let matchedTransactionId = null;
+                  console.log('📋 Current pending transactions:', Array.from(pendingTransactions.current.keys()));
                   
-                  // Tìm theo transaction_id từ backend nếu có
-                  if (transaction_id) {
-                    for (let [id, transaction] of pendingTransactions.current.entries()) {
-                      if (transaction.backendTransactionId === transaction_id) {
-                        matchedTransactionId = id;
-                        break;
-                      }
-                    }
+                  // SỬA: Đơn giản hóa - chỉ tìm theo transaction_id trực tiếp
+                  if (!transaction_id) {
+                    console.error('❌ doneTransaction missing transaction_id from backend');
+                    return;
                   }
                   
-                  // Nếu không tìm thấy theo backend ID, tìm theo thông tin receiver và amount
-                  if (!matchedTransactionId) {
-                    for (let [id, transaction] of pendingTransactions.current.entries()) {
-                      if (transaction.data.receiver === receiver && 
-                          transaction.data.amount === amount) {
-                        matchedTransactionId = id;
-                        break;
-                      }
-                    }
-                  }
+                  // Tìm transaction theo transaction_id trực tiếp
+                  const matchedTransaction = pendingTransactions.current.get(transaction_id);
                   
-                  if (matchedTransactionId) {
-                    console.log(`Found matching transaction ${matchedTransactionId} for doneTransaction`);
+                  if (matchedTransaction) {
+                    console.log(`🎉 FOUND MATCHING TRANSACTION: ${transaction_id}`);
                     
                     // Cập nhật thông tin giao dịch
-                    const transaction = pendingTransactions.current.get(matchedTransactionId);
-                    transaction.data = {
-                      ...transaction.data,
-                      receiver_account_number: receiver_account_number || transaction.data.receiver_account_number,
+                    matchedTransaction.data = {
+                      ...matchedTransaction.data,
+                      receiver_account_number: receiver_account_number || matchedTransaction.data.receiver_account_number,
                       completed: true,
-                      completedAt: new Date().toISOString(),
-                      backendTransactionId: transaction_id
+                      completedAt: new Date().toISOString()
                     };
                     
-                    // QUAN TRỌNG: Phát sự kiện để AIChat cập nhật widget
+                    // Phát sự kiện để AIChat cập nhật widget
+                    console.log(`🚀 DISPATCHING livekit-transaction-completed for ${transaction_id}`);
                     window.dispatchEvent(new CustomEvent('livekit-transaction-completed', { 
                       detail: {
-                        transactionId: matchedTransactionId,
+                        transactionId: transaction_id, // Sử dụng transaction_id từ backend
                         status: 'completed',
-                        data: transaction.data
+                        data: matchedTransaction.data
                       }
                     }));
                     
-                    console.log(`Dispatched livekit-transaction-completed event for ${matchedTransactionId}`);
+                    console.log(`✅ Dispatched livekit-transaction-completed event for ${transaction_id}`);
                     
                     // Xóa transaction khỏi pending list
-                    pendingTransactions.current.delete(matchedTransactionId);
+                    pendingTransactions.current.delete(transaction_id);
                     
                   } else {
-                    console.error('Không tìm thấy transaction tương ứng cho doneTransaction:', metadata.data);
-                    console.log('Current pending transactions:', Array.from(pendingTransactions.current.keys()));
+                    console.error('❌ KHÔNG TÌM THẤY TRANSACTION cho doneTransaction:', {
+                      receivedTransactionId: transaction_id,
+                      receivedData: metadata.data,
+                      pendingTransactions: Array.from(pendingTransactions.current.keys())
+                    });
                   }
                 }
                 break;

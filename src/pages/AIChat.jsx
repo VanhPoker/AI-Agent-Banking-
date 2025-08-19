@@ -575,14 +575,14 @@ const addWelcomeMessage = () => {
       const { action, params, transactionId } = event.detail;
       
       if (action === 'getBankingTransaction') {
-        console.log('Received transaction request with ID:', transactionId);
+        console.log('Received transaction request with backend transaction_id:', transactionId);
         
-        // SỬA: Sử dụng transactionId làm flowId để đồng bộ
+        // SỬA: Sử dụng transaction_id từ backend làm flowId
         const flowId = transactionId;
         
         // Trước khi thêm widget, tạo flow với ActionManager
         if (actionManagerRef.current) {
-          // SỬA: Tạo flow với flowId = transactionId
+          // Tạo flow với flowId = transaction_id từ backend
           actionManagerRef.current.createFlow('transfer', flowId, {
             step: 'confirm',
             recipient: {
@@ -591,19 +591,19 @@ const addWelcomeMessage = () => {
             },
             amount: params.amount || 0,
             description: params.description || '',
-            transactionId: transactionId // Giữ transactionId trong state
+            transactionId: transactionId // Lưu backend transaction_id
           });
           
-          console.log(`Created ActionManager flow with ID: ${flowId}`);
+          console.log(`Created ActionManager flow with backend transaction_id: ${flowId}`);
         }
 
-        // Sau đó thêm widget vào UI với cùng flowId
+        // Thêm widget vào UI với transaction_id từ backend
         addMessage({
           id: `widget-${flowId}`,
           type: 'widget',
           sender: 'ai',
           widgetType: 'transfer',
-          flowId, // flowId = transactionId
+          flowId, // flowId = backend transaction_id
           state: {
             step: 'confirm',
             recipient: {
@@ -612,11 +612,11 @@ const addWelcomeMessage = () => {
             },
             amount: params.amount || 0,
             description: params.description || '',
-            transactionId: transactionId // Lưu transactionId vào state
+            transactionId: transactionId // Lưu backend transaction_id vào state
           }
         });
         
-        console.log(`Added widget message with flowId: ${flowId}`);
+        console.log(`Added widget message with backend transaction_id: ${flowId}`);
       }
     };
     
