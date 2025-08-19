@@ -325,7 +325,8 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                     receiver, 
                     amount, 
                     description,
-                    transaction_id // SỬA: Lấy transaction_id từ backend
+                    transaction_id, // SỬA: Lấy transaction_id từ backend
+                    receiver_account_number
                   } = metadata.data;
                   
                   // SỬA: Không tự tạo transactionId nữa, dùng transaction_id từ backend
@@ -343,7 +344,8 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                       amount: amount || 0,
                       description: description || '',
                       timestamp: new Date().toISOString(),
-                      transaction_id: transaction_id // Lưu backend transaction_id
+                      transaction_id: transaction_id, // Lưu backend transaction_id
+                      accountNumber: receiver_account_number
                     },
                     createdAt: new Date()
                   });
@@ -358,7 +360,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                         receiver: receiver || 'Người nhận không xác định',
                         amount: amount || 0,
                         description: description || '',
-                        accountNumber: receiver ? `${receiver.substring(0, 3)}*****` : '(Không có số tài khoản)'
+                        accountNumber: receiver_account_number ? receiver_account_number : '(Không có số tài khoản)'
                       },
                       transactionId: transaction_id // SỬA: Sử dụng transaction_id từ backend
                     }

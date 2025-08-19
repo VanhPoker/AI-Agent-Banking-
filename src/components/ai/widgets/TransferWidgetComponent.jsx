@@ -12,7 +12,7 @@ export default function TransferWidgetComponent({ state, onAction, flowId }) {
     description, 
     transactionId 
   } = state;
-
+console.log('recipient',recipient)
   const formatCurrency = (num) => {
     return new Intl.NumberFormat('vi-VN', { 
       style: 'currency', 
