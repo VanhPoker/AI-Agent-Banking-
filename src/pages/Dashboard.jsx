@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import AccountCard from '../components/dashboard/AccountCard';
 import QuickActions from '../components/dashboard/QuickActions';
@@ -8,17 +9,40 @@ import { Button } from "@/components/ui/button";
 import { TrendingUp, TrendingDown, DollarSign, PiggyBank, Eye, EyeOff, Send, QrCode, ArrowRightLeft, MoreHorizontal } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { useUserAccounts } from "@/hooks/useUserAccounts";
+import { useToast } from "@/components/ui/use-toast";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [showBalance, setShowBalance] = useState(true);
   const [chartType, setChartType] = useState('pie');
+
+  const { accounts, loading, error, isAuthenticated } = useUserAccounts();
 
   const sampleAccounts = [
     { id: 1, account_number: '88812345678', account_type: 'checking', balance: 46800000, is_primary: true },
     { id: 2, account_number: '88887654321', account_type: 'savings', balance: 25000000, is_primary: false },
     { id: 3, account_number: '55551234567', account_type: 'credit', balance: -5000000, is_primary: false },
   ];
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      toast({
+        title: 'Chế độ demo',
+        description: 'Bạn chưa đăng nhập, đang hiển thị dữ liệu mẫu.',
+      });
+    }
+  }, [isAuthenticated, toast]);
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: 'Lỗi tải tài khoản',
+        description: error,
+      });
+    }
+  }, [error, toast]);
 
   const handleQuickAction = (action) => {
     switch (action) {
@@ -46,6 +70,8 @@ export default function Dashboard() {
     { title: 'Xem thêm', icon: MoreHorizontal },
   ];
 
+  const accountsToRender = (accounts && accounts.length > 0) ? accounts : sampleAccounts;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50">
       <div className="px-6 py-8 max-w-7xl mx-auto">
@@ -72,11 +98,12 @@ export default function Dashboard() {
 
         {/* Account Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {sampleAccounts.map((account) => (
+          {accountsToRender.map((account) => (
             <AccountCard
-              key={account.id}
+              key={account.id || account.account_number}
               account={account}
               showBalance={showBalance}
+              onToggleBalance={() => setShowBalance((s) => !s)}
             />
           ))}
         </div>
@@ -158,7 +185,6 @@ export default function Dashboard() {
                 ))}
             </div>
         </div>
-
 
         {/* Charts and Transactions */}
         <div className="grid lg:grid-cols-2 gap-6 mb-8">

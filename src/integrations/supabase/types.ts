@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "13.0.4"
@@ -37,6 +37,94 @@ export type Database = {
           currency?: string | null
         }
         Relationships: []
+      }
+      banks: {
+        Row: {
+          code: string
+          name: string
+        }
+        Insert: {
+          code: string
+          name: string
+        }
+        Update: {
+          code?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      beneficiaries: {
+        Row: {
+          account_number: string
+          alias: string
+          bank_code: string
+          created_at: string
+          full_name: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          account_number: string
+          alias: string
+          bank_code: string
+          created_at?: string
+          full_name: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          account_number?: string
+          alias?: string
+          bank_code?: string
+          created_at?: string
+          full_name?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaries_bank_code_fkey"
+            columns: ["bank_code"]
+            isOneToOne: false
+            referencedRelation: "banks"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      directory_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          alias: string | null
+          bank_code: string
+          created_at: string
+          id: number
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          alias?: string | null
+          bank_code: string
+          created_at?: string
+          id?: number
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          alias?: string | null
+          bank_code?: string
+          created_at?: string
+          id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "directory_accounts_bank_code_fkey"
+            columns: ["bank_code"]
+            isOneToOne: false
+            referencedRelation: "banks"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       transactions: {
         Row: {
@@ -71,6 +159,113 @@ export type Database = {
         }
         Relationships: []
       }
+      transfers: {
+        Row: {
+          amount: number
+          bank_code: string
+          created_at: string
+          currency: string
+          from_account_number: string | null
+          id: string
+          mismatch_reason: string | null
+          name_match: boolean | null
+          name_on_bank: string | null
+          note: string | null
+          risk_flag: boolean
+          status: Database["public"]["Enums"]["transfer_status"]
+          to_account_number: string
+          to_name: string
+          transaction_code: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          bank_code: string
+          created_at?: string
+          currency?: string
+          from_account_number?: string | null
+          id?: string
+          mismatch_reason?: string | null
+          name_match?: boolean | null
+          name_on_bank?: string | null
+          note?: string | null
+          risk_flag?: boolean
+          status?: Database["public"]["Enums"]["transfer_status"]
+          to_account_number: string
+          to_name: string
+          transaction_code?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          bank_code?: string
+          created_at?: string
+          currency?: string
+          from_account_number?: string | null
+          id?: string
+          mismatch_reason?: string | null
+          name_match?: boolean | null
+          name_on_bank?: string | null
+          note?: string | null
+          risk_flag?: boolean
+          status?: Database["public"]["Enums"]["transfer_status"]
+          to_account_number?: string
+          to_name?: string
+          transaction_code?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transfers_bank_code_fkey"
+            columns: ["bank_code"]
+            isOneToOne: false
+            referencedRelation: "banks"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      user_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          account_type: string
+          balance: number
+          created_at: string
+          currency: string
+          id: string
+          is_primary: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          account_type?: string
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          is_primary?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          account_type?: string
+          balance?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          is_primary?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -79,7 +274,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      transfer_status: "processing" | "completed" | "failed" | "canceled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -206,6 +401,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      transfer_status: ["processing", "completed", "failed", "canceled"],
+    },
   },
 } as const
