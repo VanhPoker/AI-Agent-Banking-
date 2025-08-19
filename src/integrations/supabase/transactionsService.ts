@@ -28,6 +28,21 @@ export async function fetchRecentTransactions(limit: number = 5): Promise<Transa
   return (data as Transaction[]) ?? [];
 }
 
+export async function fetchAllTransactions(): Promise<Transaction[]> {
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("*")
+    .order("transaction_date", { ascending: false })
+    .order("id", { ascending: false });
+
+  if (error) {
+    console.error("[fetchAllTransactions] error:", error);
+    throw error;
+  }
+
+  return (data as Transaction[]) ?? [];
+}
+
 export function subscribeTransactions(onChange: (payload: any) => void) {
   const channel = supabase
     .channel("transactions-realtime")
