@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { ToastAction } from '@/components/ui/toast';
+import { cleanupAuthState } from '@/utils/authCleanup';
 
 export default function Auth() {
   const [email, setEmail] = useState('');
@@ -36,13 +39,18 @@ export default function Auth() {
       toast({
         title: "Lỗi",
         description: "Vui lòng nhập đầy đủ email và mật khẩu",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
       return;
     }
 
     setLoading(true);
+    // Dọn dẹp trước khi đăng nhập để tránh limbo
+    cleanupAuthState();
     try {
+      // Cố gắng sign out toàn cục trước khi sign in (bỏ qua lỗi nếu có)
+      await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -53,27 +61,32 @@ export default function Auth() {
           toast({
             title: "Đăng nhập thất bại",
             description: "Email hoặc mật khẩu không chính xác",
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="Đóng">Đóng</ToastAction>,
           });
         } else {
           toast({
             title: "Đăng nhập thất bại",
             description: error.message,
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="Đóng">Đóng</ToastAction>,
           });
         }
       } else {
         toast({
           title: "Đăng nhập thành công",
           description: "Chào mừng bạn quay trở lại!",
+          action: <ToastAction altText="Đóng">Đóng</ToastAction>,
         });
-        navigate('/');
+        // Refresh cứng để đảm bảo trạng thái sạch
+        window.location.href = '/';
       }
     } catch (error) {
       toast({
         title: "Lỗi",
         description: "Có lỗi xảy ra khi đăng nhập",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
     } finally {
       setLoading(false);
@@ -86,7 +99,8 @@ export default function Auth() {
       toast({
         title: "Lỗi",
         description: "Vui lòng nhập đầy đủ thông tin",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
       return;
     }
@@ -95,7 +109,8 @@ export default function Auth() {
       toast({
         title: "Lỗi",
         description: "Mật khẩu xác nhận không khớp",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
       return;
     }
@@ -104,13 +119,18 @@ export default function Auth() {
       toast({
         title: "Lỗi",
         description: "Mật khẩu phải có ít nhất 6 ký tự",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
       return;
     }
 
     setLoading(true);
+    // Dọn dẹp trước khi đăng ký để tránh limbo
+    cleanupAuthState();
     try {
+      // Cố gắng sign out toàn cục trước khi sign up (bỏ qua lỗi nếu có)
+      await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -124,28 +144,32 @@ export default function Auth() {
           toast({
             title: "Đăng ký thất bại",
             description: "Email này đã được đăng ký. Vui lòng sử dụng email khác hoặc đăng nhập.",
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="Đóng">Đóng</ToastAction>,
           });
         } else {
           toast({
             title: "Đăng ký thất bại",
             description: error.message,
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="Đóng">Đóng</ToastAction>,
           });
         }
       } else {
         toast({
           title: "Đăng ký thành công!",
           description: "Tài khoản của bạn đã được tạo. Bạn có thể đăng nhập ngay bây giờ.",
+          action: <ToastAction altText="Đóng">Đóng</ToastAction>,
         });
         // Chuyển sang tab đăng nhập
-        document.querySelector('[value="signin"]').click();
+        document.querySelector('[value="signin"]')?.click();
       }
     } catch (error) {
       toast({
         title: "Lỗi",
         description: "Có lỗi xảy ra khi đăng ký",
-        variant: "destructive"
+        variant: "destructive",
+        action: <ToastAction altText="Đóng">Đóng</ToastAction>,
       });
     } finally {
       setLoading(false);

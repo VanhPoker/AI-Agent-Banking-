@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { cleanupAuthState } from '@/utils/authCleanup';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -30,9 +31,17 @@ export function useAuth() {
   }, []);
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error('Error signing out:', error);
+    // Làm sạch trạng thái auth trước khi đăng xuất
+    cleanupAuthState();
+    try {
+      // Cố gắng đăng xuất toàn cục (revokes all refresh tokens)
+      // @ts-expect-error v2 supports scope option
+      await supabase.auth.signOut({ scope: 'global' });
+    } catch (error) {
+      console.warn('Global signOut failed, continue anyway:', error);
+    } finally {
+      // Điều hướng cứng để đảm bảo state sạch hoàn toàn
+      window.location.href = '/auth';
     }
   };
 
