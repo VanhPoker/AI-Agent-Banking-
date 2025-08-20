@@ -1,3 +1,4 @@
+
 import Layout from "./Layout.jsx";
 
 import Dashboard from "./Dashboard";
@@ -15,8 +16,10 @@ import Savings from "./Savings";
 import Settings from "./Settings";
 import Topup from "./Topup";
 import Transfer from "./Transfer";
+import Auth from "./Auth";
 
 import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthGuard } from '@/components/AuthGuard';
 
 const PAGES = {
     Dashboard,
@@ -54,28 +57,36 @@ function PagesContent() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
     
+    // Nếu là trang auth thì không cần layout
+    if (location.pathname === '/auth') {
+        return <Auth />;
+    }
+    
     return (
-        <Layout currentPageName={currentPage}>
-            <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/Dashboard" element={<Dashboard />} />
-                <Route path="/AIChat" element={<AIChat />} />
-                <Route path="/Cards" element={<Cards />} />
-                <Route path="/Reports" element={<Reports />} />
-                <Route path="/Analytics" element={<Analytics />} />
-                <Route path="/Exchange" element={<Exchange />} />
-                <Route path="/History" element={<History />} />
-                <Route path="/Notifications" element={<Notifications />} />
-                <Route path="/Payment" element={<Payment />} />
-                <Route path="/Profile" element={<Profile />} />
-                <Route path="/QRPay" element={<QRPay />} />
-                <Route path="/Savings" element={<Savings />} />
-                <Route path="/Settings" element={<Settings />} />
-                <Route path="/Topup" element={<Topup />} />
-                <Route path="/Transfer" element={<Transfer />} />
-                <Route path="*" element={<Dashboard />} />
-            </Routes>
-        </Layout>
+        <AuthGuard>
+            <Layout currentPageName={currentPage}>
+                <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/Dashboard" element={<Dashboard />} />
+                    <Route path="/AIChat" element={<AIChat />} />
+                    <Route path="/Cards" element={<Cards />} />
+                    <Route path="/Reports" element={<Reports />} />
+                    <Route path="/Analytics" element={<Analytics />} />
+                    <Route path="/Exchange" element={<Exchange />} />
+                    <Route path="/History" element={<History />} />
+                    <Route path="/Notifications" element={<Notifications />} />
+                    <Route path="/Payment" element={<Payment />} />
+                    <Route path="/Profile" element={<Profile />} />
+                    <Route path="/QRPay" element={<QRPay />} />
+                    <Route path="/Savings" element={<Savings />} />
+                    <Route path="/Settings" element={<Settings />} />
+                    <Route path="/Topup" element={<Topup />} />
+                    <Route path="/Transfer" element={<Transfer />} />
+                    <Route path="/auth" element={<Auth />} />
+                    <Route path="*" element={<Dashboard />} />
+                </Routes>
+            </Layout>
+        </AuthGuard>
     );
 }
 
