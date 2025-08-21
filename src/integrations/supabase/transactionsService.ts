@@ -2,13 +2,19 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Transaction {
-  id: number;
-  transaction_date: string;
-  amount: number;
-  account_id?: number;
+  id: string;
+  transaction_code: string;
   transaction_type: string;
-  category?: string;
+  amount: number;
+  from_account_id?: string;
+  to_account_id?: string;
+  account_id?: string;
   description?: string;
+  currency: string;
+  created_at: string;
+  // Thêm các field mà frontend expect
+  transaction_date?: string;
+  category?: string;
   merchant?: string;
 }
 
@@ -16,8 +22,7 @@ export async function fetchRecentTransactions(limit: number = 5): Promise<Transa
   const { data, error } = await supabase
     .from("transactions")
     .select("*")
-    .order("transaction_date", { ascending: false })
-    .order("id", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(limit);
 
   if (error) {
@@ -25,22 +30,39 @@ export async function fetchRecentTransactions(limit: number = 5): Promise<Transa
     throw error;
   }
 
-  return (data as Transaction[]) ?? [];
+  // Map dữ liệu để tương thích với frontend
+  const mappedData = (data as Transaction[])?.map(transaction => ({
+    ...transaction,
+    // Sử dụng created_at làm transaction_date nếu không có
+    transaction_date: transaction.created_at,
+    // Đảm bảo có các field cần thiết
+    category: transaction.category || 'other',
+    merchant: transaction.merchant || transaction.description || 'Unknown'
+  })) ?? [];
+
+  return mappedData;
 }
 
 export async function fetchAllTransactions(): Promise<Transaction[]> {
   const { data, error } = await supabase
     .from("transactions")
     .select("*")
-    .order("transaction_date", { ascending: false })
-    .order("id", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.error("[fetchAllTransactions] error:", error);
     throw error;
   }
 
-  return (data as Transaction[]) ?? [];
+  // Map dữ liệu để tương thích với frontend
+  const mappedData = (data as Transaction[])?.map(transaction => ({
+    ...transaction,
+    transaction_date: transaction.created_at,
+    category: transaction.category || 'other',
+    merchant: transaction.merchant || transaction.description || 'Unknown'
+  })) ?? [];
+
+  return mappedData;
 }
 
 export function subscribeTransactions(onChange: (payload: any) => void) {

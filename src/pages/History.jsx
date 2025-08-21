@@ -20,7 +20,6 @@ export default function History() {
   const { transactions, loading, error } = useRecentTransactions(100);
 
   const formatCurrency = (amount, transactionType) => {
-    // Đối với expense, hiển thị số âm; đối với income, hiển thị số dương
     let displayAmount = amount;
     if (transactionType === 'expense' && amount > 0) {
       displayAmount = -amount;
@@ -49,7 +48,6 @@ export default function History() {
   };
 
   const getAmountColor = (amount, transactionType) => {
-    // Expense luôn màu đỏ, Income luôn màu xanh
     if (transactionType === 'expense') return 'text-red-600';
     if (transactionType === 'income') return 'text-green-600';
     if (amount > 0) return 'text-green-600';
@@ -76,10 +74,9 @@ export default function History() {
                          false;
     const matchesType = selectedType === 'all' || transaction.transaction_type === selectedType;
     
-    // Add date filtering logic if needed
     let matchesDate = true;
     if (dateRange.from && dateRange.to) {
-      const transactionDate = new Date(transaction.transaction_date);
+      const transactionDate = new Date(transaction.transaction_date || transaction.created_at);
       matchesDate = transactionDate >= dateRange.from && transactionDate <= dateRange.to;
     }
     
@@ -87,9 +84,13 @@ export default function History() {
   });
 
   const generateTransactionId = (transaction) => {
-    const date = new Date(transaction.transaction_date);
+    if (transaction.transaction_code) {
+      return transaction.transaction_code;
+    }
+    // Fallback nếu không có transaction_code
+    const date = new Date(transaction.created_at);
     const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
-    return `TXN${dateStr}${String(transaction.id).padStart(3, '0')}`;
+    return `TXN${dateStr}${String(transaction.id).slice(0, 3)}`;
   };
 
   if (loading) {
@@ -247,7 +248,7 @@ export default function History() {
                         </p>
                         <div className="flex items-center gap-4 text-sm text-gray-500">
                           <span>
-                            {format(new Date(transaction.transaction_date), 'dd/MM/yyyy', { locale: vi })}
+                            {format(new Date(transaction.transaction_date || transaction.created_at), 'dd/MM/yyyy', { locale: vi })}
                           </span>
                           <span>ID: {generateTransactionId(transaction)}</span>
                           <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">

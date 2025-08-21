@@ -11,19 +11,24 @@ export default function AccountCard({ account, showBalance, onToggleBalance }) {
     }).format(amount);
   };
 
-  // Xác định loại tài khoản để hiển thị tên phù hợp
-  const getAccountTypeLabel = (type) => {
-    switch (type) {
-      case 'checking':
-        return 'Tài khoản thanh toán';
-      case 'savings':
-        return 'Tài khoản tiết kiệm';
-      case 'credit':
-        return 'Thẻ tín dụng';
-      default:
-        return 'Tài khoản';
+  // Xác định loại tài khoản dựa trên account_name hoặc account_type_id
+  const getAccountTypeLabel = (account) => {
+    if (account?.account_name) {
+      return account.account_name;
+    }
+    
+    // Fallback dựa trên account_type_id hoặc pattern
+    const accountNumber = account?.account_number || "";
+    if (accountNumber.startsWith('CC')) {
+      return 'Thẻ tín dụng';
+    } else if (account?.account_name?.includes('tiết kiệm') || account?.account_name?.includes('savings')) {
+      return 'Tài khoản tiết kiệm';
+    } else {
+      return 'Tài khoản thanh toán';
     }
   };
+
+  const isPrimary = account?.account_name?.includes('thanh toán') || account?.account_name?.includes('chính');
 
   return (
     <Card className="glass-effect smooth-shadow border-0 overflow-hidden relative">
@@ -33,8 +38,8 @@ export default function AccountCard({ account, showBalance, onToggleBalance }) {
         <div className="flex justify-between items-start mb-4">
           <div>
             <p className="text-sm font-medium text-gray-600 mb-1">
-              {account?.account_name || getAccountTypeLabel(account?.account_type)}
-              {account?.is_primary && ' (Chính)'}
+              {getAccountTypeLabel(account)}
+              {isPrimary && ' (Chính)'}
             </p>
             <p className="text-xs text-gray-500">{account?.account_number || "•••• •••• •••• 1234"}</p>
           </div>

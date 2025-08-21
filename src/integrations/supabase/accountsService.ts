@@ -1,15 +1,14 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
-export interface UserAccount {
+export interface Account {
   id: string;
   user_id: string;
   account_number: string;
   account_name: string;
-  account_type: string;
+  account_type_id: string;
   balance: number;
   currency: string;
-  is_primary: boolean;
   status: string;
   created_at: string;
   updated_at: string;
@@ -20,34 +19,34 @@ export async function getCurrentUser() {
   return data.user ?? null;
 }
 
-export async function fetchUserAccounts(): Promise<{ user: any; accounts: UserAccount[] }> {
+export async function fetchUserAccounts(): Promise<{ user: any; accounts: Account[] }> {
   // Lấy user nếu có
   const { data: userData } = await supabase.auth.getUser();
   const user = userData?.user ?? null;
 
   console.log("[fetchUserAccounts] user:", user ? user.id : "no-auth");
 
-  // Nếu có user -> chỉ lấy tài khoản của user đó
+  // Nếu có user -> chỉ lấy tài khoản của user đó từ bảng accounts
   if (user) {
     const { data, error } = await supabase
-      .from("user_accounts")
+      .from("accounts")
       .select("*")
       .eq("user_id", user.id)
-      .order("is_primary", { ascending: false });
+      .order("created_at", { ascending: false });
 
     if (error) {
       console.error("[fetchUserAccounts] error (authed):", error);
       throw error;
     }
 
-    return { user, accounts: (data as UserAccount[]) ?? [] };
+    return { user, accounts: (data as Account[]) ?? [] };
   }
 
-  // Không có user -> lấy dữ liệu demo công khai (nhờ policy public SELECT)
+  // Không có user -> lấy dữ liệu demo công khai (nếu có policy public SELECT)
   const { data, error } = await supabase
-    .from("user_accounts")
+    .from("accounts")
     .select("*")
-    .order("is_primary", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(10);
 
   if (error) {
@@ -55,7 +54,7 @@ export async function fetchUserAccounts(): Promise<{ user: any; accounts: UserAc
     throw error;
   }
 
-  return { user: null, accounts: (data as UserAccount[]) ?? [] };
+  return { user: null, accounts: (data as Account[]) ?? [] };
 }
 
 export function subscribeUserAccounts(
@@ -63,17 +62,17 @@ export function subscribeUserAccounts(
   onChange: (payload: any) => void
 ) {
   const channel = supabase
-    .channel("user-accounts-realtime")
+    .channel("accounts-realtime")
     .on(
       "postgres_changes",
       {
         event: "*",
         schema: "public",
-        table: "user_accounts",
+        table: "accounts",
         filter: `user_id=eq.${userId}`,
       },
       (payload) => {
-        console.log("[user_accounts] realtime payload:", payload);
+        console.log("[accounts] realtime payload:", payload);
         onChange(payload);
       }
     )
@@ -83,4 +82,3 @@ export function subscribeUserAccounts(
     supabase.removeChannel(channel);
   };
 }
-

@@ -1,9 +1,9 @@
 
 import * as React from "react";
-import { fetchUserAccounts, subscribeUserAccounts, UserAccount } from "@/integrations/supabase/accountsService";
+import { fetchUserAccounts, subscribeUserAccounts, Account } from "@/integrations/supabase/accountsService";
 
 export function useUserAccounts() {
-  const [accounts, setAccounts] = React.useState<UserAccount[]>([]);
+  const [accounts, setAccounts] = React.useState<Account[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = React.useState(false);
