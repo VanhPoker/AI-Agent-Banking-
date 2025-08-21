@@ -16,6 +16,7 @@ import {
 } from 'livekit-client';
 import { Mic, PhoneOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useUser } from '@supabase/auth-helpers-react';
 
 
 
@@ -28,15 +29,18 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
   const internalSendMessageRef = useRef(null);
   const [roomSession, setRoomSession] = useState(null);
   
+  const { user } = useUser();
+  
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived;
   }, [onMessageReceived]);
 
-  // Tự động kết nối khi component mount
+  // Tự động kết nối khi component mount và user có sẵn
   useEffect(() => {
-    generateToken();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (user) {
+      generateToken();
+    }
+  }, [user]);
 
   // Expose send message function to the parent component
   useEffect(() => {
@@ -53,10 +57,11 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
 
   // Tạo một room ID mới mỗi khi kết nối
   const generateUniqueRoomName = () => {
-    // Kết hợp timestamp với một chuỗi random để đảm bảo không trùng lặp
     const timestamp = Date.now();
     const randomString = Math.random().toString(36).substring(2, 10);
-    return `ai-assistant-room-${timestamp}-${randomString}`;
+    // SỬA: Include user_id in room name để có thể track
+    const userId = user?.id ? user.id.substring(0, 8) : 'anonymous';
+    return `ai-assistant-room-${userId}-${timestamp}-${randomString}`;
   };
 
   const generateToken = async () => {
@@ -64,25 +69,60 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
       setIsConnecting(true);
       setError(null);
 
+      // Kiểm tra user trước khi tạo token
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       // Tạo tên phòng mới mỗi lần kết nối
       const roomName = generateUniqueRoomName();
       const participantName = `user_${Math.random().toString(36).substr(2, 9)}`;
+      
+      // THÊM: Chuẩn bị metadata bổ sung
+      const additionalMetadata = {
+        user_email: user.email,
+        user_created_at: user.created_at,
+        session_type: 'ai_chat',
+        device_info: {
+          userAgent: navigator.userAgent,
+          platform: navigator.platform,
+          language: navigator.language
+        }
+      };
       
       // Lưu thông tin phiên kết nối để theo dõi
       setRoomSession({
         roomName,
         participantName,
-        connectedAt: new Date()
+        user_id: user.id,
+        connectedAt: new Date(),
+        metadata: additionalMetadata
       });
 
+      console.log('🚀 Generating token with user metadata:', {
+        roomName,
+        participantName,
+        user_id: user.id,
+        user_email: user.email
+      });
+
+      // SỬA: Gửi user_id và metadata trong request
       const { data, error } = await supabase.functions.invoke('livekit-token', {
         body: {
           roomName,
-          participantName
+          participantName,
+          user_id: user.id,
+          metadata: additionalMetadata
         }
       });
 
       if (error) throw error;
+
+      console.log('✅ Token generated successfully with metadata:', {
+        user_id: data.user_id,
+        participantName: data.participantName,
+        metadata: data.metadata
+      });
 
       setToken(data.token);
       setWsUrl(data.wsUrl);
@@ -103,6 +143,7 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
     onConnectionChange?.(false);
   };
 
+  // SỬA: Hiển thị thông tin user khi chưa có token
   if (!token) {
     if (error) {
       return (
@@ -112,17 +153,29 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
           <Button 
             onClick={generateToken} 
             className="mt-2 w-full bg-red-500 hover:bg-red-600 text-white"
-            disabled={isConnecting}
+            disabled={isConnecting || !user}
           >
             Thử lại kết nối
           </Button>
         </div>
       );
     }
+    
+    if (!user) {
+      return (
+        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
+          <p className="text-sm font-medium text-yellow-700">Chưa đăng nhập</p>
+          <p className="text-xs text-yellow-600 mt-1">Vui lòng đăng nhập để sử dụng voice chat</p>
+        </div>
+      );
+    }
+    
     return (
       <div className="p-4 bg-white/90 rounded-lg border border-gray-200 mb-4 flex items-center justify-center gap-3">
         <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-        <span className="text-sm font-medium text-gray-700">Đang tự động kết nối voice chat...</span>
+        <span className="text-sm font-medium text-gray-700">
+          Đang kết nối voice chat cho {user.email}...
+        </span>
       </div>
     );
   }
@@ -161,6 +214,29 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
   const participants = useParticipants();
   const { send } = useChat();
 
+  // Hiển thị thông tin phòng với user metadata
+  useEffect(() => {
+    if (roomSession) {
+      console.log(`Connected to room: ${roomSession.roomName}`);
+      console.log(`Participant name: ${roomSession.participantName}`);
+      console.log(`User ID: ${roomSession.user_id}`);
+      console.log(`Connected at: ${roomSession.connectedAt}`);
+      console.log(`Metadata:`, roomSession.metadata);
+    }
+  }, [roomSession]);
+
+  // THÊM: Log participant metadata khi connected
+  useEffect(() => {
+    if (localParticipant && roomSession) {
+      console.log('🔍 Local participant metadata:', {
+        identity: localParticipant.identity,
+        name: localParticipant.name,
+        metadata: localParticipant.metadata,
+        user_id: roomSession.user_id
+      });
+    }
+  }, [localParticipant, roomSession]);
+
   // Thêm hàm kiểm tra kết nối bot
   const checkBotConnection = () => {
     // Kiểm tra danh sách participants
@@ -185,15 +261,6 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     p.identity.toLowerCase().includes('bot') || 
     p.identity.toLowerCase().includes('assistant')
   );
-
-  // Hiển thị thông tin phòng để debug
-  useEffect(() => {
-    if (roomSession) {
-      console.log(`Connected to room: ${roomSession.roomName}`);
-      console.log(`Participant name: ${roomSession.participantName}`);
-      console.log(`Connected at: ${roomSession.connectedAt}`);
-    }
-  }, [roomSession]);
 
   // Đăng ký hàm gửi tin nhắn thông qua Chat API
   useEffect(() => {
@@ -593,10 +660,12 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
               AI Online
             </span>
           )}
+          {/* THÊM: Hiển thị user info */}
           {roomSession && (
-            <span className="text-xs text-gray-500">
-              {new Date(roomSession.connectedAt).toLocaleTimeString()}
-            </span>
+            <div className="text-xs text-gray-500 flex gap-2">
+              <span>👤 User: {roomSession.user_id?.substring(0, 8)}...</span>
+              <span>🕒 {new Date(roomSession.connectedAt).toLocaleTimeString()}</span>
+            </div>
           )}
         </div>
         <div className="flex gap-2">
