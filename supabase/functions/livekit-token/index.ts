@@ -6,7 +6,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
 };
 
-serve(async (req) => {
+serve(async (req)=>{
   // Xử lý CORS preflight request
   if (req.method === 'OPTIONS') {
     return new Response(null, {
@@ -15,7 +15,6 @@ serve(async (req) => {
   }
 
   try {
-    // SỬA: Nhận thêm user_id và metadata từ request
     const { roomName, participantName, user_id, metadata } = await req.json();
     
     // Lấy các biến môi trường
@@ -23,18 +22,18 @@ serve(async (req) => {
     const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET');
     const LIVEKIT_WS_URL = Deno.env.get('LIVEKIT_WS_URL');
     
-    // THÊM: Log metadata để debug
+    // == THÊM LOG ĐỂ DEBUG ==
     console.log(`LiveKit API Key found: ${LIVEKIT_API_KEY ? 'Yes' : 'No'}`);
     console.log(`LiveKit WS URL found: ${LIVEKIT_WS_URL ? 'Yes' : 'No'}`);
     console.log(`LiveKit API Secret found: ${LIVEKIT_API_SECRET ? 'Yes' : 'No'}`);
-    console.log(`User ID: ${user_id}`);
-    console.log(`Additional metadata:`, metadata);
+    console.log(`Metadata received:`, metadata);
+    // ========================
     
     if (!LIVEKIT_API_KEY || !LIVEKIT_API_SECRET || !LIVEKIT_WS_URL) {
       throw new Error('LiveKit environment variables not configured');
     }
 
-    // Chuyển đổi secret string thành CryptoKey
+    // == SỬA LỖI QUAN TRỌNG: Chuyển đổi secret string thành CryptoKey ==
     const key = await crypto.subtle.importKey(
       "raw", 
       new TextEncoder().encode(LIVEKIT_API_SECRET), 
@@ -45,8 +44,8 @@ serve(async (req) => {
       true, 
       ["sign", "verify"]
     );
+    // =============================================================
 
-    // SỬA: Thêm metadata vào payload
     const payload = {
       iss: LIVEKIT_API_KEY,
       sub: participantName,
@@ -61,44 +60,28 @@ serve(async (req) => {
         canPublishData: true,
         canUpdateOwnMetadata: true
       },
-      // THÊM: Custom metadata
-      metadata: JSON.stringify({
-        user_id: user_id,
-        participant_name: participantName,
-        joined_at: new Date().toISOString(),
-        client_type: 'web_app',
-        ...(metadata || {}) // Spread additional metadata nếu có
-      })
+      // Thêm metadata vào token payload
+      metadata: metadata ? JSON.stringify(metadata) : undefined
     };
 
-    console.log('Token payload with metadata:', {
-      sub: payload.sub,
-      metadata: payload.metadata
-    });
-
     // Tạo token với header, payload, và CryptoKey đã tạo
-    const token = await create(
-      {
-        alg: "HS256",
-        typ: "JWT"
-      }, 
-      payload, 
-      key
-    );
+    const token = await create({
+      alg: "HS256",
+      typ: "JWT"
+    }, payload, key);
 
     return new Response(JSON.stringify({
       token,
       wsUrl: LIVEKIT_WS_URL,
       participantName,
       user_id,
-      metadata: payload.metadata
+      metadata // trả về metadata để debug
     }), {
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/json'
       }
     });
-
   } catch (error) {
     console.error('Error generating LiveKit token:', error);
     return new Response(JSON.stringify({

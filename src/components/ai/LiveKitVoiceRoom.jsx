@@ -16,9 +16,7 @@ import {
 } from 'livekit-client';
 import { Mic, PhoneOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useUser } from '@supabase/auth-helpers-react';
-
-
+import { useAuth } from '@/hooks/useAuth';
 
 export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived, sendMessageRef, handleSendMessage }) {
   const [token, setToken] = useState(null);
@@ -28,9 +26,8 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
   const messageCallbackRef = useRef(onMessageReceived);
   const internalSendMessageRef = useRef(null);
   const [roomSession, setRoomSession] = useState(null);
-  
-  const { user } = useUser();
-  
+  const { user } = useAuth();
+
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived;
   }, [onMessageReceived]);
@@ -94,9 +91,8 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
       setRoomSession({
         roomName,
         participantName,
-        user_id: user.id,
         connectedAt: new Date(),
-        metadata: additionalMetadata
+        userId: user?.id
       });
 
       console.log('🚀 Generating token with user metadata:', {
@@ -111,8 +107,18 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
         body: {
           roomName,
           participantName,
-          user_id: user.id,
-          metadata: additionalMetadata
+          user_id: user?.id,
+          metadata: {
+            user_id: user?.id,
+            user_email: user.email,
+            user_created_at: user.created_at,
+            session_type: 'ai_chat',
+            device_info: {
+              userAgent: navigator.userAgent,
+              platform: navigator.platform,
+              language: navigator.language
+            }
+          }
         }
       });
 
@@ -538,6 +544,63 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                 }
                 break;
                 
+              // THÊM: Hiển thị tất cả tài khoản
+              case 'showAllAccount':
+                if (Array.isArray(metadata.data) && metadata.data.length > 0) {
+                  console.log('Nhận được danh sách tất cả tài khoản:', metadata.data);
+                  
+                  // Phát sự kiện để hiển thị widget tài khoản
+                  window.dispatchEvent(new CustomEvent('livekit-show-accounts', { 
+                    detail: {
+                      accounts: metadata.data,
+                      action: 'showAll'
+                    }
+                  }));
+                  
+                  console.log('Đã phát sự kiện livekit-show-accounts với data:', metadata.data);
+                } else {
+                  console.error('showAllAccount: Invalid data format', metadata.data);
+                }
+                break;
+                
+              // THÊM: Hiển thị thông tin cá nhân
+              case 'showUserInfo':
+                if (metadata.data && typeof metadata.data === 'object') {
+                  console.log('Nhận được thông tin người dùng:', metadata.data);
+                  
+                  // Phát sự kiện để hiển thị widget thông tin cá nhân
+                  window.dispatchEvent(new CustomEvent('livekit-show-user-info', { 
+                    detail: {
+                      userInfo: metadata.data,
+                      action: 'showUserInfo'
+                    }
+                  }));
+                  
+                  console.log('Đã phát sự kiện livekit-show-user-info với data:', metadata.data);
+                } else {
+                  console.error('showUserInfo: Invalid data format', metadata.data);
+                }
+                break;
+                
+              // THÊM: Hiển thị tài khoản cụ thể
+              case 'showAccount':
+                if (metadata.data && typeof metadata.data === 'object') {
+                  console.log('Nhận được thông tin tài khoản cụ thể:', metadata.data);
+                  
+                  // Phát sự kiện để hiển thị widget tài khoản cụ thể
+                  window.dispatchEvent(new CustomEvent('livekit-show-account-detail', { 
+                    detail: {
+                      account: metadata.data,
+                      action: 'showAccount'
+                    }
+                  }));
+                  
+                  console.log('Đã phát sự kiện livekit-show-account-detail với data:', metadata.data);
+                } else {
+                  console.error('showAccount: Invalid data format', metadata.data);
+                }
+                break;
+                
               default:
                 console.log(`Nhận được metadata với method_name không xử lý: ${metadata.method_name}`, metadata);
                 break;
@@ -619,36 +682,6 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     };
   }, [room, localParticipant, send]);
 
-  // *** GỬ BỎ HOÀN TOÀN USEEFFECT RPC REGISTRATION ***
-  // useEffect(() => {
-  //   if (!localParticipant) return;
-  //   
-  //   const handleGlobalTransactionComplete = (event) => {
-  //     const result = event.detail;
-  //     console.log("Global transaction completed listener:", result);
-  //   };
-  //   
-  //   window.addEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-  //   
-  //   localParticipant.registerRpcMethod(
-  //     'getBankingTransaction',
-  //     async (data) => {
-  //       // ... RPC logic removed ...
-  //     }
-  //   );
-  //   
-  //   return () => {
-  //     window.removeEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-  //     if (localParticipant) {
-  //       try {
-  //         localParticipant.unregisterRpcMethod('getBankingTransaction');
-  //       } catch (error) {
-  //         console.error("Error unregistering RPC method:", error);
-  //       }
-  //     }
-  //   };
-  // }, [localParticipant]);
-  
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
       <div className="flex items-center justify-between mb-3">
@@ -666,6 +699,11 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
               <span>👤 User: {roomSession.user_id?.substring(0, 8)}...</span>
               <span>🕒 {new Date(roomSession.connectedAt).toLocaleTimeString()}</span>
             </div>
+          )}
+          {roomSession?.userId && (
+            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+              {roomSession.userId.substring(0, 8)}...
+            </span>
           )}
         </div>
         <div className="flex gap-2">
@@ -712,4 +750,3 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     </div>
   );
 }
-

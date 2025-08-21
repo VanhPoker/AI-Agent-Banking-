@@ -31,7 +31,7 @@ import { HistoryWidgetDefinition } from '../components/ai/core/HistoryWidget';
 import { ReportWidgetDefinition } from '../components/ai/core/ReportWidget';
 import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget';
 import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget';
-import WidgetRenderer from '@/components/ai/widgets/WidgetRenderer';
+import WidgetRenderer from '@/components/ai/WidgetRenderer';
 
 // Import LiveKit Voice Room
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom';
@@ -737,6 +737,95 @@ useEffect(() => {
   };
 }, []); // SỬA: Empty dependency array thay vì [messages]
 
+  // THÊM: Xử lý event hiển thị danh sách tài khoản
+  useEffect(() => {
+    const handleShowAccounts = (event) => {
+      const { accounts, action } = event.detail;
+      console.log('🏦 Received show accounts event:', event.detail);
+      
+      const accountWidget = {
+        id: `account-list-${Date.now()}`,
+        type: 'widget',
+        sender: 'ai',
+        widgetType: 'accountList',
+        flowId: `account-flow-${Date.now()}`,
+        state: {
+          accounts: accounts,
+          action: action
+        },
+        timestamp: new Date()
+      };
+      
+      console.log('🏦 Creating account list widget:', accountWidget);
+      setMessages(prev => [...prev, accountWidget]);
+    };
+    
+    window.addEventListener('livekit-show-accounts', handleShowAccounts);
+    
+    return () => {
+      window.removeEventListener('livekit-show-accounts', handleShowAccounts);
+    };
+  }, []);
+
+  // THÊM: Xử lý event hiển thị thông tin cá nhân
+  useEffect(() => {
+    const handleShowUserInfo = (event) => {
+      const { userInfo, action } = event.detail;
+      console.log('👤 Received show user info event:', event.detail);
+      
+      const userInfoWidget = {
+        id: `user-info-${Date.now()}`,
+        type: 'widget',
+        sender: 'ai',
+        widgetType: 'userInfo',
+        flowId: `user-info-flow-${Date.now()}`,
+        state: {
+          userInfo: userInfo,
+          action: action
+        },
+        timestamp: new Date()
+      };
+      
+      console.log('👤 Creating user info widget:', userInfoWidget);
+      setMessages(prev => [...prev, userInfoWidget]);
+    };
+    
+    window.addEventListener('livekit-show-user-info', handleShowUserInfo);
+    
+    return () => {
+      window.removeEventListener('livekit-show-user-info', handleShowUserInfo);
+    };
+  }, []);
+
+  // THÊM: Xử lý event hiển thị chi tiết tài khoản
+  useEffect(() => {
+    const handleShowAccountDetail = (event) => {
+      const { account, action } = event.detail;
+      console.log('💳 Received show account detail event:', event.detail);
+      
+      const accountDetailWidget = {
+        id: `account-detail-${Date.now()}`,
+        type: 'widget',
+        sender: 'ai',
+        widgetType: 'accountDetail',
+        flowId: `account-detail-flow-${Date.now()}`,
+        state: {
+          account: account,
+          action: action
+        },
+        timestamp: new Date()
+      };
+      
+      console.log('💳 Creating account detail widget:', accountDetailWidget);
+      setMessages(prev => [...prev, accountDetailWidget]);
+    };
+    
+    window.addEventListener('livekit-show-account-detail', handleShowAccountDetail);
+    
+    return () => {
+      window.removeEventListener('livekit-show-account-detail', handleShowAccountDetail);
+    };
+  }, []);
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
       <header className="glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10">
