@@ -1,34 +1,32 @@
-
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
-import { componentTagger } from "lovable-tagger"
+import { componentTagger } from 'lovable-tagger'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [
-    react(),
-    mode === 'development' && componentTagger(),
-  ].filter(Boolean),
+  plugins: [react(), mode === 'development' && componentTagger()].filter(
+    Boolean
+  ),
   server: {
-    host: "::",
+    host: '::',
     port: 8080,
     allowedHosts: true
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(__dirname, './src')
     },
     extensions: ['.mjs', '.js', '.jsx', '.ts', '.tsx', '.json']
   },
   optimizeDeps: {
     esbuildOptions: {
       loader: {
-        '.js': 'jsx',
-      },
-    },
+        '.js': 'jsx'
+      }
+    }
   },
   define: {
-    '__WS_TOKEN__': JSON.stringify(''),
+    __WS_TOKEN__: JSON.stringify('')
   }
 }))

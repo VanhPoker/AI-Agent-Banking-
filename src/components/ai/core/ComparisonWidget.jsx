@@ -6,10 +6,13 @@ export const ComparisonWidgetDefinition = {
   name: 'So sánh lãi suất',
   shortName: 'compare',
   description: 'So sánh lãi suất và sản phẩm với các ngân hàng khác.',
-  
+
   triggers: [
-    'so sánh lãi suất', 'so sánh với ngân hàng khác', 'lãi suất ngân hàng nào tốt hơn',
-    'compare interest rates', 'bank comparison'
+    'so sánh lãi suất',
+    'so sánh với ngân hàng khác',
+    'lãi suất ngân hàng nào tốt hơn',
+    'compare interest rates',
+    'bank comparison'
   ],
 
   defaultState: {
@@ -28,14 +31,14 @@ export const ComparisonWidgetDefinition = {
           { id: 'loan', name: 'Vay vốn', icon: '💰' },
           { id: 'credit_card', name: 'Thẻ tín dụng', icon: '💳' },
           { id: 'investment', name: 'Đầu tư', icon: '📈' }
-        ];
-        
+        ]
+
         actionManager.updateFlowState(state._metadata.flowId, {
           products,
           step: 'select_product'
-        });
-        
-        return { success: true };
+        })
+
+        return { success: true }
       }
     },
     {
@@ -44,20 +47,36 @@ export const ComparisonWidgetDefinition = {
       handler: async (state, { productType }, actionManager) => {
         // Mock comparison data
         const comparisonData = [
-          { bank: 'PVCombank', rate: '6.2%', features: ['Miễn phí chuyển tiền', '24/7 support'] },
-          { bank: 'Vietcombank', rate: '5.8%', features: ['Mạng lưới rộng', 'Uy tín cao'] },
-          { bank: 'Techcombank', rate: '6.5%', features: ['Công nghệ hiện đại', 'App thân thiện'] },
-          { bank: 'BIDV', rate: '5.9%', features: ['Lãi suất ổn định', 'Dịch vụ đa dạng'] }
-        ];
+          {
+            bank: 'PVCombank',
+            rate: '6.2%',
+            features: ['Miễn phí chuyển tiền', '24/7 support']
+          },
+          {
+            bank: 'Vietcombank',
+            rate: '5.8%',
+            features: ['Mạng lưới rộng', 'Uy tín cao']
+          },
+          {
+            bank: 'Techcombank',
+            rate: '6.5%',
+            features: ['Công nghệ hiện đại', 'App thân thiện']
+          },
+          {
+            bank: 'BIDV',
+            rate: '5.9%',
+            features: ['Lãi suất ổn định', 'Dịch vụ đa dạng']
+          }
+        ]
 
         actionManager.updateFlowState(state._metadata.flowId, {
           productType,
           comparisonData,
           step: 'comparison_result'
-        });
-        
-        return { success: true };
+        })
+
+        return { success: true }
       }
     }
   ]
-};
+}

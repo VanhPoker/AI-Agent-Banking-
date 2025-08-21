@@ -5,10 +5,10 @@
 
 class ActionManager {
   constructor() {
-    this.widgets = new Map(); // Danh sách tất cả widgets đã đăng ký
-    this.activeFlows = new Map(); // Các luồng đang hoạt động {flowId: {widgetType, state, timestamp}}
-    this.globalState = {}; // State toàn cục (user data, session info)
-    this.eventListeners = []; // Listeners cho các sự kiện action
+    this.widgets = new Map() // Danh sách tất cả widgets đã đăng ký
+    this.activeFlows = new Map() // Các luồng đang hoạt động {flowId: {widgetType, state, timestamp}}
+    this.globalState = {} // State toàn cục (user data, session info)
+    this.eventListeners = [] // Listeners cho các sự kiện action
   }
 
   // === WIDGET REGISTRATION ===
@@ -17,28 +17,28 @@ class ActionManager {
       ...widgetDefinition,
       type: widgetType,
       registeredAt: new Date()
-    });
-    console.log(`Widget registered: ${widgetType}`);
+    })
+    console.log(`Widget registered: ${widgetType}`)
   }
 
   getAvailableWidgets() {
-    return Array.from(this.widgets.values()).map(widget => ({
+    return Array.from(this.widgets.values()).map((widget) => ({
       type: widget.type,
       name: widget.name,
       shortName: widget.shortName,
       description: widget.description,
       triggers: widget.triggers,
       canCreate: widget.canCreate || true
-    }));
+    }))
   }
 
   // === FLOW MANAGEMENT ===
   createFlow(widgetType, initialData = {}) {
-    const flowId = `${widgetType}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const widget = this.widgets.get(widgetType);
-    
+    const flowId = `${widgetType}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+    const widget = this.widgets.get(widgetType)
+
     if (!widget) {
-      throw new Error(`Widget type ${widgetType} not found`);
+      throw new Error(`Widget type ${widgetType} not found`)
     }
 
     const initialState = {
@@ -51,23 +51,23 @@ class ActionManager {
         lastUpdated: new Date(),
         status: 'active'
       }
-    };
+    }
 
     this.activeFlows.set(flowId, {
       widgetType,
       state: initialState,
       timestamp: new Date()
-    });
+    })
 
-    this.emitEvent('flowCreated', { flowId, widgetType, state: initialState });
-    return { flowId, state: initialState };
+    this.emitEvent('flowCreated', { flowId, widgetType, state: initialState })
+    return { flowId, state: initialState }
   }
 
   updateFlowState(flowId, updates) {
-    const flow = this.activeFlows.get(flowId);
+    const flow = this.activeFlows.get(flowId)
     if (!flow) {
-      console.warn(`Flow ${flowId} not found for update`);
-      return null;
+      console.warn(`Flow ${flowId} not found for update`)
+      return null
     }
 
     const newState = {
@@ -77,94 +77,98 @@ class ActionManager {
         ...flow.state._metadata,
         lastUpdated: new Date()
       }
-    };
+    }
 
     this.activeFlows.set(flowId, {
       ...flow,
       state: newState,
       timestamp: new Date()
-    });
+    })
 
-    this.emitEvent('flowUpdated', { flowId, state: newState });
-    return newState;
+    this.emitEvent('flowUpdated', { flowId, state: newState })
+    return newState
   }
 
   completeFlow(flowId, finalState) {
-    const flow = this.activeFlows.get(flowId);
+    const flow = this.activeFlows.get(flowId)
     if (flow) {
-      this.emitEvent('flowCompleted', { flowId, finalState: finalState || flow.state });
-      this.activeFlows.delete(flowId);
+      this.emitEvent('flowCompleted', {
+        flowId,
+        finalState: finalState || flow.state
+      })
+      this.activeFlows.delete(flowId)
     }
   }
 
   // === ACTION PROCESSING ===
   async processAction(actionData) {
-    const { type, payload, source, flowId } = actionData;
+    const { type, payload, source, flowId } = actionData
 
     try {
-      let result;
+      let result
 
       switch (type) {
         case 'NEW_INTENT':
-          result = await this.handleNewIntent(payload, source);
-          break;
-        
+          result = await this.handleNewIntent(payload, source)
+          break
+
         case 'UPDATE_FIELD':
-          result = await this.handleFieldUpdate(flowId, payload, source);
-          break;
-        
+          result = await this.handleFieldUpdate(flowId, payload, source)
+          break
+
         case 'TRIGGER_ACTION':
-          result = await this.handleActionTrigger(flowId, payload, source);
-          break;
-        
+          result = await this.handleActionTrigger(flowId, payload, source)
+          break
+
         case 'FLOW_CONTROL':
-          result = await this.handleFlowControl(flowId, payload, source);
-          break;
+          result = await this.handleFlowControl(flowId, payload, source)
+          break
 
         default:
-          throw new Error(`Unknown action type: ${type}`);
+          throw new Error(`Unknown action type: ${type}`)
       }
 
-      this.emitEvent('actionProcessed', { 
-        action: actionData, 
-        result, 
-        timestamp: new Date() 
-      });
+      this.emitEvent('actionProcessed', {
+        action: actionData,
+        result,
+        timestamp: new Date()
+      })
 
-      return result;
-
+      return result
     } catch (error) {
-      this.emitEvent('actionError', { 
-        action: actionData, 
-        error: error.message, 
-        timestamp: new Date() 
-      });
-      throw error;
+      this.emitEvent('actionError', {
+        action: actionData,
+        error: error.message,
+        timestamp: new Date()
+      })
+      throw error
     }
   }
-  
+
   // IMPROVED NLU (Natural Language Understanding) with better intent recognition
   parseIntentAndEntities(text) {
-    const lowerText = text.toLowerCase().trim();
-    console.log('Parsing intent from:', lowerText);
-    
+    const lowerText = text.toLowerCase().trim()
+    console.log('Parsing intent from:', lowerText)
+
     // PRIORITY 1: Search patterns (highest priority to avoid conflicts)
     const searchPatterns = [
       /tìm.*giao dịch/i,
       /tìm.*chuyển khoản/i,
       /tìm kiếm.*giao dịch/i,
       /search.*transaction/i
-    ];
-    
+    ]
+
     for (const pattern of searchPatterns) {
       if (pattern.test(lowerText)) {
-        const entities = {};
+        const entities = {}
         // Extract recipient name if mentioned
-        const recipientMatch = lowerText.match(/cho\s+([^0-9\s]+(?:\s+[^0-9\s]+)*)/i);
+        const recipientMatch = lowerText.match(
+          /cho\s+([^0-9\s]+(?:\s+[^0-9\s]+)*)/i
+        )
         if (recipientMatch) {
-          entities.recipientName = recipientMatch[1].trim();
+          entities.recipientName = recipientMatch[1].trim()
         }
-        return { intent: 'search', entities };
+        return { intent: 'search', entities }
       }
     }
 
@@ -173,25 +177,25 @@ class ActionManager {
       /hỗ trợ.*khẩn cấp/i,
       /tài chính khẩn cấp/i,
       /emergency/i
-    ];
-    
+    ]
+
     for (const pattern of emergencyPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'emergency', entities: {} };
+        return { intent: 'emergency', entities: {} }
       }
     }
 
-    // PRIORITY 3: Security patterns  
+    // PRIORITY 3: Security patterns
     const securityPatterns = [
       /cảnh báo.*giao dịch.*bất thường/i,
       /giao dịch.*bất thường/i,
       /security/i,
       /bảo mật/i
-    ];
-    
+    ]
+
     for (const pattern of securityPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'security', entities: {} };
+        return { intent: 'security', entities: {} }
       }
     }
 
@@ -201,11 +205,11 @@ class ActionManager {
       /ưu đãi.*sinh nhật/i,
       /promotion/i,
       /khuyến mãi/i
-    ];
-    
+    ]
+
     for (const pattern of promotionPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'promotion', entities: {} };
+        return { intent: 'promotion', entities: {} }
       }
     }
 
@@ -215,11 +219,11 @@ class ActionManager {
       /sản phẩm bảo hiểm/i,
       /bảo hiểm.*sức khỏe/i,
       /insurance/i
-    ];
-    
+    ]
+
     for (const pattern of insurancePatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'insurance', entities: {} };
+        return { intent: 'insurance', entities: {} }
       }
     }
 
@@ -229,11 +233,11 @@ class ActionManager {
       /thuế thu nhập/i,
       /thuế.*cá nhân/i,
       /tax/i
-    ];
-    
+    ]
+
     for (const pattern of taxPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'tax', entities: {} };
+        return { intent: 'tax', entities: {} }
       }
     }
 
@@ -244,11 +248,11 @@ class ActionManager {
       /hướng dẫn/i,
       /không biết cách/i,
       /tôi không biết/i
-    ];
-    
+    ]
+
     for (const pattern of helpPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'help', entities: {} };
+        return { intent: 'help', entities: {} }
       }
     }
 
@@ -259,36 +263,42 @@ class ActionManager {
       /tín dụng của tôi/i,
       /cải thiện điểm tín dụng/i,
       /làm thế nào để cải thiện/i
-    ];
-    
+    ]
+
     for (const pattern of creditScorePatterns) {
       if (pattern.test(lowerText)) {
-        const entities = {};
-        if (lowerText.includes('cải thiện') || lowerText.includes('làm thế nào')) {
-          entities.subIntent = 'show_tips';
+        const entities = {}
+        if (
+          lowerText.includes('cải thiện') ||
+          lowerText.includes('làm thế nào')
+        ) {
+          entities.subIntent = 'show_tips'
         }
-        return { intent: 'credit_score', entities };
+        return { intent: 'credit_score', entities }
       }
     }
-    
+
     // PRIORITY 9: Enhanced Transfer Intent matching
     const transferPatterns = [
       /chuyển ([\d,.]+)k?\s*(?:vnd)? cho (.+)/i,
       /chuyển ([\d,.]+)k?\s*(?:cho|sang)?\s*(.+)/i,
       /gửi ([\d,.]+)k?\s*(?:vnd)? (?:cho|tới|đến) (.+)/i
-    ];
-    
+    ]
+
     for (const pattern of transferPatterns) {
-      const match = lowerText.match(pattern);
+      const match = lowerText.match(pattern)
       if (match) {
-        let amount = parseFloat(match[1].replace(/[,.]/g, ''));
+        let amount = parseFloat(match[1].replace(/[,.]/g, ''))
         if (lowerText.includes('k') && !lowerText.includes('000')) {
-          amount *= 1000;
+          amount *= 1000
         }
-        
-        const recipientName = match[2].trim();
-        
-        if (recipientName.includes('tài khoản tiết kiệm') || recipientName.includes('tiết kiệm')) {
+
+        const recipientName = match[2].trim()
+
+        if (
+          recipientName.includes('tài khoản tiết kiệm') ||
+          recipientName.includes('tiết kiệm')
+        ) {
           return {
             intent: 'transfer',
             entities: {
@@ -298,14 +308,14 @@ class ActionManager {
             }
           }
         }
-        
+
         return {
           intent: 'transfer',
           entities: {
             amount: amount,
-            recipientName: recipientName,
+            recipientName: recipientName
           }
-        };
+        }
       }
     }
 
@@ -314,11 +324,11 @@ class ActionManager {
       /lịch sử giao dịch/i,
       /transaction history/i,
       /lịch sử.*tháng/i
-    ];
-    
+    ]
+
     for (const pattern of historyPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'history', entities: {} };
+        return { intent: 'history', entities: {} }
       }
     }
 
@@ -327,11 +337,11 @@ class ActionManager {
       /báo cáo.*tài chính/i,
       /gửi.*báo cáo/i,
       /financial report/i
-    ];
-    
+    ]
+
     for (const pattern of reportPatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'report', entities: {} };
+        return { intent: 'report', entities: {} }
       }
     }
 
@@ -342,11 +352,11 @@ class ActionManager {
       /thông tin lãi suất/i,
       /lãi suất mới nhất/i,
       /lãi suất hiện tại/i
-    ];
-    
+    ]
+
     for (const pattern of interestRatePatterns) {
       if (pattern.test(lowerText)) {
-        return { intent: 'interest_info', entities: {} };
+        return { intent: 'interest_info', entities: {} }
       }
     }
 
@@ -356,14 +366,14 @@ class ActionManager {
       /chi tiêu.*xu hướng/i,
       /chi tiêu.*3 tháng/i,
       /trend.*spending/i
-    ];
-    
+    ]
+
     for (const pattern of expenseTrendPatterns) {
       if (pattern.test(lowerText)) {
-        return { 
-          intent: 'expense', 
+        return {
+          intent: 'expense',
           entities: { analysisType: 'trend' }
-        };
+        }
       }
     }
 
@@ -371,111 +381,116 @@ class ActionManager {
     for (const widget of this.widgets.values()) {
       for (const trigger of widget.triggers) {
         if (this.improvedFuzzyMatch(lowerText, trigger.toLowerCase())) {
-          console.log(`Matched widget: ${widget.type} with trigger: ${trigger}`);
-          
-          const entities = {};
-          
+          console.log(`Matched widget: ${widget.type} with trigger: ${trigger}`)
+
+          const entities = {}
+
           // Special handling for savings
           if (widget.type === 'savings') {
             if (lowerText.includes('mở sổ tiết kiệm')) {
-              entities.savingsType = 'account';
+              entities.savingsType = 'account'
             } else if (lowerText.includes('du lịch')) {
-              entities.purpose = 'du lịch';
-              entities.goalName = 'Tiết kiệm đi du lịch';
+              entities.purpose = 'du lịch'
+              entities.goalName = 'Tiết kiệm đi du lịch'
             }
           }
 
-          return { intent: widget.type, entities };
+          return { intent: widget.type, entities }
         }
       }
     }
 
-    console.log('No intent matched for:', lowerText);
-    return { intent: 'unknown', entities: {} };
+    console.log('No intent matched for:', lowerText)
+    return { intent: 'unknown', entities: {} }
   }
 
   // IMPROVED fuzzy matching with better accuracy
   improvedFuzzyMatch(input, trigger) {
     // Exact match
-    if (input.includes(trigger)) return true;
-    
+    if (input.includes(trigger)) return true
+
     // Key phrase matching - check if all important words in trigger exist in input
-    const triggerWords = trigger.split(' ').filter(word => word.length > 2); // Filter out short words
-    const inputWords = input.split(' ');
-    
+    const triggerWords = trigger.split(' ').filter((word) => word.length > 2) // Filter out short words
+    const inputWords = input.split(' ')
+
     if (triggerWords.length === 0) {
-        // If trigger has no "important" words, fall back to simple includes or similarity for short triggers
-        return input.includes(trigger) || this.calculateSimilarity(input, trigger) > 0.8;
-    }
-    
-    const matchedWords = triggerWords.filter(triggerWord => 
-      inputWords.some(inputWord => 
-        inputWord.includes(triggerWord) || triggerWord.includes(inputWord) ||
-        this.calculateSimilarity(inputWord, triggerWord) > 0.8
+      // If trigger has no "important" words, fall back to simple includes or similarity for short triggers
+      return (
+        input.includes(trigger) ||
+        this.calculateSimilarity(input, trigger) > 0.8
       )
-    );
-    
+    }
+
+    const matchedWords = triggerWords.filter((triggerWord) =>
+      inputWords.some(
+        (inputWord) =>
+          inputWord.includes(triggerWord) ||
+          triggerWord.includes(inputWord) ||
+          this.calculateSimilarity(inputWord, triggerWord) > 0.8
+      )
+    )
+
     // At least 70% of important trigger words must match
-    const matchRatio = matchedWords.length / triggerWords.length;
-    return matchRatio >= 0.7;
+    const matchRatio = matchedWords.length / triggerWords.length
+    return matchRatio >= 0.7
   }
-  
+
   calculateSimilarity(str1, str2) {
-    const longer = str1.length > str2.length ? str1 : str2;
-    const shorter = str1.length > str2.length ? str2 : str1;
-    
-    if (longer.length === 0) return 1.0;
-    
-    const editDistance = this.levenshteinDistance(longer, shorter);
-    return (longer.length - editDistance) / longer.length;
+    const longer = str1.length > str2.length ? str1 : str2
+    const shorter = str1.length > str2.length ? str2 : str1
+
+    if (longer.length === 0) return 1.0
+
+    const editDistance = this.levenshteinDistance(longer, shorter)
+    return (longer.length - editDistance) / longer.length
   }
-  
+
   levenshteinDistance(str1, str2) {
-    const matrix = [];
+    const matrix = []
     for (let i = 0; i <= str2.length; i++) {
-      matrix[i] = [i];
+      matrix[i] = [i]
     }
     for (let j = 0; j <= str1.length; j++) {
-      matrix[0][j] = j;
+      matrix[0][j] = j
     }
     for (let i = 1; i <= str2.length; i++) {
       for (let j = 1; j <= str1.length; j++) {
         if (str2.charAt(i - 1) === str1.charAt(j - 1)) {
-          matrix[i][j] = matrix[i - 1][j - 1];
+          matrix[i][j] = matrix[i - 1][j - 1]
         } else {
           matrix[i][j] = Math.min(
             matrix[i - 1][j - 1] + 1,
             matrix[i][j - 1] + 1,
             matrix[i - 1][j] + 1
-          );
+          )
         }
       }
     }
-    return matrix[str2.length][str1.length];
+    return matrix[str2.length][str1.length]
   }
 
   async handleNewIntent(payload, source) {
-    const { intent: rawIntent, triggerText } = payload;
-    
-    const { intent, entities } = this.parseIntentAndEntities(triggerText || rawIntent);
-    const initialData = { ...entities, triggerText: triggerText || rawIntent };
+    const { intent: rawIntent, triggerText } = payload
 
-    const matchedWidget = this.widgets.get(intent);
+    const { intent, entities } = this.parseIntentAndEntities(
+      triggerText || rawIntent
+    )
+    const initialData = { ...entities, triggerText: triggerText || rawIntent }
 
-   
+    const matchedWidget = this.widgets.get(intent)
 
-    const { flowId, state } = this.createFlow(matchedWidget.type, initialData);
-    
+    const { flowId, state } = this.createFlow(matchedWidget.type, initialData)
+
     // FIXED: Auto-trigger init action but prevent infinite loops
-    if (matchedWidget.actions.some(a => a.name === 'init')) {
-        // Add delay and check to prevent infinite loops
-        setTimeout(() => {
-          const currentFlow = this.activeFlows.get(flowId);
-          if (currentFlow && !currentFlow.state._initTriggered) {
-            this.updateFlowState(flowId, { _initTriggered: true });
-            this.handleActionTrigger(flowId, { actionName: 'init' }, 'SYSTEM');
-          }
-        }, 100);
+    if (matchedWidget.actions.some((a) => a.name === 'init')) {
+      // Add delay and check to prevent infinite loops
+      setTimeout(() => {
+        const currentFlow = this.activeFlows.get(flowId)
+        if (currentFlow && !currentFlow.state._initTriggered) {
+          this.updateFlowState(flowId, { _initTriggered: true })
+          this.handleActionTrigger(flowId, { actionName: 'init' }, 'SYSTEM')
+        }
+      }, 100)
     }
 
     return {
@@ -485,18 +500,18 @@ class ActionManager {
       widgetType: matchedWidget.type,
       state,
       source
-    };
+    }
   }
 
   async handleFieldUpdate(flowId, payload, source) {
-    const { field, value } = payload;
-    const flow = this.activeFlows.get(flowId);
-    
+    const { field, value } = payload
+    const flow = this.activeFlows.get(flowId)
+
     if (!flow) {
-      return { success: false, error: `Flow ${flowId} not found` };
+      return { success: false, error: `Flow ${flowId} not found` }
     }
 
-    const newState = this.updateFlowState(flowId, { [field]: value });
+    const newState = this.updateFlowState(flowId, { [field]: value })
 
     return {
       success: true,
@@ -506,26 +521,29 @@ class ActionManager {
       value,
       state: newState,
       source
-    };
+    }
   }
 
   async handleActionTrigger(flowId, payload, source) {
-    const { actionName, data = {} } = payload;
-    const flow = this.activeFlows.get(flowId);
-    
+    const { actionName, data = {} } = payload
+    const flow = this.activeFlows.get(flowId)
+
     if (!flow) {
-      return { success: false, error: `Flow ${flowId} not found` };
+      return { success: false, error: `Flow ${flowId} not found` }
     }
 
-    const widget = this.widgets.get(flow.widgetType);
-    const actionDef = widget.actions.find(a => a.name === actionName);
+    const widget = this.widgets.get(flow.widgetType)
+    const actionDef = widget.actions.find((a) => a.name === actionName)
 
     if (!actionDef) {
-      return { success: false, error: `Action ${actionName} not found in widget ${flow.widgetType}` };
+      return {
+        success: false,
+        error: `Action ${actionName} not found in widget ${flow.widgetType}`
+      }
     }
 
     // Execute action handler
-    const result = await actionDef.handler(flow.state, data, this);
+    const result = await actionDef.handler(flow.state, data, this)
 
     return {
       success: true,
@@ -534,18 +552,18 @@ class ActionManager {
       actionName,
       result, // The result from the handler
       source
-    };
+    }
   }
 
   async handleFlowControl(flowId, payload, source) {
-    const { action } = payload;
-    
+    const { action } = payload
+
     if (action === 'cancel' || action === 'close') {
-      this.completeFlow(flowId);
-      return { success: true, action: 'flowCanceled' };
+      this.completeFlow(flowId)
+      return { success: true, action: 'flowCanceled' }
     }
 
-    return { success: false, error: `Unknown flow control action: ${action}` };
+    return { success: false, error: `Unknown flow control action: ${action}` }
   }
 
   // === UTILITY METHODS ===
@@ -555,41 +573,43 @@ class ActionManager {
       widgetType: flow.widgetType,
       state: flow.state,
       timestamp: flow.timestamp
-    }));
+    }))
   }
 
   getFlowState(flowId) {
-    const flow = this.activeFlows.get(flowId);
-    return flow ? flow.state : null;
+    const flow = this.activeFlows.get(flowId)
+    return flow ? flow.state : null
   }
 
   getSuggestedIntents(intent) {
     return Array.from(this.widgets.values())
-      .map(widget => ({ 
-        name: widget.name, 
-        triggers: widget.triggers.slice(0, 1) 
+      .map((widget) => ({
+        name: widget.name,
+        triggers: widget.triggers.slice(0, 1)
       }))
-      .slice(0, 3);
+      .slice(0, 3)
   }
 
   // === EVENT SYSTEM ===
   addEventListener(callback) {
-    this.eventListeners.push(callback);
+    this.eventListeners.push(callback)
   }
 
   removeEventListener(callback) {
-    this.eventListeners = this.eventListeners.filter(listener => listener !== callback);
+    this.eventListeners = this.eventListeners.filter(
+      (listener) => listener !== callback
+    )
   }
 
   emitEvent(eventType, data) {
-    this.eventListeners.forEach(listener => {
+    this.eventListeners.forEach((listener) => {
       try {
-        listener(eventType, data);
+        listener(eventType, data)
       } catch (error) {
-        console.error('Event listener error:', error);
+        console.error('Event listener error:', error)
       }
-    });
+    })
   }
 }
 
-export default ActionManager;
+export default ActionManager

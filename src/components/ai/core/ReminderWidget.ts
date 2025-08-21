@@ -1,4 +1,3 @@
-
 /**
  * ReminderWidget - Hẹn nhắc thanh toán & công việc
  */
@@ -7,9 +6,13 @@ export const ReminderWidgetDefinition = {
   name: 'Hẹn nhắc',
   shortName: 'reminder',
   description: 'Thiết lập lời nhắc cho các công việc và thanh toán.',
-  
+
   triggers: [
-    'nhắc tôi', 'hẹn nhắc', 'reminder', 'nhắc thanh toán', 'nhắc nộp tiền'
+    'nhắc tôi',
+    'hẹn nhắc',
+    'reminder',
+    'nhắc thanh toán',
+    'nhắc nộp tiền'
   ],
 
   defaultState: {
@@ -23,18 +26,18 @@ export const ReminderWidgetDefinition = {
       name: 'init',
       description: 'Khởi tạo luồng hẹn nhắc',
       handler: async (state, data, actionManager) => {
-        const triggerText = (state.triggerText || '').toLowerCase();
-        let task = '';
+        const triggerText = (state.triggerText || '').toLowerCase()
+        let task = ''
         if (triggerText.includes('hóa đơn điện')) {
-          task = 'Thanh toán hóa đơn điện';
+          task = 'Thanh toán hóa đơn điện'
         } else if (triggerText.includes('nộp tiền điện thoại')) {
-          task = 'Nộp tiền điện thoại';
+          task = 'Nộp tiền điện thoại'
         }
-        
+
         actionManager.updateFlowState(state._metadata.flowId, {
           task,
           step: 'setup'
-        });
+        })
       }
     },
     {
@@ -45,8 +48,8 @@ export const ReminderWidgetDefinition = {
           task,
           date,
           step: 'confirmation'
-        });
+        })
       }
     }
   ]
-};
+}

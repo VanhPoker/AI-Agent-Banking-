@@ -1,49 +1,52 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { create, getNumericDate } from "https://deno.land/x/djwt@v2.8/mod.ts";
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { create, getNumericDate } from 'https://deno.land/x/djwt@v2.8/mod.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
-};
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type'
+}
 
-serve(async (req)=>{
+serve(async (req) => {
   // Xử lý CORS preflight request
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       headers: corsHeaders
-    });
+    })
   }
 
   try {
-    const { roomName, participantName, user_id, metadata } = await req.json();
-    
+    const { roomName, participantName, user_id, metadata } = await req.json()
+
     // Lấy các biến môi trường
-    const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY');
-    const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET');
-    const LIVEKIT_WS_URL = Deno.env.get('LIVEKIT_WS_URL');
-    
+    const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY')
+    const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET')
+    const LIVEKIT_WS_URL = Deno.env.get('LIVEKIT_WS_URL')
+
     // == THÊM LOG ĐỂ DEBUG ==
-    console.log(`LiveKit API Key found: ${LIVEKIT_API_KEY ? 'Yes' : 'No'}`);
-    console.log(`LiveKit WS URL found: ${LIVEKIT_WS_URL ? 'Yes' : 'No'}`);
-    console.log(`LiveKit API Secret found: ${LIVEKIT_API_SECRET ? 'Yes' : 'No'}`);
-    console.log(`Metadata received:`, metadata);
+    console.log(`LiveKit API Key found: ${LIVEKIT_API_KEY ? 'Yes' : 'No'}`)
+    console.log(`LiveKit WS URL found: ${LIVEKIT_WS_URL ? 'Yes' : 'No'}`)
+    console.log(
+      `LiveKit API Secret found: ${LIVEKIT_API_SECRET ? 'Yes' : 'No'}`
+    )
+    console.log(`Metadata received:`, metadata)
     // ========================
-    
+
     if (!LIVEKIT_API_KEY || !LIVEKIT_API_SECRET || !LIVEKIT_WS_URL) {
-      throw new Error('LiveKit environment variables not configured');
+      throw new Error('LiveKit environment variables not configured')
     }
 
     // == SỬA LỖI QUAN TRỌNG: Chuyển đổi secret string thành CryptoKey ==
     const key = await crypto.subtle.importKey(
-      "raw", 
-      new TextEncoder().encode(LIVEKIT_API_SECRET), 
+      'raw',
+      new TextEncoder().encode(LIVEKIT_API_SECRET),
       {
-        name: "HMAC",
-        hash: "SHA-256"
-      }, 
-      true, 
-      ["sign", "verify"]
-    );
+        name: 'HMAC',
+        hash: 'SHA-256'
+      },
+      true,
+      ['sign', 'verify']
+    )
     // =============================================================
 
     const payload = {
@@ -62,36 +65,46 @@ serve(async (req)=>{
       },
       // Thêm metadata vào token payload
       metadata: metadata ? JSON.stringify(metadata) : undefined
-    };
+    }
 
     // Tạo token với header, payload, và CryptoKey đã tạo
-    const token = await create({
-      alg: "HS256",
-      typ: "JWT"
-    }, payload, key);
+    const token = await create(
+      {
+        alg: 'HS256',
+        typ: 'JWT'
+      },
+      payload,
+      key
+    )
 
-    return new Response(JSON.stringify({
-      token,
-      wsUrl: LIVEKIT_WS_URL,
-      participantName,
-      user_id,
-      metadata // trả về metadata để debug
-    }), {
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'application/json'
+    return new Response(
+      JSON.stringify({
+        token,
+        wsUrl: LIVEKIT_WS_URL,
+        participantName,
+        user_id,
+        metadata // trả về metadata để debug
+      }),
+      {
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json'
+        }
       }
-    });
+    )
   } catch (error) {
-    console.error('Error generating LiveKit token:', error);
-    return new Response(JSON.stringify({
-      error: error.message
-    }), {
-      status: 500,
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'application/json'
+    console.error('Error generating LiveKit token:', error)
+    return new Response(
+      JSON.stringify({
+        error: error.message
+      }),
+      {
+        status: 500,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json'
+        }
       }
-    });
+    )
   }
-});
+})

@@ -1,9 +1,8 @@
+import { ChatMessage } from '@/components/chat/ChatMessage'
+import { ChatMessageInput } from '@/components/chat/ChatMessageInput'
+import { useEffect, useRef } from 'react'
 
-import { ChatMessage } from "@/components/chat/ChatMessage";
-import { ChatMessageInput } from "@/components/chat/ChatMessageInput";
-import { useEffect, useRef } from "react";
-
-const inputHeight = 48;
+const inputHeight = 48
 
 /**
  * @typedef {Object} ChatMessageType
@@ -25,27 +24,27 @@ const inputHeight = 48;
  * @param {ChatTileProps} props
  */
 export const ChatTile = ({ messages, accentColor, onSend }) => {
-  const containerRef = useRef(null);
-  
+  const containerRef = useRef(null)
+
   useEffect(() => {
     if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+      containerRef.current.scrollTop = containerRef.current.scrollHeight
     }
-  }, [containerRef, messages]);
+  }, [containerRef, messages])
 
   return (
-    <div className="flex flex-col gap-4 w-full h-full">
+    <div className='flex flex-col gap-4 w-full h-full'>
       <div
         ref={containerRef}
-        className="overflow-y-auto"
+        className='overflow-y-auto'
         style={{
-          height: `calc(100% - ${inputHeight}px)`,
+          height: `calc(100% - ${inputHeight}px)`
         }}
       >
-        <div className="flex flex-col min-h-full justify-end">
+        <div className='flex flex-col min-h-full justify-end'>
           {messages.map((message, index, allMsg) => {
             const hideName =
-              index >= 1 && allMsg[index - 1].name === message.name;
+              index >= 1 && allMsg[index - 1].name === message.name
 
             return (
               <ChatMessage
@@ -56,16 +55,16 @@ export const ChatTile = ({ messages, accentColor, onSend }) => {
                 isSelf={message.isSelf}
                 accentColor={accentColor}
               />
-            );
+            )
           })}
         </div>
       </div>
       <ChatMessageInput
         height={inputHeight}
-        placeholder="Type a message"
+        placeholder='Type a message'
         accentColor={accentColor}
         onSend={onSend}
       />
     </div>
-  );
-};
+  )
+}

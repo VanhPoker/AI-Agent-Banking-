@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button'
+import { supabase } from '@/integrations/supabase/client'
 import {
   AudioTrack,
   BarVisualizer,
@@ -9,72 +9,75 @@ import {
   useParticipants,
   useRoomContext,
   useVoiceAssistant
-} from '@livekit/components-react';
+} from '@livekit/components-react'
 
-import {
-  RoomEvent
-} from 'livekit-client';
-import { Mic, PhoneOff } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { RoomEvent } from 'livekit-client'
+import { Mic, PhoneOff } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '@/hooks/useAuth'
 
-export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived, sendMessageRef, handleSendMessage }) {
-  const [token, setToken] = useState(null);
-  const [wsUrl, setWsUrl] = useState(null);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [error, setError] = useState(null);
-  const messageCallbackRef = useRef(onMessageReceived);
-  const internalSendMessageRef = useRef(null);
-  const [roomSession, setRoomSession] = useState(null);
-  const { user } = useAuth();
+export default function LiveKitVoiceRoom({
+  onConnectionChange,
+  onMessageReceived,
+  sendMessageRef,
+  handleSendMessage
+}) {
+  const [token, setToken] = useState(null)
+  const [wsUrl, setWsUrl] = useState(null)
+  const [isConnecting, setIsConnecting] = useState(false)
+  const [error, setError] = useState(null)
+  const messageCallbackRef = useRef(onMessageReceived)
+  const internalSendMessageRef = useRef(null)
+  const [roomSession, setRoomSession] = useState(null)
+  const { user } = useAuth()
 
   useEffect(() => {
-    messageCallbackRef.current = onMessageReceived;
-  }, [onMessageReceived]);
+    messageCallbackRef.current = onMessageReceived
+  }, [onMessageReceived])
 
   // Tự động kết nối khi component mount và user có sẵn
   useEffect(() => {
     if (user) {
-      generateToken();
+      generateToken()
     }
-  }, [user]);
+  }, [user])
 
   // Expose send message function to the parent component
   useEffect(() => {
     if (sendMessageRef) {
       sendMessageRef.current = (message) => {
         if (internalSendMessageRef.current) {
-          internalSendMessageRef.current(message);
-          return true;
+          internalSendMessageRef.current(message)
+          return true
         }
-        return false;
-      };
+        return false
+      }
     }
-  }, [sendMessageRef]);
+  }, [sendMessageRef])
 
   // Tạo một room ID mới mỗi khi kết nối
   const generateUniqueRoomName = () => {
-    const timestamp = Date.now();
-    const randomString = Math.random().toString(36).substring(2, 10);
+    const timestamp = Date.now()
+    const randomString = Math.random().toString(36).substring(2, 10)
     // SỬA: Include user_id in room name để có thể track
-    const userId = user?.id ? user.id.substring(0, 8) : 'anonymous';
-    return `ai-assistant-room-${userId}-${timestamp}-${randomString}`;
-  };
+    const userId = user?.id ? user.id.substring(0, 8) : 'anonymous'
+    return `ai-assistant-room-${userId}-${timestamp}-${randomString}`
+  }
 
   const generateToken = async () => {
     try {
-      setIsConnecting(true);
-      setError(null);
+      setIsConnecting(true)
+      setError(null)
 
       // Kiểm tra user trước khi tạo token
       if (!user) {
-        throw new Error('User not authenticated');
+        throw new Error('User not authenticated')
       }
 
       // Tạo tên phòng mới mỗi lần kết nối
-      const roomName = generateUniqueRoomName();
-      const participantName = `user_${Math.random().toString(36).substr(2, 9)}`;
-      
+      const roomName = generateUniqueRoomName()
+      const participantName = `user_${Math.random().toString(36).substr(2, 9)}`
+
       // THÊM: Chuẩn bị metadata bổ sung
       const additionalMetadata = {
         user_email: user.email,
@@ -85,22 +88,22 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
           platform: navigator.platform,
           language: navigator.language
         }
-      };
-      
+      }
+
       // Lưu thông tin phiên kết nối để theo dõi
       setRoomSession({
         roomName,
         participantName,
         connectedAt: new Date(),
         userId: user?.id
-      });
+      })
 
       console.log('🚀 Generating token with user metadata:', {
         roomName,
         participantName,
         user_id: user.id,
         user_email: user.email
-      });
+      })
 
       // SỬA: Gửi user_id và metadata trong request
       const { data, error } = await supabase.functions.invoke('livekit-token', {
@@ -120,74 +123,77 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
             }
           }
         }
-      });
+      })
 
-      if (error) throw error;
+      if (error) throw error
 
       console.log('✅ Token generated successfully with metadata:', {
         user_id: data.user_id,
         participantName: data.participantName,
         metadata: data.metadata
-      });
+      })
 
-      setToken(data.token);
-      setWsUrl(data.wsUrl);
-      
+      setToken(data.token)
+      setWsUrl(data.wsUrl)
     } catch (err) {
-      console.error('Error generating token:', err);
-      setError('Không thể kết nối voice chat: ' + err.message);
+      console.error('Error generating token:', err)
+      setError('Không thể kết nối voice chat: ' + err.message)
     } finally {
-      setIsConnecting(false);
+      setIsConnecting(false)
     }
-  };
+  }
 
   const handleDisconnect = () => {
     // Khi disconnect, xóa hoàn toàn token và thông tin phòng
-    setToken(null);
-    setWsUrl(null);
-    setRoomSession(null);
-    onConnectionChange?.(false);
-  };
+    setToken(null)
+    setWsUrl(null)
+    setRoomSession(null)
+    onConnectionChange?.(false)
+  }
 
   // SỬA: Hiển thị thông tin user khi chưa có token
   if (!token) {
     if (error) {
       return (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg mb-4">
-          <p className="text-sm font-medium text-red-700">Lỗi kết nối Voice Chat</p>
-          <p className="text-xs text-red-600 mt-1">{error}</p>
-          <Button 
-            onClick={generateToken} 
-            className="mt-2 w-full bg-red-500 hover:bg-red-600 text-white"
+        <div className='p-4 bg-red-50 border border-red-200 rounded-lg mb-4'>
+          <p className='text-sm font-medium text-red-700'>
+            Lỗi kết nối Voice Chat
+          </p>
+          <p className='text-xs text-red-600 mt-1'>{error}</p>
+          <Button
+            onClick={generateToken}
+            className='mt-2 w-full bg-red-500 hover:bg-red-600 text-white'
             disabled={isConnecting || !user}
           >
             Thử lại kết nối
           </Button>
         </div>
-      );
+      )
     }
-    
+
     if (!user) {
       return (
-        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4">
-          <p className="text-sm font-medium text-yellow-700">Chưa đăng nhập</p>
-          <p className="text-xs text-yellow-600 mt-1">Vui lòng đăng nhập để sử dụng voice chat</p>
+        <div className='p-4 bg-yellow-50 border border-yellow-200 rounded-lg mb-4'>
+          <p className='text-sm font-medium text-yellow-700'>Chưa đăng nhập</p>
+          <p className='text-xs text-yellow-600 mt-1'>
+            Vui lòng đăng nhập để sử dụng voice chat
+          </p>
         </div>
-      );
+      )
     }
-    
+
     return (
-      <div className="p-4 bg-white/90 rounded-lg border border-gray-200 mb-4 flex items-center justify-center gap-3">
-        <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-        <span className="text-sm font-medium text-gray-700">
+      <div className='p-4 bg-white/90 rounded-lg border border-gray-200 mb-4 flex items-center justify-center gap-3'>
+        <div className='w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin'></div>
+        <span className='text-sm font-medium text-gray-700'>
           Đang kết nối voice chat cho {user.email}...
         </span>
       </div>
-    );
+    )
   }
 
   return (
-    <div className="mb-4">
+    <div className='mb-4'>
       <LiveKitRoom
         token={token}
         serverUrl={wsUrl}
@@ -198,8 +204,8 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
         onDisconnected={handleDisconnect}
         style={{ height: 'auto' }}
       >
-        <VoiceAssistantWidget 
-          onDisconnect={handleDisconnect} 
+        <VoiceAssistantWidget
+          onDisconnect={handleDisconnect}
           onMessageReceived={messageCallbackRef.current}
           sendMessageRef={internalSendMessageRef}
           externalSendMessage={handleSendMessage}
@@ -207,29 +213,35 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
         />
       </LiveKitRoom>
     </div>
-  );
+  )
 }
 
-function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef, externalSendMessage, roomSession }) {
-  const { state, audioTrack } = useVoiceAssistant();
-  const [showChat, setShowChat] = useState(false);
-  const pendingTransactions = useRef(new Map());
+function VoiceAssistantWidget({
+  onDisconnect,
+  onMessageReceived,
+  sendMessageRef,
+  externalSendMessage,
+  roomSession
+}) {
+  const { state, audioTrack } = useVoiceAssistant()
+  const [showChat, setShowChat] = useState(false)
+  const pendingTransactions = useRef(new Map())
 
-  const room = useRoomContext();
-  const { localParticipant } = useLocalParticipant();
-  const participants = useParticipants();
-  const { send } = useChat();
+  const room = useRoomContext()
+  const { localParticipant } = useLocalParticipant()
+  const participants = useParticipants()
+  const { send } = useChat()
 
   // Hiển thị thông tin phòng với user metadata
   useEffect(() => {
     if (roomSession) {
-      console.log(`Connected to room: ${roomSession.roomName}`);
-      console.log(`Participant name: ${roomSession.participantName}`);
-      console.log(`User ID: ${roomSession.user_id}`);
-      console.log(`Connected at: ${roomSession.connectedAt}`);
-      console.log(`Metadata:`, roomSession.metadata);
+      console.log(`Connected to room: ${roomSession.roomName}`)
+      console.log(`Participant name: ${roomSession.participantName}`)
+      console.log(`User ID: ${roomSession.user_id}`)
+      console.log(`Connected at: ${roomSession.connectedAt}`)
+      console.log(`Metadata:`, roomSession.metadata)
     }
-  }, [roomSession]);
+  }, [roomSession])
 
   // THÊM: Log participant metadata khi connected
   useEffect(() => {
@@ -239,34 +251,39 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
         name: localParticipant.name,
         metadata: localParticipant.metadata,
         user_id: roomSession.user_id
-      });
+      })
     }
-  }, [localParticipant, roomSession]);
+  }, [localParticipant, roomSession])
 
   // Thêm hàm kiểm tra kết nối bot
   const checkBotConnection = () => {
     // Kiểm tra danh sách participants
-    const remoteParticipants = participants.filter(p => 
-      p.identity !== localParticipant?.identity &&
-      (p.identity.startsWith('agent') || 
-       p.identity.startsWith('bot') || 
-       p.identity.toLowerCase().includes('assistant'))
-    );
-    
+    const remoteParticipants = participants.filter(
+      (p) =>
+        p.identity !== localParticipant?.identity &&
+        (p.identity.startsWith('agent') ||
+          p.identity.startsWith('bot') ||
+          p.identity.toLowerCase().includes('assistant'))
+    )
+
     if (remoteParticipants.length > 0) {
-      console.log('Bot đã kết nối:', remoteParticipants.map(p => p.identity));
+      console.log(
+        'Bot đã kết nối:',
+        remoteParticipants.map((p) => p.identity)
+      )
     } else {
-      console.log('Chưa phát hiện bot trong phòng. Đang chờ kết nối...');
+      console.log('Chưa phát hiện bot trong phòng. Đang chờ kết nối...')
     }
-  };
+  }
 
   // Check if bot participant exists
-  const botExists = participants.some(p => 
-    p.identity === 'bot_ai' || 
-    p.identity.startsWith('agent') || 
-    p.identity.toLowerCase().includes('bot') || 
-    p.identity.toLowerCase().includes('assistant')
-  );
+  const botExists = participants.some(
+    (p) =>
+      p.identity === 'bot_ai' ||
+      p.identity.startsWith('agent') ||
+      p.identity.toLowerCase().includes('bot') ||
+      p.identity.toLowerCase().includes('assistant')
+  )
 
   // Đăng ký hàm gửi tin nhắn thông qua Chat API
   useEffect(() => {
@@ -274,462 +291,593 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       sendMessageRef.current = (message) => {
         if (send) {
           try {
-            const msg = typeof message === 'object' ? JSON.stringify(message) : message;
-            send(msg);
-            console.log("Message sent via LiveKit Chat API:", msg);
-            return true;
+            const msg =
+              typeof message === 'object' ? JSON.stringify(message) : message
+            send(msg)
+            console.log('Message sent via LiveKit Chat API:', msg)
+            return true
           } catch (error) {
-            console.error("Error sending message via Chat API:", error);
-            return false;
+            console.error('Error sending message via Chat API:', error)
+            return false
           }
         }
-        return false;
-      };
+        return false
+      }
     }
-  }, [sendMessageRef, send]);
+  }, [sendMessageRef, send])
 
-  window.myLiveKitRoom = room;
-  
+  window.myLiveKitRoom = room
+
   // Xử lý chat message thông thường
   useEffect(() => {
-    if (!room) return;
-     
+    if (!room) return
+
     const handleChatMessage = (message) => {
-      console.log('LiveKit Chat Message received:', message);
-      
+      console.log('LiveKit Chat Message received:', message)
+
       // Gửi lên AIChat thông qua callback
-      if (onMessageReceived && message.from?.identity !== localParticipant.identity) {
+      if (
+        onMessageReceived &&
+        message.from?.identity !== localParticipant.identity
+      ) {
         onMessageReceived({
           content: message.content,
           sender: 'ai',
           timestamp: new Date()
-        });
+        })
       }
-    };
-    
-    room.on(RoomEvent.ChatMessage, handleChatMessage);
-    
+    }
+
+    room.on(RoomEvent.ChatMessage, handleChatMessage)
+
     return () => {
-      room.off(RoomEvent.ChatMessage, handleChatMessage);
-    };
-  }, [room, localParticipant, onMessageReceived]);
+      room.off(RoomEvent.ChatMessage, handleChatMessage)
+    }
+  }, [room, localParticipant, onMessageReceived])
 
   // Xử lý sự kiện banking-transaction-confirmed
   useEffect(() => {
     const handleTransactionConfirm = (event) => {
-      const { status, transactionId } = event.detail;
-      console.log('Banking transaction confirmed:', event.detail);
-      
-      const transaction = pendingTransactions.current.get(transactionId);
+      const { status, transactionId } = event.detail
+      console.log('Banking transaction confirmed:', event.detail)
+
+      const transaction = pendingTransactions.current.get(transactionId)
       if (transaction && send) {
         // SỬA: Gửi "xác nhận" qua useChat send() thay vì Chat API
-        send("xác nhận");
-        
-        console.log(`Sent "xác nhận" via useChat for transaction ${transactionId}`);
-        
+        send('xác nhận')
+
+        console.log(
+          `Sent "xác nhận" via useChat for transaction ${transactionId}`
+        )
+
         // KHÔNG xóa transaction ở đây, chờ nhận doneTransaction
         // pendingTransactions.current.delete(transactionId);
       }
-    };
-    
-    window.addEventListener('banking-transaction-confirmed', handleTransactionConfirm);
-    
+    }
+
+    window.addEventListener(
+      'banking-transaction-confirmed',
+      handleTransactionConfirm
+    )
+
     return () => {
-      window.removeEventListener('banking-transaction-confirmed', handleTransactionConfirm);
-    };
-  }, [send]);
-  
+      window.removeEventListener(
+        'banking-transaction-confirmed',
+        handleTransactionConfirm
+      )
+    }
+  }, [send])
+
   // Xử lý sự kiện khi người dùng chọn tài khoản từ danh sách
   useEffect(() => {
     const handleAccountSelection = (event) => {
-      const selectedAccount = event.detail;
-      console.log('Tài khoản được chọn:', selectedAccount);
-      
+      const selectedAccount = event.detail
+      console.log('Tài khoản được chọn:', selectedAccount)
+
       if (selectedAccount && send) {
         // Gửi lại thông tin đã chọn cho bot qua Chat API
-        send(`Chuyển cho stk ${selectedAccount.receiver_account_number}`);
+        send(`Chuyển cho stk ${selectedAccount.receiver_account_number}`)
       }
-    };
-    
-    window.addEventListener('livekit-account-selected', handleAccountSelection);
-    
+    }
+
+    window.addEventListener('livekit-account-selected', handleAccountSelection)
+
     return () => {
-      window.removeEventListener('livekit-account-selected', handleAccountSelection);
-    };
-  }, [send]);
+      window.removeEventListener(
+        'livekit-account-selected',
+        handleAccountSelection
+      )
+    }
+  }, [send])
 
   // Đăng ký TextStreamHandler để nhận metadata-topic
   useEffect(() => {
-    if (!room) return;
-    
+    if (!room) return
+
     const registerHandler = () => {
-      console.log('Đang đăng ký text stream handler cho metadata-topic');
-      
+      console.log('Đang đăng ký text stream handler cho metadata-topic')
+
       try {
         // Đăng ký handler cho metadata-topic
-        room.registerTextStreamHandler('metadata-topic', async (reader, participantInfo) => {
-          const info = reader.info;
-          
-          console.log(
-            `Nhận được metadata stream từ ${participantInfo.identity}\n` +
-            `  Topic: ${info.topic}\n` +
-            `  Timestamp: ${info.timestamp}\n` +
-            `  ID: ${info.id}\n` +
-            `  Size: ${info.size || 'không xác định'}`
-          );
-          
-          try {
-            // Đọc toàn bộ nội dung stream
-            const text = await reader.readAll();
-            console.log(`Nội dung metadata nhận được: ${text}`);
-            
-            // Parse JSON metadata
-            const metadata = JSON.parse(text);
-            
-            // Xác nhận nhận metadata thành công
-            console.log('Đã parse metadata thành công:', metadata);
-            
-            // Xử lý metadata dựa vào method_name
-            switch(metadata.method_name) {
-              case 'initTransaction':
-                // Xử lý initTransaction - phát sự kiện để hiện widget (không qua RPC)
-                if (metadata.data) {
-                  const { 
-                    receiver, 
-                    amount, 
-                    description,
-                    transaction_id, // SỬA: Lấy transaction_id từ backend
-                    receiver_account_number
-                  } = metadata.data;
-                  
-                  // SỬA: Không tự tạo transactionId nữa, dùng transaction_id từ backend
-                  if (!transaction_id) {
-                    console.error('initTransaction missing transaction_id from backend');
-                    return;
-                  }
-                  
-                  console.log(`Received initTransaction with transaction_id: ${transaction_id}`, metadata.data);
-                  
-                  // Lưu thông tin giao dịch với transaction_id từ backend
-                  pendingTransactions.current.set(transaction_id, {
-                    data: {
-                      receiver: receiver || 'Người nhận không xác định',
-                      amount: amount || 0,
-                      description: description || '',
-                      timestamp: new Date().toISOString(),
-                      transaction_id: transaction_id, // Lưu backend transaction_id
-                      accountNumber: receiver_account_number
-                    },
-                    createdAt: new Date()
-                  });
-                  
-                  console.log(`Created transaction with backend ID: ${transaction_id}`, metadata.data);
-                  
-                  // Phát sự kiện với transaction_id từ backend
-                  window.dispatchEvent(new CustomEvent('livekit-rpc-transaction', { 
-                    detail: {
-                      action: 'getBankingTransaction',
-                      params: {
+        room.registerTextStreamHandler(
+          'metadata-topic',
+          async (reader, participantInfo) => {
+            const info = reader.info
+
+            console.log(
+              `Nhận được metadata stream từ ${participantInfo.identity}\n` +
+                `  Topic: ${info.topic}\n` +
+                `  Timestamp: ${info.timestamp}\n` +
+                `  ID: ${info.id}\n` +
+                `  Size: ${info.size || 'không xác định'}`
+            )
+
+            try {
+              // Đọc toàn bộ nội dung stream
+              const text = await reader.readAll()
+              console.log(`Nội dung metadata nhận được: ${text}`)
+
+              // Parse JSON metadata
+              const metadata = JSON.parse(text)
+
+              // Xác nhận nhận metadata thành công
+              console.log('Đã parse metadata thành công:', metadata)
+
+              // Xử lý metadata dựa vào method_name
+              switch (metadata.method_name) {
+                case 'initTransaction':
+                  // Xử lý initTransaction - phát sự kiện để hiện widget (không qua RPC)
+                  if (metadata.data) {
+                    const {
+                      receiver,
+                      amount,
+                      description,
+                      transaction_id, // SỬA: Lấy transaction_id từ backend
+                      receiver_account_number
+                    } = metadata.data
+
+                    // SỬA: Không tự tạo transactionId nữa, dùng transaction_id từ backend
+                    if (!transaction_id) {
+                      console.error(
+                        'initTransaction missing transaction_id from backend'
+                      )
+                      return
+                    }
+
+                    console.log(
+                      `Received initTransaction with transaction_id: ${transaction_id}`,
+                      metadata.data
+                    )
+
+                    // Lưu thông tin giao dịch với transaction_id từ backend
+                    pendingTransactions.current.set(transaction_id, {
+                      data: {
                         receiver: receiver || 'Người nhận không xác định',
                         amount: amount || 0,
                         description: description || '',
-                        accountNumber: receiver_account_number ? receiver_account_number : '(Không có số tài khoản)'
+                        timestamp: new Date().toISOString(),
+                        transaction_id: transaction_id, // Lưu backend transaction_id
+                        accountNumber: receiver_account_number
                       },
-                      transactionId: transaction_id // SỬA: Sử dụng transaction_id từ backend
-                    }
-                  }));
-                  
-         
-                }
-                break;
-                
-              case 'doneTransaction':
-                console.log('🎯 RECEIVED DONETRANSACTION METADATA:', metadata.data);
-                
-                // Xử lý cho doneTransaction - thông báo giao dịch hoàn thành
-                if (metadata.data) {
-                  const { 
-                    receiver, 
-                    receiver_account_number, 
-                    amount, 
-                    description,
-                    transaction_id // Backend gửi transaction_id
-                  } = metadata.data;
-                  
-                  console.log('📊 doneTransaction data:', {
-                    receiver,
-                    receiver_account_number,
-                    amount,
-                    description,
-                    transaction_id
-                  });
-                  
-                  console.log('📋 Current pending transactions:', Array.from(pendingTransactions.current.keys()));
-                  
-                  // SỬA: Đơn giản hóa - chỉ tìm theo transaction_id trực tiếp
-                  if (!transaction_id) {
-                    console.error('❌ doneTransaction missing transaction_id from backend');
-                    return;
-                  }
-                  
-                  // Tìm transaction theo transaction_id trực tiếp
-                  const matchedTransaction = pendingTransactions.current.get(transaction_id);
-                  
-                  if (matchedTransaction) {
-                    console.log(`🎉 FOUND MATCHING TRANSACTION: ${transaction_id}`);
-                    
-                    // Cập nhật thông tin giao dịch
-                    matchedTransaction.data = {
-                      ...matchedTransaction.data,
-                      receiver_account_number: receiver_account_number || matchedTransaction.data.receiver_account_number,
-                      completed: true,
-                      completedAt: new Date().toISOString()
-                    };
-                    
-                    // Phát sự kiện để AIChat cập nhật widget
-                    console.log(`🚀 DISPATCHING livekit-transaction-completed for ${transaction_id}`);
-                    window.dispatchEvent(new CustomEvent('livekit-transaction-completed', { 
-                      detail: {
-                        transactionId: transaction_id, // Sử dụng transaction_id từ backend
-                        status: 'completed',
-                        data: matchedTransaction.data
-                      }
-                    }));
-                    
-                    console.log(`✅ Dispatched livekit-transaction-completed event for ${transaction_id}`);
-                    
-                    // Xóa transaction khỏi pending list
-                    pendingTransactions.current.delete(transaction_id);
-                    
-                  } else {
-                    console.error('❌ KHÔNG TÌM THẤY TRANSACTION cho doneTransaction:', {
-                      receivedTransactionId: transaction_id,
-                      receivedData: metadata.data,
-                      pendingTransactions: Array.from(pendingTransactions.current.keys())
-                    });
-                  }
-                }
-                break;
-                
-              case 'destinationChoiceTransaction':
-                // Xử lý cho destinationChoiceTransaction - hiển thị danh sách tài khoản
-                if (Array.isArray(metadata.data) && metadata.data.length > 0) {
-                  console.log('Nhận được danh sách lựa chọn tài khoản:', metadata.data);
-                  
-                  // Phát sự kiện để hiển thị modal chọn tài khoản
-                  window.dispatchEvent(new CustomEvent('livekit-account-selection', { 
-                    detail: {
-                      accounts: metadata.data
-                    }
-                  }));
-                  
-                  console.log('Đã phát sự kiện livekit-account-selection với data:', metadata.data);
-                } else {
-                  console.error('destinationChoiceTransaction: Invalid data format', metadata.data);
-                }
-                break;
-                
-              // THÊM: Hiển thị tất cả tài khoản
-              case 'showAllAccount':
-                if (Array.isArray(metadata.data) && metadata.data.length > 0) {
-                  console.log('Nhận được danh sách tất cả tài khoản:', metadata.data);
-                  
-                  // Phát sự kiện để hiển thị widget tài khoản
-                  window.dispatchEvent(new CustomEvent('livekit-show-accounts', { 
-                    detail: {
-                      accounts: metadata.data,
-                      action: 'showAll'
-                    }
-                  }));
-                  
-                  console.log('Đã phát sự kiện livekit-show-accounts với data:', metadata.data);
-                } else {
-                  console.error('showAllAccount: Invalid data format', metadata.data);
-                }
-                break;
-                
-              // THÊM: Hiển thị thông tin cá nhân
-              case 'showUserInfo':
-                if (metadata.data && typeof metadata.data === 'object') {
-                  console.log('Nhận được thông tin người dùng:', metadata.data);
-                  
-                  // Phát sự kiện để hiển thị widget thông tin cá nhân
-                  window.dispatchEvent(new CustomEvent('livekit-show-user-info', { 
-                    detail: {
-                      userInfo: metadata.data,
-                      action: 'showUserInfo'
-                    }
-                  }));
-                  
-                  console.log('Đã phát sự kiện livekit-show-user-info với data:', metadata.data);
-                } else {
-                  console.error('showUserInfo: Invalid data format', metadata.data);
-                }
-                break;
-                
-              // THÊM: Hiển thị tài khoản cụ thể
-              case 'showAccount':
-                if (metadata.data && typeof metadata.data === 'object') {
-                  console.log('Nhận được thông tin tài khoản cụ thể:', metadata.data);
-                  
-                  // Phát sự kiện để hiển thị widget tài khoản cụ thể
-                  window.dispatchEvent(new CustomEvent('livekit-show-account-detail', { 
-                    detail: {
-                      account: metadata.data,
-                      action: 'showAccount'
-                    }
-                  }));
-                  
-                  console.log('Đã phát sự kiện livekit-show-account-detail với data:', metadata.data);
-                } else {
-                  console.error('showAccount: Invalid data format', metadata.data);
-                }
-                break;
-                
-              // THÊM: Hiển thị lịch sử giao dịch
-              case 'transactionHistory':
-                if (Array.isArray(metadata.data) && metadata.data.length > 0) {
-                  console.log('Nhận được lịch sử giao dịch:', metadata.data);
+                      createdAt: new Date()
+                    })
 
-                  window.dispatchEvent(new CustomEvent('livekit-show-transaction-history', {
-                    detail: {
-                      transactions: metadata.data,
-                      action: 'showTransactionHistory'
+                    console.log(
+                      `Created transaction with backend ID: ${transaction_id}`,
+                      metadata.data
+                    )
+
+                    // Phát sự kiện với transaction_id từ backend
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-rpc-transaction', {
+                        detail: {
+                          action: 'getBankingTransaction',
+                          params: {
+                            receiver: receiver || 'Người nhận không xác định',
+                            amount: amount || 0,
+                            description: description || '',
+                            accountNumber: receiver_account_number
+                              ? receiver_account_number
+                              : '(Không có số tài khoản)'
+                          },
+                          transactionId: transaction_id // SỬA: Sử dụng transaction_id từ backend
+                        }
+                      })
+                    )
+                  }
+                  break
+
+                case 'doneTransaction':
+                  console.log(
+                    '🎯 RECEIVED DONETRANSACTION METADATA:',
+                    metadata.data
+                  )
+
+                  // Xử lý cho doneTransaction - thông báo giao dịch hoàn thành
+                  if (metadata.data) {
+                    const {
+                      receiver,
+                      receiver_account_number,
+                      amount,
+                      description,
+                      transaction_id // Backend gửi transaction_id
+                    } = metadata.data
+
+                    console.log('📊 doneTransaction data:', {
+                      receiver,
+                      receiver_account_number,
+                      amount,
+                      description,
+                      transaction_id
+                    })
+
+                    console.log(
+                      '📋 Current pending transactions:',
+                      Array.from(pendingTransactions.current.keys())
+                    )
+
+                    // SỬA: Đơn giản hóa - chỉ tìm theo transaction_id trực tiếp
+                    if (!transaction_id) {
+                      console.error(
+                        '❌ doneTransaction missing transaction_id from backend'
+                      )
+                      return
                     }
-                  }));
-                  console.log('Đã phát sự kiện livekit-show-transaction-history với data:', metadata.data);
-                } else {
-                  console.error('transactionHistory: Invalid data format', metadata.data);
-                }
-                break;
-                
-              default:
-                console.log(`Nhận được metadata với method_name không xử lý: ${metadata.method_name}`, metadata);
-                break;
+
+                    // Tìm transaction theo transaction_id trực tiếp
+                    const matchedTransaction =
+                      pendingTransactions.current.get(transaction_id)
+
+                    if (matchedTransaction) {
+                      console.log(
+                        `🎉 FOUND MATCHING TRANSACTION: ${transaction_id}`
+                      )
+
+                      // Cập nhật thông tin giao dịch
+                      matchedTransaction.data = {
+                        ...matchedTransaction.data,
+                        receiver_account_number:
+                          receiver_account_number ||
+                          matchedTransaction.data.receiver_account_number,
+                        completed: true,
+                        completedAt: new Date().toISOString()
+                      }
+
+                      // Phát sự kiện để AIChat cập nhật widget
+                      console.log(
+                        `🚀 DISPATCHING livekit-transaction-completed for ${transaction_id}`
+                      )
+                      window.dispatchEvent(
+                        new CustomEvent('livekit-transaction-completed', {
+                          detail: {
+                            transactionId: transaction_id, // Sử dụng transaction_id từ backend
+                            status: 'completed',
+                            data: matchedTransaction.data
+                          }
+                        })
+                      )
+
+                      console.log(
+                        `✅ Dispatched livekit-transaction-completed event for ${transaction_id}`
+                      )
+
+                      // Xóa transaction khỏi pending list
+                      pendingTransactions.current.delete(transaction_id)
+                    } else {
+                      console.error(
+                        '❌ KHÔNG TÌM THẤY TRANSACTION cho doneTransaction:',
+                        {
+                          receivedTransactionId: transaction_id,
+                          receivedData: metadata.data,
+                          pendingTransactions: Array.from(
+                            pendingTransactions.current.keys()
+                          )
+                        }
+                      )
+                    }
+                  }
+                  break
+
+                case 'destinationChoiceTransaction':
+                  // Xử lý cho destinationChoiceTransaction - hiển thị danh sách tài khoản
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log(
+                      'Nhận được danh sách lựa chọn tài khoản:',
+                      metadata.data
+                    )
+
+                    // Phát sự kiện để hiển thị modal chọn tài khoản
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-account-selection', {
+                        detail: {
+                          accounts: metadata.data
+                        }
+                      })
+                    )
+
+                    console.log(
+                      'Đã phát sự kiện livekit-account-selection với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'destinationChoiceTransaction: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Hiển thị tất cả tài khoản
+                case 'showAllAccount':
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log(
+                      'Nhận được danh sách tất cả tài khoản:',
+                      metadata.data
+                    )
+
+                    // Phát sự kiện để hiển thị widget tài khoản
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-accounts', {
+                        detail: {
+                          accounts: metadata.data,
+                          action: 'showAll'
+                        }
+                      })
+                    )
+
+                    console.log(
+                      'Đã phát sự kiện livekit-show-accounts với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'showAllAccount: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Hiển thị thông tin cá nhân
+                case 'showUserInfo':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được thông tin người dùng:',
+                      metadata.data
+                    )
+
+                    // Phát sự kiện để hiển thị widget thông tin cá nhân
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-user-info', {
+                        detail: {
+                          userInfo: metadata.data,
+                          action: 'showUserInfo'
+                        }
+                      })
+                    )
+
+                    console.log(
+                      'Đã phát sự kiện livekit-show-user-info với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'showUserInfo: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Hiển thị tài khoản cụ thể
+                case 'showAccount':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được thông tin tài khoản cụ thể:',
+                      metadata.data
+                    )
+
+                    // Phát sự kiện để hiển thị widget tài khoản cụ thể
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-account-detail', {
+                        detail: {
+                          account: metadata.data,
+                          action: 'showAccount'
+                        }
+                      })
+                    )
+
+                    console.log(
+                      'Đã phát sự kiện livekit-show-account-detail với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'showAccount: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Hiển thị lịch sử giao dịch
+                case 'transactionHistory':
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log('Nhận được lịch sử giao dịch:', metadata.data)
+
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-transaction-history', {
+                        detail: {
+                          transactions: metadata.data,
+                          action: 'showTransactionHistory'
+                        }
+                      })
+                    )
+                    console.log(
+                      'Đã phát sự kiện livekit-show-transaction-history với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'transactionHistory: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                default:
+                  console.log(
+                    `Nhận được metadata với method_name không xử lý: ${metadata.method_name}`,
+                    metadata
+                  )
+                  break
+              }
+            } catch (error) {
+              console.error('Error processing metadata stream:', error)
             }
-          } catch (error) {
-            console.error('Error processing metadata stream:', error);
           }
-        });
-        
-        console.log('Đăng ký handler thành công cho metadata-topic');
-        
+        )
+
+        console.log('Đăng ký handler thành công cho metadata-topic')
+
         // Gửi text stream thử nghiệm để kiểm tra handler có hoạt động không
         if (localParticipant) {
           setTimeout(() => {
             try {
-              console.log('Đang gửi test stream để kiểm tra');
-              const testData = JSON.stringify({test: 'kiểm tra handler'});
-              
+              console.log('Đang gửi test stream để kiểm tra')
+              const testData = JSON.stringify({ test: 'kiểm tra handler' })
+
               // Sử dụng sendText tương tự như send_text trong Python
               if (typeof localParticipant.sendText === 'function') {
-                localParticipant.sendText(testData, { topic: 'metadata-topic' })
+                localParticipant
+                  .sendText(testData, { topic: 'metadata-topic' })
                   .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+                  .catch((err) =>
+                    console.error('Lỗi khi gửi stream thử nghiệm:', err)
+                  )
               }
               // Fallback cho phiên bản khác của API
               else if (typeof localParticipant.publishText === 'function') {
-                localParticipant.publishText(testData, { topic: 'metadata-topic' })
+                localParticipant
+                  .publishText(testData, { topic: 'metadata-topic' })
                   .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
+                  .catch((err) =>
+                    console.error('Lỗi khi gửi stream thử nghiệm:', err)
+                  )
               }
               // Fallback với publishData nếu không có sendText
               else if (typeof localParticipant.publishData === 'function') {
-                const encoder = new TextEncoder();
-                const data = encoder.encode(testData);
-                localParticipant.publishData(data, 'metadata-topic')
+                const encoder = new TextEncoder()
+                const data = encoder.encode(testData)
+                localParticipant
+                  .publishData(data, 'metadata-topic')
                   .then(() => console.log('Gửi stream thử nghiệm thành công'))
-                  .catch(err => console.error('Lỗi khi gửi stream thử nghiệm:', err));
-              }
-              else {
-                console.error('Không tìm thấy phương thức tương thích để gửi dữ liệu');
-                
+                  .catch((err) =>
+                    console.error('Lỗi khi gửi stream thử nghiệm:', err)
+                  )
+              } else {
+                console.error(
+                  'Không tìm thấy phương thức tương thích để gửi dữ liệu'
+                )
+
                 // Log các phương thức có sẵn để debug
-                console.log('Các phương thức có sẵn trên localParticipant:', 
-                  Object.getOwnPropertyNames(Object.getPrototypeOf(localParticipant)));
+                console.log(
+                  'Các phương thức có sẵn trên localParticipant:',
+                  Object.getOwnPropertyNames(
+                    Object.getPrototypeOf(localParticipant)
+                  )
+                )
               }
             } catch (err) {
-              console.error('Không thể gửi test stream:', err);
+              console.error('Không thể gửi test stream:', err)
             }
-          }, 2000);
+          }, 2000)
         }
       } catch (regError) {
-        console.error('Lỗi khi đăng ký text stream handler:', regError);
+        console.error('Lỗi khi đăng ký text stream handler:', regError)
       }
-    };
-    
+    }
+
     // Xử lý theo trạng thái phòng
     if (room.state === 'connected') {
-      registerHandler();
+      registerHandler()
     } else {
       const handleConnected = () => {
-        console.log('Room đã kết nối, đăng ký handler');
-        registerHandler();
-        room.off(RoomEvent.Connected, handleConnected);
-      };
-      
-      room.on(RoomEvent.Connected, handleConnected);
+        console.log('Room đã kết nối, đăng ký handler')
+        registerHandler()
+        room.off(RoomEvent.Connected, handleConnected)
+      }
+
+      room.on(RoomEvent.Connected, handleConnected)
     }
-    
+
     return () => {
       // Hủy đăng ký handler khi component unmount
       if (room) {
         try {
-          room.unregisterTextStreamHandler('metadata-topic');
-          console.log('Đã hủy đăng ký text stream handler');
+          room.unregisterTextStreamHandler('metadata-topic')
+          console.log('Đã hủy đăng ký text stream handler')
         } catch (error) {
-          console.error('Lỗi khi hủy đăng ký handler:', error);
+          console.error('Lỗi khi hủy đăng ký handler:', error)
         }
       }
-    };
-  }, [room, localParticipant, send]);
+    }
+  }, [room, localParticipant, send])
 
   return (
-    <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-          <span className="text-sm font-medium text-gray-700">Voice Chat Đã Kết Nối</span>
+    <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
+      <div className='flex items-center justify-between mb-3'>
+        <div className='flex items-center gap-3'>
+          <div className='w-3 h-3 bg-green-500 rounded-full'></div>
+          <span className='text-sm font-medium text-gray-700'>
+            Voice Chat Đã Kết Nối
+          </span>
           {botExists && (
-            <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full">
+            <span className='text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full'>
               AI Online
             </span>
           )}
           {/* THÊM: Hiển thị user info */}
-        
+
           {roomSession?.userId && (
-            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+            <span className='text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full'>
               {roomSession.userId.substring(0, 8)}...
             </span>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className='flex gap-2'>
           <Button
             onClick={onDisconnect}
-            variant="outline" 
-            size="sm"
-            className="text-red-500 border-red-200 hover:bg-red-50"
+            variant='outline'
+            size='sm'
+            className='text-red-500 border-red-200 hover:bg-red-50'
           >
-            <PhoneOff className="w-4 h-4 mr-1" />
+            <PhoneOff className='w-4 h-4 mr-1' />
             Thoát
           </Button>
         </div>
       </div>
 
       {/* Audio visualizer */}
-      <div className="flex items-center justify-center py-4">
-        <div className="flex items-center gap-2">
-          <Mic className="w-5 h-5 text-green-500" />
+      <div className='flex items-center justify-center py-4'>
+        <div className='flex items-center gap-2'>
+          <Mic className='w-5 h-5 text-green-500' />
           {audioTrack && (
-            <div className="w-32 h-8">
-              <BarVisualizer 
-                trackRef={audioTrack} 
+            <div className='w-32 h-8'>
+              <BarVisualizer
+                trackRef={audioTrack}
                 barCount={20}
                 options={{ minHeight: 4, maxHeight: 32 }}
               />
             </div>
           )}
-          <div className="text-xs text-gray-500 ml-2">
+          <div className='text-xs text-gray-500 ml-2'>
             {state === 'listening' && '🎧 Đang nghe...'}
             {state === 'thinking' && '🤔 Đang xử lý...'}
             {state === 'speaking' && '🗣️ Đang nói...'}
@@ -741,9 +889,9 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
       {/* Hidden audio component for playback */}
       {audioTrack && <AudioTrack trackRef={audioTrack} />}
 
-      <div className="text-xs text-gray-500 text-center mt-3">
+      <div className='text-xs text-gray-500 text-center mt-3'>
         💡 Nói chuyện trực tiếp với AI Assistant qua voice chat
       </div>
     </div>
-  );
+  )
 }

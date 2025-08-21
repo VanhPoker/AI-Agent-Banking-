@@ -1,12 +1,18 @@
-import TransferWidgetComponent from './widgets/TransferWidgetComponent';
-import AccountListWidget from './widgets/AccountListWidget';
-import UserInfoWidget from './widgets/UserInfoWidget';
-import AccountDetailWidget from './widgets/AccountDetailWidget';
-import TransactionHistoryWidget from './widgets/TransactionHistoryWidget';
+import TransferWidgetComponent from './widgets/TransferWidgetComponent'
+import AccountListWidget from './widgets/AccountListWidget'
+import UserInfoWidget from './widgets/UserInfoWidget'
+import AccountDetailWidget from './widgets/AccountDetailWidget'
+import TransactionHistoryWidget from './widgets/TransactionHistoryWidget'
 
 // THÊM: nhận prop onSetInputMessage
-export default function WidgetRenderer({ widgetType, state, flowId, onAction, onSetInputMessage }) {
-  console.log('🔧 WidgetRenderer called:', { widgetType, state, flowId });
+export default function WidgetRenderer({
+  widgetType,
+  state,
+  flowId,
+  onAction,
+  onSetInputMessage
+}) {
+  console.log('🔧 WidgetRenderer called:', { widgetType, state, flowId })
 
   const renderWidget = () => {
     switch (widgetType) {
@@ -18,8 +24,8 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
             flowId={flowId}
             onSetInputMessage={onSetInputMessage} // TRUYỀN XUỐNG
           />
-        );
-        
+        )
+
       case 'accountList':
         return (
           <AccountListWidget
@@ -28,8 +34,8 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
           />
-        );
-        
+        )
+
       case 'userInfo':
         return (
           <UserInfoWidget
@@ -38,8 +44,8 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
           />
-        );
-        
+        )
+
       case 'accountDetail':
         return (
           <AccountDetailWidget
@@ -48,8 +54,8 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
           />
-        );
-        
+        )
+
       case 'transactionHistory':
         return (
           <TransactionHistoryWidget
@@ -58,9 +64,9 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
           />
-        );
+        )
     }
-  };
+  }
 
-  return renderWidget();
+  return renderWidget()
 }

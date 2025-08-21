@@ -6,9 +6,13 @@ export const HelpWidgetDefinition = {
   name: 'Trợ giúp',
   shortName: 'help',
   description: 'Cung cấp hướng dẫn và trợ giúp sử dụng ứng dụng.',
-  
+
   triggers: [
-    'trợ giúp', 'help', 'hướng dẫn sử dụng', 'làm thế nào để', 'tôi không biết cách'
+    'trợ giúp',
+    'help',
+    'hướng dẫn sử dụng',
+    'làm thế nào để',
+    'tôi không biết cách'
   ],
 
   defaultState: {
@@ -23,8 +27,8 @@ export const HelpWidgetDefinition = {
         // This widget is simple, it just displays info.
         actionManager.updateFlowState(state._metadata.flowId, {
           step: 'faq'
-        });
+        })
       }
     }
   ]
-};
+}
