@@ -16,8 +16,7 @@ import {
 } from 'livekit-client';
 import { Mic, PhoneOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-
-
+import { useAuth } from '@/hooks/useAuth';
 
 export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived, sendMessageRef, handleSendMessage }) {
   const [token, setToken] = useState(null);
@@ -27,7 +26,8 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
   const messageCallbackRef = useRef(onMessageReceived);
   const internalSendMessageRef = useRef(null);
   const [roomSession, setRoomSession] = useState(null);
-  
+  const { user } = useAuth();
+
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived;
   }, [onMessageReceived]);
@@ -72,13 +72,19 @@ export default function LiveKitVoiceRoom({ onConnectionChange, onMessageReceived
       setRoomSession({
         roomName,
         participantName,
-        connectedAt: new Date()
+        connectedAt: new Date(),
+        userId: user?.id
       });
 
       const { data, error } = await supabase.functions.invoke('livekit-token', {
         body: {
           roomName,
-          participantName
+          participantName,
+          metadata: {
+            user_id: user?.id,
+            email: user?.email,
+            connected_at: new Date().toISOString()
+          }
         }
       });
 
@@ -552,36 +558,6 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     };
   }, [room, localParticipant, send]);
 
-  // *** GỬ BỎ HOÀN TOÀN USEEFFECT RPC REGISTRATION ***
-  // useEffect(() => {
-  //   if (!localParticipant) return;
-  //   
-  //   const handleGlobalTransactionComplete = (event) => {
-  //     const result = event.detail;
-  //     console.log("Global transaction completed listener:", result);
-  //   };
-  //   
-  //   window.addEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-  //   
-  //   localParticipant.registerRpcMethod(
-  //     'getBankingTransaction',
-  //     async (data) => {
-  //       // ... RPC logic removed ...
-  //     }
-  //   );
-  //   
-  //   return () => {
-  //     window.removeEventListener('livekit-rpc-transaction-completed', handleGlobalTransactionComplete);
-  //     if (localParticipant) {
-  //       try {
-  //         localParticipant.unregisterRpcMethod('getBankingTransaction');
-  //       } catch (error) {
-  //         console.error("Error unregistering RPC method:", error);
-  //       }
-  //     }
-  //   };
-  // }, [localParticipant]);
-  
   return (
     <div className="p-4 bg-white/90 rounded-lg border border-gray-200">
       <div className="flex items-center justify-between mb-3">
@@ -596,6 +572,11 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
           {roomSession && (
             <span className="text-xs text-gray-500">
               {new Date(roomSession.connectedAt).toLocaleTimeString()}
+            </span>
+          )}
+          {roomSession?.userId && (
+            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+              {roomSession.userId.substring(0, 8)}...
             </span>
           )}
         </div>
@@ -643,4 +624,3 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
     </div>
   );
 }
-
