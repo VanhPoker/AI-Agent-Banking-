@@ -1,10 +1,8 @@
 import React from 'react';
-
 // Import all widget components
 import TransferWidgetComponent from './TransferWidgetComponent';
 import BalanceWidgetComponent from './BalanceWidgetComponent';
 import ExpenseWidgetComponent from './ExpenseWidgetComponent';
-import SavingsWidgetComponent from './SavingsWidgetComponent';
 import CreditScoreWidgetComponent from './CreditScoreWidgetComponent';
 import InvestmentWidgetComponent from './InvestmentWidgetComponent';
 import BillPaymentWidgetComponent from './BillPaymentWidgetComponent';
@@ -13,23 +11,18 @@ import BudgetWidgetComponent from './BudgetWidgetComponent';
 import FinancialGoalWidgetComponent from './FinancialGoalWidgetComponent';
 import ComparisonWidgetComponent from './ComparisonWidgetComponent';
 import ReminderWidgetComponent from './ReminderWidgetComponent';
-import SearchWidgetComponent from './SearchWidgetComponent';
 import HistoryWidgetComponent from './HistoryWidgetComponent';
-import ReportWidgetComponent from './ReportWidgetComponent';
 import InterestInfoWidgetComponent from './InterestInfoWidgetComponent';
 import EmergencyWidgetComponent from './EmergencyWidgetComponent';
-import SecurityWidgetComponent from './SecurityWidgetComponent';
 import PromotionWidgetComponent from './PromotionWidgetComponent';
 import InsuranceWidgetComponent from './InsuranceWidgetComponent';
 import HelpWidgetComponent from './HelpWidgetComponent';
-import TaxWidgetComponent from './TaxWidgetComponent';
 import CreditCardWidgetComponent from './CreditCardWidgetComponent';
-
 // THÊM: Import các widget mới
 import AccountListWidget from './AccountListWidget';
 import UserInfoWidget from './UserInfoWidget';
 import AccountDetailWidget from './AccountDetailWidget';
-
+import AccountSelectionModal from './AccountSelectionModal';
 interface WidgetComponentProps {
   state: any;
   onAction: (action: any) => void;
@@ -42,7 +35,6 @@ const WidgetComponents: Record<string, WidgetComponent> = {
   transfer: TransferWidgetComponent,
   balance: BalanceWidgetComponent,
   expense: ExpenseWidgetComponent,
-  savings: SavingsWidgetComponent,
   credit_score: CreditScoreWidgetComponent,
   investment: InvestmentWidgetComponent,
   bill_payment: BillPaymentWidgetComponent,
@@ -51,19 +43,13 @@ const WidgetComponents: Record<string, WidgetComponent> = {
   financial_goal: FinancialGoalWidgetComponent,
   comparison: ComparisonWidgetComponent,
   reminder: ReminderWidgetComponent,
-  search: SearchWidgetComponent,
   history: HistoryWidgetComponent,
-  report: ReportWidgetComponent,
   interest_info: InterestInfoWidgetComponent,
   emergency: EmergencyWidgetComponent,
-  security: SecurityWidgetComponent,
   promotion: PromotionWidgetComponent,
   insurance: InsuranceWidgetComponent,
   help: HelpWidgetComponent,
-  tax: TaxWidgetComponent,
   credit_card: CreditCardWidgetComponent,
-  
-  // THÊM: Đăng ký các widget mới
   accountList: AccountListWidget,
   userInfo: UserInfoWidget,
   accountDetail: AccountDetailWidget
@@ -74,9 +60,10 @@ interface WidgetRendererProps {
   state: any;
   onAction: (action: any) => void;
   flowId: string;
+  onSetInputMessage?: (msg: string) => void; // THÊM DÒNG NÀY
 }
 
-export default function WidgetRenderer({ widgetType, state, onAction, flowId }: WidgetRendererProps): JSX.Element {
+export default function WidgetRenderer({ widgetType, state, onAction, flowId, onSetInputMessage }: WidgetRendererProps): JSX.Element {
   // THÊM: Log để debug
   console.log('🔧 WidgetRenderer called:', { 
     widgetType, 
@@ -114,6 +101,7 @@ export default function WidgetRenderer({ widgetType, state, onAction, flowId }: 
           state={state} 
           onAction={onAction} 
           flowId={flowId}
+          onSetInputMessage={onSetInputMessage} // THÊM DÒNG NÀY
         />
       </>
     );
@@ -145,7 +133,7 @@ export function ChatInterface() {
       
       {/* Render AccountSelectionModal ở đây để tránh duplicate */}
       <AccountSelectionModal />
-      
+
       {/* WidgetRenderer và các component khác */}
     </div>
   );

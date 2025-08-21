@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Check, ArrowRight, Loader2 } from "lucide-react";
 import PropTypes from 'prop-types';
 
-export default function TransferWidgetComponent({ state, onAction, flowId }) {
+export default function TransferWidgetComponent({ state, onAction, flowId, onSetInputMessage }) {
   const { 
     step, 
     recipient, 
@@ -20,11 +20,8 @@ console.log('recipient',recipient)
       minimumFractionDigits: 0
     }).format(num);
   };
-
-  // Xác định nếu đây là giao dịch từ RPC
-  const isRpcTransaction = !!transactionId;
-
   const handleConfirm = () => {
+    
     // Kiểm tra nếu có transactionId (từ metadata)
     const isMetadataTransaction = !!transactionId;
     
@@ -37,22 +34,9 @@ console.log('recipient',recipient)
         }
       }));
       
-      // Gửi action để widget chuyển sang processing (không phải completed)
-      onAction({
-        type: 'TRIGGER_ACTION',
-        flowId,
-        payload: { 
-          actionName: 'confirmTransfer',
-          data: {
-            isMetadataTransaction: true,
-            recipientName: recipient.name,
-            amount,
-            description
-          }
-        }
-      });
+    
       
-      console.log(`Transaction ${transactionId} confirmed, widget will move to processing state`);
+     
     } else {
       // Xử lý thông thường cho chuyển khoản không từ metadata
       onAction({
@@ -66,6 +50,10 @@ console.log('recipient',recipient)
           }
         }
       });
+    }
+
+    if (onSetInputMessage) {
+      onSetInputMessage(`Xác nhận chuyển khoản cho ${recipient.name} số tiền ${formatCurrency(amount)}`);
     }
   };
 
@@ -105,11 +93,7 @@ console.log('recipient',recipient)
             <Button
               variant="outline"
               className="flex-1"
-              onClick={() => onAction({
-                type: 'TRIGGER_ACTION',
-                flowId,
-                payload: { actionName: 'cancelTransfer' }
-              })}
+              
             >
               Hủy
             </Button>
@@ -180,5 +164,6 @@ TransferWidgetComponent.propTypes = {
     transactionId: PropTypes.string
   }).isRequired,
   onAction: PropTypes.func.isRequired,
-  flowId: PropTypes.string.isRequired
+  flowId: PropTypes.string.isRequired,
+  onSetInputMessage: PropTypes.func // Thêm propType cho onSetInputMessage nếu cần thiết
 };

@@ -423,6 +423,7 @@ const addWelcomeMessage = () => {
                 state={message.state}
                 flowId={message.flowId}
                 onAction={handleWidgetAction}
+                onSetInputMessage={setInputMessage} // THÊM DÒNG NÀY
             />
           </div>
         </motion.div>

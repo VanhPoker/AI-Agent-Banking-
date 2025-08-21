@@ -3,7 +3,8 @@ import AccountListWidget from './widgets/AccountListWidget';
 import UserInfoWidget from './widgets/UserInfoWidget';
 import AccountDetailWidget from './widgets/AccountDetailWidget';
 
-export default function WidgetRenderer({ widgetType, state, flowId, onAction }) {
+// THÊM: nhận prop onSetInputMessage
+export default function WidgetRenderer({ widgetType, state, flowId, onAction, onSetInputMessage }) {
   console.log('🔧 WidgetRenderer called:', { widgetType, state, flowId });
 
   const renderWidget = () => {
@@ -14,6 +15,7 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction }) 
             state={state}
             onAction={onAction}
             flowId={flowId}
+            onSetInputMessage={onSetInputMessage} // TRUYỀN XUỐNG
           />
         );
         
@@ -23,6 +25,7 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction }) 
             state={state}
             onAction={onAction}
             flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
           />
         );
         
@@ -32,6 +35,7 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction }) 
             state={state}
             onAction={onAction}
             flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
           />
         );
         
@@ -41,10 +45,9 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction }) 
             state={state}
             onAction={onAction}
             flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
           />
         );
-
-      
     }
   };
 

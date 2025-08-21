@@ -439,22 +439,8 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                     }
                   }));
                   
-                  // Thiết lập timeout với transaction_id từ backend
-                  setTimeout(() => {
-                    if (pendingTransactions.current.has(transaction_id)) {
-                      console.log(`Transaction ${transaction_id} timed out`);
-                      pendingTransactions.current.delete(transaction_id);
-                      
-                      if (send) {
-                        send(JSON.stringify({
-                          type: 'transaction_result',
-                          action: 'initTransaction',
-                          status: 'timeout',
-                          transactionId: transaction_id
-                        }));
-                      }
-                    }
-                  }, 60000);
+         
+               
                 }
                 break;
                 
@@ -694,12 +680,7 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
             </span>
           )}
           {/* THÊM: Hiển thị user info */}
-          {roomSession && (
-            <div className="text-xs text-gray-500 flex gap-2">
-              <span>👤 User: {roomSession.user_id?.substring(0, 8)}...</span>
-              <span>🕒 {new Date(roomSession.connectedAt).toLocaleTimeString()}</span>
-            </div>
-          )}
+        
           {roomSession?.userId && (
             <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
               {roomSession.userId.substring(0, 8)}...
