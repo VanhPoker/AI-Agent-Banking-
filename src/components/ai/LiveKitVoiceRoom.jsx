@@ -440,7 +440,6 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                   }));
                   
          
-               
                 }
                 break;
                 
@@ -584,6 +583,23 @@ function VoiceAssistantWidget({ onDisconnect, onMessageReceived, sendMessageRef,
                   console.log('Đã phát sự kiện livekit-show-account-detail với data:', metadata.data);
                 } else {
                   console.error('showAccount: Invalid data format', metadata.data);
+                }
+                break;
+                
+              // THÊM: Hiển thị lịch sử giao dịch
+              case 'transactionHistory':
+                if (Array.isArray(metadata.data) && metadata.data.length > 0) {
+                  console.log('Nhận được lịch sử giao dịch:', metadata.data);
+
+                  window.dispatchEvent(new CustomEvent('livekit-show-transaction-history', {
+                    detail: {
+                      transactions: metadata.data,
+                      action: 'showTransactionHistory'
+                    }
+                  }));
+                  console.log('Đã phát sự kiện livekit-show-transaction-history với data:', metadata.data);
+                } else {
+                  console.error('transactionHistory: Invalid data format', metadata.data);
                 }
                 break;
                 

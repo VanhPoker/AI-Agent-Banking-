@@ -827,6 +827,28 @@ useEffect(() => {
       window.removeEventListener('livekit-show-account-detail', handleShowAccountDetail);
     };
   }, []);
+
+  // THÊM: Xử lý event hiển thị lịch sử giao dịch
+  useEffect(() => {
+    const handleShowTransactionHistory = (event) => {
+      const { transactions, action } = event.detail;
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `transaction-history-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'transactionHistory',
+          flowId: `transaction-history-flow-${Date.now()}`,
+          state: { transactions, action },
+          timestamp: new Date()
+        }
+      ]);
+    };
+    window.addEventListener('livekit-show-transaction-history', handleShowTransactionHistory);
+    return () => window.removeEventListener('livekit-show-transaction-history', handleShowTransactionHistory);
+  }, []);
+
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20">
       <header className="glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10">

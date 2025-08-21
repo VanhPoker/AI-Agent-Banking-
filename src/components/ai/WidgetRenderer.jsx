@@ -2,6 +2,7 @@ import TransferWidgetComponent from './widgets/TransferWidgetComponent';
 import AccountListWidget from './widgets/AccountListWidget';
 import UserInfoWidget from './widgets/UserInfoWidget';
 import AccountDetailWidget from './widgets/AccountDetailWidget';
+import TransactionHistoryWidget from './widgets/TransactionHistoryWidget';
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({ widgetType, state, flowId, onAction, onSetInputMessage }) {
@@ -42,6 +43,16 @@ export default function WidgetRenderer({ widgetType, state, flowId, onAction, on
       case 'accountDetail':
         return (
           <AccountDetailWidget
+            state={state}
+            onAction={onAction}
+            flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
+          />
+        );
+        
+      case 'transactionHistory':
+        return (
+          <TransactionHistoryWidget
             state={state}
             onAction={onAction}
             flowId={flowId}
