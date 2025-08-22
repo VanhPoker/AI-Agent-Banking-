@@ -450,6 +450,41 @@ function VoiceAssistantWidget({
   }, [send])
 
   // Đăng ký TextStreamHandler để nhận metadata-topic
+
+ useEffect(() => {
+    if (!room) return
+
+    const registertranscript = () => {
+try {
+  room.registerTextStreamHandler(
+          'lk-transcription',
+          async (reader, participantInfo) => {
+            const info = reader.info
+          }
+           try {
+              // Đọc toàn bộ nội dung stream
+              const text = await reader.readAll()
+              console.log(`Nội dung metadata nhận được: ${text}`)
+
+              // Parse JSON metadata
+              const metadata = JSON.parse(text)
+
+              // Xác nhận nhận metadata thành công
+              console.log('Đã parse metadata thành công:', metadata)
+           } catch (error) {
+              console.error('Lỗi khi xử lý metadata:', error)
+           }
+         }
+       )
+     } catch (error) {
+       console.error('Lỗi khi đăng ký text stream handler:', error)
+     }
+   }
+
+   registertranscript()
+ }, [room])
+}
+
   useEffect(() => {
     if (!room) return
 
