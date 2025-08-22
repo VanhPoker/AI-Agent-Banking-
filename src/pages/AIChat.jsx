@@ -1189,6 +1189,33 @@ export default function AIChat() {
       window.removeEventListener('livekit-show-invoice', handleShowInvoice)
   }, [])
 
+  // THÊM: Xử lý event hiển thị hóa đơn đã thanh toán
+  useEffect(() => {
+    const handleShowPaidInvoice = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `paid-invoice-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'paidInvoice',
+          flowId: `paid-invoice-flow-${Date.now()}`,
+          state: {
+            invoice: event.detail.invoice,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener('livekit-show-paid-invoice', handleShowPaidInvoice)
+    return () =>
+      window.removeEventListener(
+        'livekit-show-paid-invoice',
+        handleShowPaidInvoice
+      )
+  }, [])
+
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
       <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>

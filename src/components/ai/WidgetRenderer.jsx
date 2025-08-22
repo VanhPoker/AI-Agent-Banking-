@@ -7,6 +7,7 @@ import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
 import UnpaidInvoiceWidget from './widgets/UnpaidInvoiceWidget'
 import InvoiceDetailWidget from './widgets/InvoiceDetailWidget'
+import PaidInvoiceWidget from './widgets/PaidInvoiceWidget'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -102,6 +103,15 @@ export default function WidgetRenderer({
       case 'invoiceDetail':
         return (
           <InvoiceDetailWidget
+            state={state}
+            onAction={onAction}
+            flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
+          />
+        )
+      case 'paidInvoice':
+        return (
+          <PaidInvoiceWidget
             state={state}
             onAction={onAction}
             flowId={flowId}

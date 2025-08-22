@@ -846,6 +846,34 @@ function VoiceAssistantWidget({
                   }
                   break
 
+                // THÊM: Hiển thị hóa đơn đã thanh toán
+                case 'doneInvoiceTransaction':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được hóa đơn đã thanh toán:',
+                      metadata.data
+                    )
+
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-paid-invoice', {
+                        detail: {
+                          invoice: metadata.data,
+                          action: 'doneInvoiceTransaction'
+                        }
+                      })
+                    )
+                    console.log(
+                      'Đã phát sự kiện livekit-show-paid-invoice với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'doneInvoiceTransaction: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
                 default:
                   console.log(
                     `Nhận được metadata với method_name không xử lý: ${metadata.method_name}`,
