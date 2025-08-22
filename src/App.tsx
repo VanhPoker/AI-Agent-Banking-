@@ -1,8 +1,12 @@
-import Pages from '@/pages/index.jsx'
-import { Toaster } from '@/components/ui/toaster'
 import { ErrorBoundary } from 'react-error-boundary'
+import { Toaster } from '@/components/ui/toaster'
+import Pages from '@/pages'
 
-function ErrorFallback({ error }) {
+type Props = {
+  error: any
+}
+
+function ErrorFallback({ error }: Props) {
   return (
     <div role='alert' className='p-4 bg-red-50 border border-red-200 rounded'>
       <h2 className='text-red-800 font-semibold'>Something went wrong:</h2>
