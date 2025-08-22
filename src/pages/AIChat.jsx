@@ -1083,6 +1083,10 @@ export default function AIChat() {
     const handleShowOtpWidget = (event) => {
       const { resolve } = event.detail
       const flowId = `otp-flow-${Date.now()}`
+      // Hàm xóa widget OTP khỏi messages
+      const removeSelf = () => {
+        setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -1091,7 +1095,7 @@ export default function AIChat() {
           sender: 'ai',
           widgetType: 'otpInput',
           flowId,
-          state: { resolve },
+          state: { resolve, removeSelf },
           timestamp: new Date()
         }
       ])
@@ -1129,6 +1133,60 @@ export default function AIChat() {
         'livekit-show-ekyc-widget',
         handleShowEkycWidget
       )
+  }, [])
+
+  // THÊM: Xử lý event hiển thị hóa đơn chưa thanh toán
+  useEffect(() => {
+    const handleShowUnpaidInvoice = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `unpaid-invoice-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'unpaidInvoice',
+          flowId: `unpaid-invoice-flow-${Date.now()}`,
+          state: {
+            invoices: event.detail.invoices,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-show-unpaid-invoice',
+      handleShowUnpaidInvoice
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-show-unpaid-invoice',
+        handleShowUnpaidInvoice
+      )
+  }, [])
+
+  // THÊM: Xử lý event hiển thị chi tiết hóa đơn
+  useEffect(() => {
+    const handleShowInvoice = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `invoice-detail-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'invoiceDetail',
+          flowId: `invoice-detail-flow-${Date.now()}`,
+          state: {
+            invoice: event.detail.invoice,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener('livekit-show-invoice', handleShowInvoice)
+    return () =>
+      window.removeEventListener('livekit-show-invoice', handleShowInvoice)
   }, [])
 
   return (

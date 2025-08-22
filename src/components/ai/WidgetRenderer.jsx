@@ -5,6 +5,8 @@ import AccountDetailWidget from './widgets/AccountDetailWidget'
 import TransactionHistoryWidget from './widgets/TransactionHistoryWidget'
 import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
+import UnpaidInvoiceWidget from './widgets/UnpaidInvoiceWidget'
+import InvoiceDetailWidget from './widgets/InvoiceDetailWidget'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -86,6 +88,24 @@ export default function WidgetRenderer({
               // Gọi callback xóa widget nếu có
               if (state.removeSelf) state.removeSelf()
             }}
+          />
+        )
+      case 'unpaidInvoice':
+        return (
+          <UnpaidInvoiceWidget
+            state={state}
+            onAction={onAction}
+            flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
+          />
+        )
+      case 'invoiceDetail':
+        return (
+          <InvoiceDetailWidget
+            state={state}
+            onAction={onAction}
+            flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
           />
         )
     }

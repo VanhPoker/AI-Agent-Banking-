@@ -790,6 +790,62 @@ function VoiceAssistantWidget({
                   }
                   break
 
+                // THÊM: Hiển thị hóa đơn chưa thanh toán
+                case 'showInvoiceList':
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log(
+                      'Nhận được danh sách hóa đơn chưa thanh toán:',
+                      metadata.data
+                    )
+
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-unpaid-invoice', {
+                        detail: {
+                          invoices: metadata.data,
+                          action: 'showUnpaidInvoice'
+                        }
+                      })
+                    )
+                    console.log(
+                      'Đã phát sự kiện livekit-show-unpaid-invoice với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'showUnpaidInvoice: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Hiển thị hóa đơn chi tiết
+                case 'showInvoice':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log('Nhận được hóa đơn chi tiết:', metadata.data)
+
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-invoice', {
+                        detail: {
+                          invoice: metadata.data,
+                          action: 'showInvoice'
+                        }
+                      })
+                    )
+                    console.log(
+                      'Đã phát sự kiện livekit-show-invoice với data:',
+                      metadata.data
+                    )
+                  } else {
+                    console.error(
+                      'showInvoice: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
                 default:
                   console.log(
                     `Nhận được metadata với method_name không xử lý: ${metadata.method_name}`,
