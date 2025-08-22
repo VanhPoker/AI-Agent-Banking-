@@ -3,6 +3,8 @@ import AccountListWidget from './widgets/AccountListWidget'
 import UserInfoWidget from './widgets/UserInfoWidget'
 import AccountDetailWidget from './widgets/AccountDetailWidget'
 import TransactionHistoryWidget from './widgets/TransactionHistoryWidget'
+import OtpInputWidget from './widgets/OtpInputWidget'
+import EkycCameraWidget from './widgets/EkycCameraWidget'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -63,6 +65,27 @@ export default function WidgetRenderer({
             onAction={onAction}
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
+          />
+        )
+      case 'otpInput':
+        return (
+          <OtpInputWidget
+            state={state}
+            onSubmit={(otp) =>
+              state.resolve && state.resolve(JSON.stringify({ otp }))
+            }
+          />
+        )
+      case 'ekycCamera':
+        return (
+          <EkycCameraWidget
+            state={state}
+            onDone={() => {
+              state.resolve &&
+                state.resolve(JSON.stringify({ ekycResult: 'success' }))
+              // Gọi callback xóa widget nếu có
+              if (state.removeSelf) state.removeSelf()
+            }}
           />
         )
     }

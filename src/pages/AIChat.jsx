@@ -1078,6 +1078,59 @@ export default function AIChat() {
       )
   }, [])
 
+  // OTP Widget
+  useEffect(() => {
+    const handleShowOtpWidget = (event) => {
+      const { resolve } = event.detail
+      const flowId = `otp-flow-${Date.now()}`
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: flowId,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'otpInput',
+          flowId,
+          state: { resolve },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener('livekit-show-otp-widget', handleShowOtpWidget)
+    return () =>
+      window.removeEventListener('livekit-show-otp-widget', handleShowOtpWidget)
+  }, [])
+
+  // EKYC Widget
+  useEffect(() => {
+    const handleShowEkycWidget = (event) => {
+      const { resolve } = event.detail
+      const flowId = `ekyc-flow-${Date.now()}`
+      // Hàm xóa widget khỏi messages
+      const removeSelf = () => {
+        setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: flowId,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'ekycCamera',
+          flowId,
+          state: { resolve, removeSelf },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener('livekit-show-ekyc-widget', handleShowEkycWidget)
+    return () =>
+      window.removeEventListener(
+        'livekit-show-ekyc-widget',
+        handleShowEkycWidget
+      )
+  }, [])
+
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
       <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>

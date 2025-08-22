@@ -1,5 +1,9 @@
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/integrations/supabase/client'
+import OtpInputWidget from './widgets/OtpInputWidget'
+import EkycCameraWidget from './widgets/EkycCameraWidget'
+
+// import { RpcError, RpcInvocationData } from 'livekit-client'
 import {
   AudioTrack,
   BarVisualizer,
@@ -30,10 +34,6 @@ export default function LiveKitVoiceRoom({
   const internalSendMessageRef = useRef(null)
   const [roomSession, setRoomSession] = useState(null)
   const { user } = useAuth()
-
-  useEffect(() => {
-    messageCallbackRef.current = onMessageReceived
-  }, [onMessageReceived])
 
   // Tự động kết nối khi component mount và user có sẵn
   useEffect(() => {
@@ -224,13 +224,72 @@ function VoiceAssistantWidget({
   roomSession
 }) {
   const { state, audioTrack } = useVoiceAssistant()
-  const [showChat, setShowChat] = useState(false)
   const pendingTransactions = useRef(new Map())
-
+  const [showOtpWidget, setShowOtpWidget] = useState(false)
+  const [otpResolve, setOtpResolve] = useState(null)
+  const [showEkycWidget, setShowEkycWidget] = useState(false)
+  const [ekycResolve, setEkycResolve] = useState(null)
   const room = useRoomContext()
   const { localParticipant } = useLocalParticipant()
   const participants = useParticipants()
   const { send } = useChat()
+  const messageCallbackRef = useRef(onMessageReceived)
+  useEffect(() => {
+    messageCallbackRef.current = onMessageReceived
+  }, [onMessageReceived])
+
+  useEffect(() => {
+    if (localParticipant) {
+      localParticipant.registerRpcMethod('getEkycCode', async (data) => {
+        let params = null
+        try {
+          params = JSON.parse(data.payload)
+          console.log('params rpc :', params)
+          if (params.mode === 'otp') {
+            // Phát event cho AIChat
+            return await new Promise((resolve) => {
+              window.dispatchEvent(
+                new CustomEvent('livekit-show-otp-widget', {
+                  detail: { resolve }
+                })
+              )
+            })
+          } else if (params.mode === 'ekyc') {
+            // Phát event cho AIChat
+            return await new Promise((resolve) => {
+              window.dispatchEvent(
+                new CustomEvent('livekit-show-ekyc-widget', {
+                  detail: { resolve }
+                })
+              )
+            })
+          } else {
+            return JSON.stringify({
+              ekycCode: 'EKYC-123456',
+              mode: params.mode
+            })
+          }
+        } catch (error) {
+          console.error('Lỗi khi xử lý yêu cầu getEkycCode:', error)
+        }
+      })
+    }
+  }, [localParticipant])
+  const handleOtpSubmit = (otp) => {
+    setShowOtpWidget(false)
+    if (otpResolve) {
+      otpResolve(JSON.stringify({ otp }))
+      setOtpResolve(null)
+    }
+  }
+  // Hàm gọi khi widget quay khuôn mặt xong
+  const handleEkycDone = () => {
+    setShowEkycWidget(false)
+    if (ekycResolve) {
+      ekycResolve(JSON.stringify({ ekycResult: 'success' }))
+      setEkycResolve(null)
+    }
+  }
 
   // Hiển thị thông tin phòng với user metadata
   useEffect(() => {
@@ -863,7 +922,8 @@ function VoiceAssistantWidget({
           </Button>
         </div>
       </div>
-
+      {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}
+      {showEkycWidget && <EkycCameraWidget onDone={handleEkycDone} />}
       {/* Audio visualizer */}
       <div className='flex items-center justify-center py-4'>
         <div className='flex items-center gap-2'>
