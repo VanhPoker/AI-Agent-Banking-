@@ -6,10 +6,15 @@ export const BudgetWidgetDefinition = {
   name: 'Đặt ngân sách',
   shortName: 'budget',
   description: 'Giúp người dùng thiết lập ngân sách cho các danh mục chi tiêu.',
-  
+
   triggers: [
-    'đặt ngân sách', 'ngân sách', 'tôi muốn đặt ngân sách', 'đặt ngân sách cho mua sắm',
-    'set budget', 'budget setup', 'thiết lập ngân sách'
+    'đặt ngân sách',
+    'ngân sách',
+    'tôi muốn đặt ngân sách',
+    'đặt ngân sách cho mua sắm',
+    'set budget',
+    'budget setup',
+    'thiết lập ngân sách'
   ],
 
   defaultState: {
@@ -27,12 +32,12 @@ export const BudgetWidgetDefinition = {
       handler: async (state, data, actionManager) => {
         // If category is pre-selected from trigger
         if (data.category) {
-          actionManager.updateFlowState(state._metadata.flowId, { 
+          actionManager.updateFlowState(state._metadata.flowId, {
             category: data.category,
-            step: 'input_amount' 
-          });
+            step: 'input_amount'
+          })
         }
-        return { success: true };
+        return { success: true }
       }
     },
     {
@@ -45,25 +50,25 @@ export const BudgetWidgetDefinition = {
           'Ăn uống': 4920000,
           'Di chuyển': 1845000,
           'Giải trí': 1230000
-        };
+        }
 
-        actionManager.updateFlowState(state._metadata.flowId, { 
+        actionManager.updateFlowState(state._metadata.flowId, {
           category,
           currentSpending: currentSpending[category] || 0,
-          step: 'input_amount' 
-        });
-        return { success: true };
+          step: 'input_amount'
+        })
+        return { success: true }
       }
     },
     {
       name: 'setAmount',
       description: 'Đặt số tiền ngân sách',
       handler: async (state, { amount }, actionManager) => {
-        actionManager.updateFlowState(state._metadata.flowId, { 
-          amount, 
-          step: 'confirm' 
-        });
-        return { success: true };
+        actionManager.updateFlowState(state._metadata.flowId, {
+          amount,
+          step: 'confirm'
+        })
+        return { success: true }
       }
     },
     {
@@ -71,13 +76,13 @@ export const BudgetWidgetDefinition = {
       description: 'Xác nhận và lưu ngân sách',
       handler: async (state, data, actionManager) => {
         // Simulate API call to save budget
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        actionManager.updateFlowState(state._metadata.flowId, { 
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+        actionManager.updateFlowState(state._metadata.flowId, {
           step: 'completed',
           budgetId: `BUDGET_${Date.now()}`
-        });
-        return { success: true, message: 'Đã thiết lập ngân sách thành công!' };
+        })
+        return { success: true, message: 'Đã thiết lập ngân sách thành công!' }
       }
     }
   ]
-};
+}

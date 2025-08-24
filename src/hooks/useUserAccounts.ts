@@ -1,0 +1,54 @@
+import * as React from 'react'
+import {
+  fetchUserAccounts,
+  subscribeUserAccounts,
+  Account
+} from '@/integrations/supabase/accountsService'
+
+export function useUserAccounts() {
+  const [accounts, setAccounts] = React.useState<Account[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false)
+
+  const load = React.useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const { user, accounts } = await fetchUserAccounts()
+      setIsAuthenticated(!!user)
+      setAccounts(accounts)
+    } catch (e: any) {
+      console.error('[useUserAccounts] load error:', e)
+      setError(e?.message ?? 'Không thể tải danh sách tài khoản')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    load().then(async () => {
+      // After initial load, if authed then subscribe to realtime updates
+      try {
+        const { user } = await fetchUserAccounts()
+        if (user) {
+          const unsubscribe = subscribeUserAccounts(user.id, () => {
+            // Re-load accounts on any change
+            load()
+          })
+          return () => unsubscribe()
+        }
+      } catch (e) {
+        console.warn(
+          '[useUserAccounts] subscribe setup skipped due to error:',
+          e
+        )
+      }
+    })
+
+    // Cleanup handled in inner return when subscribed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load])
+
+  return { accounts, loading, error, isAuthenticated, reload: load }
+}

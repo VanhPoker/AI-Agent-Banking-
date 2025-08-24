@@ -6,10 +6,13 @@ export const ReportWidgetDefinition = {
   name: 'Báo cáo tài chính',
   shortName: 'report',
   description: 'Tạo và gửi báo cáo tài chính.',
-  
+
   triggers: [
-    'báo cáo tài chính', 'financial report', 'gửi báo cáo',
-    'gửi cho tôi báo cáo tài chính tháng này', 'báo cáo chi tiêu'
+    'báo cáo tài chính',
+    'financial report',
+    'gửi báo cáo',
+    'gửi cho tôi báo cáo tài chính tháng này',
+    'báo cáo chi tiêu'
   ],
 
   defaultState: {
@@ -24,8 +27,8 @@ export const ReportWidgetDefinition = {
       description: 'Tạo báo cáo tài chính',
       handler: async (state, data, actionManager) => {
         // Simulate report generation
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+
         const reportData = {
           period: 'Tháng 1/2024',
           totalIncome: 25000000,
@@ -41,14 +44,14 @@ export const ReportWidgetDefinition = {
             'Tiết kiệm đạt 50.8% thu nhập',
             'Gợi ý giảm chi tiêu mua sắm để tăng tiết kiệm'
           ]
-        };
+        }
 
         actionManager.updateFlowState(state._metadata.flowId, {
           reportData,
           step: 'ready'
-        });
+        })
 
-        return { success: true };
+        return { success: true }
       }
     },
     {
@@ -56,14 +59,14 @@ export const ReportWidgetDefinition = {
       description: 'Gửi báo cáo qua email',
       handler: async (state, data, actionManager) => {
         // Simulate sending email
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+
         actionManager.updateFlowState(state._metadata.flowId, {
           step: 'sent'
-        });
+        })
 
-        return { success: true };
+        return { success: true }
       }
     }
   ]
-};
+}

@@ -5,11 +5,16 @@ export const InterestInfoWidgetDefinition = {
   type: 'interest_info',
   name: 'Thông tin lãi suất',
   shortName: 'interest',
-  description: 'Hiển thị thông tin lãi suất mới nhất của các sản phẩm ngân hàng.',
-  
+  description:
+    'Hiển thị thông tin lãi suất mới nhất của các sản phẩm ngân hàng.',
+
   triggers: [
-    'lãi suất', 'interest rate', 'thông tin lãi suất',
-    'lãi suất mới nhất', 'lãi suất hiện tại', 'lãi suất tiết kiệm hiện tại là bao nhiêu'
+    'lãi suất',
+    'interest rate',
+    'thông tin lãi suất',
+    'lãi suất mới nhất',
+    'lãi suất hiện tại',
+    'lãi suất tiết kiệm hiện tại là bao nhiêu'
   ],
 
   defaultState: {
@@ -45,22 +50,22 @@ export const InterestInfoWidgetDefinition = {
               { period: 'Mua sắm (miễn phí)', rate: '0%', highlight: true }
             ]
           }
-        ];
+        ]
 
         const marketComparison = {
           pvcombank: '6.2%',
           market_avg: '5.8%',
           advantage: '+0.4%'
-        };
+        }
 
         actionManager.updateFlowState(state._metadata.flowId, {
           products,
           marketComparison,
           step: 'display'
-        });
+        })
 
-        return { success: true };
+        return { success: true }
       }
     }
   ]
-};
+}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react'
 
 /**
  * @typedef {Object} ChatMessageProps
@@ -18,14 +18,14 @@ export const ChatMessage = ({
   message,
   accentColor,
   isSelf,
-  hideName,
+  hideName
 }) => {
   return (
-    <div className={`flex flex-col gap-1 ${hideName ? "pt-0" : "pt-6"}`}>
+    <div className={`flex flex-col gap-1 ${hideName ? 'pt-0' : 'pt-6'}`}>
       {!hideName && (
         <div
           className={`text-${
-            isSelf ? "gray-700" : accentColor + "-800 text-ts-" + accentColor
+            isSelf ? 'gray-700' : accentColor + '-800 text-ts-' + accentColor
           } uppercase text-xs`}
         >
           {name}
@@ -33,13 +33,13 @@ export const ChatMessage = ({
       )}
       <div
         className={`pr-4 text-${
-          isSelf ? "gray-300" : accentColor + "-500"
+          isSelf ? 'gray-300' : accentColor + '-500'
         } text-sm ${
-          isSelf ? "" : "drop-shadow-" + accentColor
+          isSelf ? '' : 'drop-shadow-' + accentColor
         } whitespace-pre-line`}
       >
         {message}
       </div>
     </div>
-  );
-};
+  )
+}
