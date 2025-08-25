@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -74,6 +73,7 @@ export default function Payment() {
       case 'pending':
         return 'bg-yellow-100 text-yellow-800'
       case 'paid':
+      case 'done': // Thêm dòng này
         return 'bg-green-100 text-green-800'
       case 'overdue':
         return 'bg-red-100 text-red-800'
@@ -87,6 +87,7 @@ export default function Payment() {
       case 'pending':
         return 'Chưa thanh toán'
       case 'paid':
+      case 'done': // Thêm dòng này
         return 'Đã thanh toán'
       case 'overdue':
         return 'Quá hạn'
@@ -96,7 +97,7 @@ export default function Payment() {
   }
 
   const handlePayInvoice = async (invoiceId) => {
-    setPayingInvoices(prev => new Set([...prev, invoiceId]))
+    setPayingInvoices((prev) => new Set([...prev, invoiceId]))
     try {
       await updateInvoicePaymentStatus(invoiceId, 'paid')
       toast({
@@ -111,7 +112,7 @@ export default function Payment() {
         description: error.message || 'Có lỗi xảy ra khi thanh toán'
       })
     } finally {
-      setPayingInvoices(prev => {
+      setPayingInvoices((prev) => {
         const newSet = new Set(prev)
         newSet.delete(invoiceId)
         return newSet
@@ -120,12 +121,12 @@ export default function Payment() {
   }
 
   const getCategoryIcon = (invoiceType) => {
-    const category = billCategories.find(cat => cat.id === invoiceType)
+    const category = billCategories.find((cat) => cat.id === invoiceType)
     return category ? category.icon : Receipt
   }
 
   const getCategoryColor = (invoiceType) => {
-    const category = billCategories.find(cat => cat.id === invoiceType)
+    const category = billCategories.find((cat) => cat.id === invoiceType)
     return category ? category.color : 'from-gray-500 to-gray-600'
   }
 
@@ -214,7 +215,7 @@ export default function Payment() {
           <h3 className='text-lg font-semibold text-gray-900 mb-4'>
             Hóa đơn của bạn
           </h3>
-          
+
           {loading ? (
             <div className='flex items-center justify-center py-8'>
               <Loader2 className='w-6 h-6 animate-spin mr-2' />
@@ -250,7 +251,9 @@ export default function Payment() {
                         </p>
                         <p className='text-sm text-gray-500'>
                           Hạn thanh toán:{' '}
-                          {new Date(invoice.due_date).toLocaleDateString('vi-VN')}
+                          {new Date(invoice.due_date).toLocaleDateString(
+                            'vi-VN'
+                          )}
                         </p>
                         {invoice.notes && (
                           <p className='text-xs text-gray-400'>
