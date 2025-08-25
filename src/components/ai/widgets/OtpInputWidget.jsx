@@ -9,6 +9,10 @@ export default function OtpInputWidget({ state = {}, onSubmit }) {
   const handleSubmit = async () => {
     setSubmitting(true)
     onSubmit(otp)
+    // Sau khi xác nhận, chờ 2s rồi gọi removeSelf nếu có
+    setTimeout(() => {
+      if (state.removeSelf) state.removeSelf()
+    }, 2000)
     setSubmitting(false)
   }
 
