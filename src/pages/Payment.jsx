@@ -1,7 +1,11 @@
+
 import React, { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useToast } from '@/components/ui/use-toast'
+import { useInvoices } from '@/hooks/useInvoices'
+import { updateInvoicePaymentStatus } from '@/integrations/supabase/invoiceService'
 import {
   Zap,
   Wifi,
@@ -12,7 +16,8 @@ import {
   Heart,
   ShoppingCart,
   CreditCard,
-  Receipt
+  Receipt,
+  Loader2
 } from 'lucide-react'
 
 const billCategories = [
@@ -46,51 +51,15 @@ const billCategories = [
     name: 'Bảo hiểm',
     icon: Heart,
     color: 'from-teal-500 to-blue-500'
-  },
-  {
-    id: 'education',
-    name: 'Học phí',
-    icon: GraduationCap,
-    color: 'from-indigo-500 to-purple-500'
-  },
-  {
-    id: 'shopping',
-    name: 'Mua sắm',
-    icon: ShoppingCart,
-    color: 'from-pink-500 to-rose-500'
-  }
-]
-
-const recentBills = [
-  {
-    id: 1,
-    type: 'electricity',
-    provider: 'EVN HCMC',
-    amount: 850000,
-    dueDate: '2024-08-15',
-    status: 'pending'
-  },
-  {
-    id: 2,
-    type: 'water',
-    provider: 'Sawaco',
-    amount: 320000,
-    dueDate: '2024-08-20',
-    status: 'pending'
-  },
-  {
-    id: 3,
-    type: 'internet',
-    provider: 'FPT Telecom',
-    amount: 590000,
-    dueDate: '2024-08-25',
-    status: 'paid'
   }
 ]
 
 export default function Payment() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [billCode, setBillCode] = useState('')
+  const [payingInvoices, setPayingInvoices] = useState(new Set())
+  const { invoices, loading, error, reload } = useInvoices()
+  const { toast } = useToast()
 
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -126,6 +95,51 @@ export default function Payment() {
     }
   }
 
+  const handlePayInvoice = async (invoiceId) => {
+    setPayingInvoices(prev => new Set([...prev, invoiceId]))
+    try {
+      await updateInvoicePaymentStatus(invoiceId, 'paid')
+      toast({
+        title: 'Thanh toán thành công',
+        description: 'Hóa đơn đã được thanh toán'
+      })
+      reload() // Reload to get updated data
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Lỗi thanh toán',
+        description: error.message || 'Có lỗi xảy ra khi thanh toán'
+      })
+    } finally {
+      setPayingInvoices(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(invoiceId)
+        return newSet
+      })
+    }
+  }
+
+  const getCategoryIcon = (invoiceType) => {
+    const category = billCategories.find(cat => cat.id === invoiceType)
+    return category ? category.icon : Receipt
+  }
+
+  const getCategoryColor = (invoiceType) => {
+    const category = billCategories.find(cat => cat.id === invoiceType)
+    return category ? category.color : 'from-gray-500 to-gray-600'
+  }
+
+  if (error) {
+    return (
+      <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex items-center justify-center'>
+        <Card className='p-6 text-center'>
+          <p className='text-red-600 mb-4'>Có lỗi xảy ra: {error}</p>
+          <Button onClick={reload}>Thử lại</Button>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50'>
       <div className='px-6 py-8 max-w-4xl mx-auto'>
@@ -143,7 +157,7 @@ export default function Payment() {
           <h3 className='text-lg font-semibold text-gray-900 mb-4'>
             Chọn loại hóa đơn
           </h3>
-          <div className='grid grid-cols-2 md:grid-cols-4 gap-4'>
+          <div className='grid grid-cols-2 md:grid-cols-3 gap-4'>
             {billCategories.map((category) => {
               const Icon = category.icon
               return (
@@ -195,62 +209,86 @@ export default function Payment() {
           </Card>
         )}
 
-        {/* Recent Bills */}
+        {/* User Invoices */}
         <Card className='p-6 shadow-luxury border-0'>
           <h3 className='text-lg font-semibold text-gray-900 mb-4'>
-            Hóa đơn gần đây
+            Hóa đơn của bạn
           </h3>
-          <div className='space-y-4'>
-            {recentBills.map((bill) => {
-              const category = billCategories.find(
-                (cat) => cat.id === bill.type
-              )
-              const Icon = category?.icon || Receipt
+          
+          {loading ? (
+            <div className='flex items-center justify-center py-8'>
+              <Loader2 className='w-6 h-6 animate-spin mr-2' />
+              <span>Đang tải hóa đơn...</span>
+            </div>
+          ) : invoices.length === 0 ? (
+            <div className='text-center py-8 text-gray-500'>
+              Bạn chưa có hóa đơn nào cần thanh toán
+            </div>
+          ) : (
+            <div className='space-y-4'>
+              {invoices.map((invoice) => {
+                const Icon = getCategoryIcon(invoice.invoice_type)
+                const isPaymentProcessing = payingInvoices.has(invoice.id)
 
-              return (
-                <div
-                  key={bill.id}
-                  className='flex items-center justify-between p-4 bg-gray-50 rounded-lg'
-                >
-                  <div className='flex items-center gap-3'>
-                    <div
-                      className={`w-10 h-10 bg-gradient-to-r ${category?.color || 'from-gray-500 to-gray-600'} rounded-xl flex items-center justify-center`}
-                    >
-                      <Icon className='w-5 h-5 text-white' />
+                return (
+                  <div
+                    key={invoice.id}
+                    className='flex items-center justify-between p-4 bg-gray-50 rounded-lg'
+                  >
+                    <div className='flex items-center gap-3'>
+                      <div
+                        className={`w-10 h-10 bg-gradient-to-r ${getCategoryColor(invoice.invoice_type)} rounded-xl flex items-center justify-center`}
+                      >
+                        <Icon className='w-5 h-5 text-white' />
+                      </div>
+                      <div>
+                        <p className='font-medium text-gray-900'>
+                          {invoice.supplier_name}
+                        </p>
+                        <p className='text-sm text-gray-500'>
+                          Mã HĐ: {invoice.invoice_code}
+                        </p>
+                        <p className='text-sm text-gray-500'>
+                          Hạn thanh toán:{' '}
+                          {new Date(invoice.due_date).toLocaleDateString('vi-VN')}
+                        </p>
+                        {invoice.notes && (
+                          <p className='text-xs text-gray-400'>
+                            Ghi chú: {invoice.notes}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <p className='font-medium text-gray-900'>
-                        {bill.provider}
+                    <div className='text-right'>
+                      <p className='font-semibold text-gray-900'>
+                        {formatCurrency(invoice.amount)}
                       </p>
-                      <p className='text-sm text-gray-500'>
-                        Hạn thanh toán:{' '}
-                        {new Date(bill.dueDate).toLocaleDateString('vi-VN')}
-                      </p>
+                      <span
+                        className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${getStatusColor(invoice.payment_status)}`}
+                      >
+                        {getStatusText(invoice.payment_status)}
+                      </span>
                     </div>
+                    {invoice.payment_status === 'pending' && (
+                      <Button
+                        size='sm'
+                        className='ml-4 bg-green-500 hover:bg-green-600'
+                        onClick={() => handlePayInvoice(invoice.id)}
+                        disabled={isPaymentProcessing}
+                      >
+                        {isPaymentProcessing ? (
+                          <Loader2 className='w-4 h-4 animate-spin mr-1' />
+                        ) : (
+                          <CreditCard className='w-4 h-4 mr-1' />
+                        )}
+                        {isPaymentProcessing ? 'Đang xử lý...' : 'Thanh toán'}
+                      </Button>
+                    )}
                   </div>
-                  <div className='text-right'>
-                    <p className='font-semibold text-gray-900'>
-                      {formatCurrency(bill.amount)}
-                    </p>
-                    <span
-                      className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${getStatusColor(bill.status)}`}
-                    >
-                      {getStatusText(bill.status)}
-                    </span>
-                  </div>
-                  {bill.status === 'pending' && (
-                    <Button
-                      size='sm'
-                      className='ml-4 bg-green-500 hover:bg-green-600'
-                    >
-                      <CreditCard className='w-4 h-4 mr-1' />
-                      Thanh toán
-                    </Button>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </Card>
       </div>
     </div>
