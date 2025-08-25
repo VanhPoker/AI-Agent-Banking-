@@ -18,51 +18,93 @@ export interface Invoice {
 }
 
 export async function fetchUserInvoices(): Promise<Invoice[]> {
-  const { data, error } = await supabase
-    .from('invoice_payments')
-    .select('*')
-    .order('due_date', { ascending: true })
+  try {
+    // Get current authenticated user
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError || !user) {
+      console.error('[fetchUserInvoices] auth error:', authError)
+      throw new Error('Người dùng chưa đăng nhập')
+    }
 
-  if (error) {
-    console.error('[fetchUserInvoices] error:', error)
+    const { data, error } = await supabase
+      .from('invoice_payments')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('due_date', { ascending: true })
+
+    if (error) {
+      console.error('[fetchUserInvoices] error:', error)
+      throw error
+    }
+
+    return (data as Invoice[]) || []
+  } catch (error) {
+    console.error('[fetchUserInvoices] unexpected error:', error)
     throw error
   }
-
-  return (data as Invoice[]) || []
 }
 
 export async function updateInvoicePaymentStatus(
   invoiceId: string,
   status: 'pending' | 'paid' | 'overdue'
 ): Promise<void> {
-  const { error } = await supabase
-    .from('invoice_payments')
-    .update({
-      payment_status: status,
-      payment_date: status === 'paid' ? new Date().toISOString() : null,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', invoiceId)
+  try {
+    // Get current authenticated user
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError || !user) {
+      throw new Error('Người dùng chưa đăng nhập')
+    }
 
-  if (error) {
-    console.error('[updateInvoicePaymentStatus] error:', error)
+    const { error } = await supabase
+      .from('invoice_payments')
+      .update({
+        payment_status: status,
+        payment_date: status === 'paid' ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', invoiceId)
+      .eq('user_id', user.id) // Ensure user can only update their own invoices
+
+    if (error) {
+      console.error('[updateInvoicePaymentStatus] error:', error)
+      throw error
+    }
+  } catch (error) {
+    console.error('[updateInvoicePaymentStatus] unexpected error:', error)
     throw error
   }
 }
 
-export async function createInvoice(invoice: Omit<Invoice, 'id' | 'created_at' | 'updated_at'>): Promise<Invoice> {
-  const { data, error } = await supabase
-    .from('invoice_payments')
-    .insert([invoice])
-    .select()
-    .single()
+export async function createInvoice(invoice: Omit<Invoice, 'id' | 'created_at' | 'updated_at' | 'user_id'>): Promise<Invoice> {
+  try {
+    // Get current authenticated user
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    
+    if (authError || !user) {
+      throw new Error('Người dùng chưa đăng nhập')
+    }
 
-  if (error) {
-    console.error('[createInvoice] error:', error)
+    const { data, error } = await supabase
+      .from('invoice_payments')
+      .insert([{
+        ...invoice,
+        user_id: user.id
+      }])
+      .select()
+      .single()
+
+    if (error) {
+      console.error('[createInvoice] error:', error)
+      throw error
+    }
+
+    return data as Invoice
+  } catch (error) {
+    console.error('[createInvoice] unexpected error:', error)
     throw error
   }
-
-  return data as Invoice
 }
 
 export function subscribeInvoices(onChange: (payload: any) => void) {

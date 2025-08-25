@@ -16,6 +16,7 @@ export function useInvoices() {
     setError(null)
     try {
       const data = await fetchUserInvoices()
+      console.log('[useInvoices] loaded invoices:', data)
       setInvoices(data)
     } catch (e: any) {
       console.error('[useInvoices] load error:', e)
@@ -26,14 +27,15 @@ export function useInvoices() {
   }, [])
 
   React.useEffect(() => {
-    load().then(() => {
-      // Subscribe to realtime updates
-      const unsubscribe = subscribeInvoices(() => {
-        // Re-load invoices on any change
-        load()
-      })
-      return () => unsubscribe()
+    load()
+
+    // Subscribe to realtime updates
+    const unsubscribe = subscribeInvoices(() => {
+      console.log('[useInvoices] realtime update received, reloading...')
+      load()
     })
+
+    return () => unsubscribe()
   }, [load])
 
   return { invoices, loading, error, reload: load }
