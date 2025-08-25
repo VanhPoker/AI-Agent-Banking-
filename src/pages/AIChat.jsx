@@ -35,7 +35,6 @@ import WidgetRenderer from '@/components/ai/WidgetRenderer'
 
 // Import LiveKit Voice Room
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom'
-import AccountSelectionModal from '@/components/ai/widgets/AccountSelectionModal'
 
 /**
  * AIChat - Trang chính của AI Assistant với tích hợp Widget System và LiveKit Voice
@@ -734,6 +733,36 @@ export default function AIChat() {
       )
   }, [])
 
+  // THÊM: Xử lý event hiển thị lựa chọn tài khoản
+  useEffect(() => {
+    const handleShowAccountChoice = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `account-choice-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'accountChoice',
+          flowId: `account-choice-flow-${Date.now()}`,
+          state: {
+            accounts: event.detail.accounts,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-show-account-choice',
+      handleShowAccountChoice
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-show-account-choice',
+        handleShowAccountChoice
+      )
+  }, [])
+
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
       <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>
@@ -819,7 +848,6 @@ export default function AIChat() {
           </Button>
         </div>
       </footer>
-      <AccountSelectionModal />
     </div>
   )
 }

@@ -436,16 +436,11 @@ function VoiceAssistantWidget({
   useEffect(() => {
     const handleAccountSelection = (event) => {
       const selectedAccount = event.detail
-      console.log('Tài khoản được chọn:', selectedAccount)
-
       if (selectedAccount && send) {
-        // Gửi lại thông tin đã chọn cho bot qua Chat API
         send(`Chuyển cho stk ${selectedAccount.receiver_account_number}`)
       }
     }
-
     window.addEventListener('livekit-account-selected', handleAccountSelection)
-
     return () => {
       window.removeEventListener(
         'livekit-account-selected',
@@ -654,17 +649,18 @@ function VoiceAssistantWidget({
                       metadata.data
                     )
 
-                    // Phát sự kiện để hiển thị modal chọn tài khoản
+                    // Phát sự kiện để hiển thị widget tài khoản lựa chọn trong chat
                     window.dispatchEvent(
-                      new CustomEvent('livekit-account-selection', {
+                      new CustomEvent('livekit-show-account-choice', {
                         detail: {
-                          accounts: metadata.data
+                          accounts: metadata.data,
+                          action: 'destinationChoiceTransaction'
                         }
                       })
                     )
 
                     console.log(
-                      'Đã phát sự kiện livekit-account-selection với data:',
+                      'Đã phát sự kiện livekit-show-account-choice với data:',
                       metadata.data
                     )
                   } else {
