@@ -24,7 +24,8 @@ export default function LiveKitVoiceRoom({
   onConnectionChange,
   onMessageReceived,
   sendMessageRef,
-  handleSendMessage
+  handleSendMessage,
+  addMessage
 }) {
   const [token, setToken] = useState(null)
   const [wsUrl, setWsUrl] = useState(null)
@@ -210,6 +211,7 @@ export default function LiveKitVoiceRoom({
           sendMessageRef={internalSendMessageRef}
           externalSendMessage={handleSendMessage}
           roomSession={roomSession}
+          addMessage={addMessage}
         />
       </LiveKitRoom>
     </div>
