@@ -74,12 +74,6 @@ export default function AIChat() {
     lastTranscriptRef.current = { text: content, timestamp: now }
     addMessage(transcriptMessage)
   }
-  const formatCurrency = (num) => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND'
-    }).format(num)
-  }
   const resetProactiveTimer = () => {
     clearTimeout(proactiveTimer.current)
     proactiveTimer.current = setTimeout(() => {
@@ -214,7 +208,6 @@ export default function AIChat() {
       }
     })
 
-    addWelcomeMessage()
     resetProactiveTimer()
 
     return () => {
@@ -237,18 +230,6 @@ export default function AIChat() {
     setMessages((prev) =>
       prev.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg))
     )
-  }
-
-  // Trong hàm addWelcomeMessage, thay đổi id 'welcome' thành giá trị duy nhất
-  const addWelcomeMessage = () => {
-    addMessage({
-      id: `welcome-${Date.now()}`, // Thay id 'welcome' bằng id duy nhất
-      type: 'text',
-      sender: 'ai',
-      content:
-        '👋 **Chào mừng đến với AI Assistant!**\n\nTôi có thể giúp bạn với nhiều tác vụ ngân hàng. Hãy thử một trong các kịch bản demo bên dưới hoặc nói chuyện tự nhiên với tôi.',
-      timestamp: new Date()
-    })
   }
 
   const handleAIAction = async (actionData) => {
@@ -306,71 +287,6 @@ export default function AIChat() {
           console.log('Failed to parse JSON message:', e)
         }
       }
-
-      // Phân tích nội dung tin nhắn để kiểm tra yêu cầu chuyển khoản
-      if (message.content && typeof message.content === 'string') {
-        const content = message.content.toLowerCase()
-
-        // Nếu tin nhắn có từ khóa liên quan đến chuyển khoản
-        if (
-          (content.includes('chuyển khoản') ||
-            content.includes('chuyển tiền')) &&
-          !content.includes('thành công') &&
-          !content.includes('đã chuyển')
-        ) {
-          // Khởi tạo widget chuyển khoản
-          addMessage({
-            id: `transfer-${Date.now()}`,
-            type: 'widget',
-            sender: 'ai',
-            widgetType: 'transfer',
-            state: {
-              step: 'input_recipient'
-            },
-            flowId: `flow-${Date.now()}`
-          })
-          return
-        }
-      }
-
-      // Xử lý phản hồi sau khi gửi lệnh chuyển khoản
-      if (message.content && typeof message.content === 'string') {
-        const content = message.content.toLowerCase()
-
-        // Kiểm tra nếu là tin nhắn xác nhận giao dịch thành công
-        if (
-          content.includes('chuyển khoản thành công') ||
-          content.includes('đã chuyển') ||
-          content.includes('giao dịch thành công')
-        ) {
-          // Tìm widget chuyển khoản đang ở trạng thái 'processing'
-          const processingWidgetIndex = messages.findIndex(
-            (m) =>
-              m.type === 'widget' &&
-              m.widgetType === 'transfer' &&
-              m.state.step === 'processing'
-          )
-
-          if (processingWidgetIndex !== -1) {
-            const widget = messages[processingWidgetIndex]
-            const updatedMessages = [...messages]
-
-            // Cập nhật trạng thái widget thành 'completed'
-            updatedMessages[processingWidgetIndex] = {
-              ...widget,
-              state: {
-                ...widget.state,
-                step: 'completed',
-                transactionId: `TX${Date.now().toString().slice(-8)}`
-              }
-            }
-
-            setMessages(updatedMessages)
-            return
-          }
-        }
-      }
-
       // Xử lý tin nhắn text thông thường
       addMessage({
         id: Date.now(),
@@ -539,245 +455,6 @@ export default function AIChat() {
       </motion.div>
     )
   }
-
-  // Complete 30 demo scenarios
-  const demoScenarios = [
-    // Transfer scenarios (1-5)
-    {
-      label: 'Chuyển 1,000,000 VND cho Nguyễn Văn A',
-      trigger: 'Chuyển 1,000,000 VND cho Nguyễn Văn A',
-      category: 'transfer'
-    },
-    {
-      label: 'Tôi muốn chuyển tiền',
-      trigger: 'Tôi muốn chuyển tiền',
-      category: 'transfer'
-    },
-    {
-      label: 'Chuyển 500k cho Tuấn',
-      trigger: 'Chuyển 500k cho Tuấn',
-      category: 'transfer'
-    },
-    {
-      label: 'Chuyển 1,000,000 VND sang tài khoản tiết kiệm',
-      trigger: 'Chuyển 1,000,000 VND sang tài khoản tiết kiệm',
-      category: 'transfer'
-    },
-    {
-      label: 'Tìm giao dịch chuyển khoản cho Nguyễn Văn A gần đây',
-      trigger: 'Tìm giao dịch chuyển khoản cho Nguyễn Văn A gần đây',
-      category: 'search'
-    },
-
-    // Balance & Analysis scenarios (6-10)
-    {
-      label: 'Số dư tài khoản của tôi là bao nhiêu?',
-      trigger: 'Số dư tài khoản của tôi là bao nhiêu?',
-      category: 'balance'
-    },
-    {
-      label: 'Cho tôi biết về chi tiêu tháng này',
-      trigger: 'Cho tôi biết về chi tiêu tháng này',
-      category: 'expense'
-    },
-    {
-      label: 'Chi tiêu của tôi có xu hướng thế nào trong 3 tháng qua?',
-      trigger: 'Chi tiêu của tôi có xu hướng thế nào trong 3 tháng qua?',
-      category: 'expense'
-    },
-    {
-      label: 'Lịch sử giao dịch 6 tháng qua',
-      trigger: 'Lịch sử giao dịch 6 tháng qua',
-      category: 'history'
-    },
-    {
-      label: 'Gửi cho tôi báo cáo tài chính tháng này',
-      trigger: 'Gửi cho tôi báo cáo tài chính tháng này',
-      category: 'report'
-    },
-
-    // Savings scenarios (11-15)
-    {
-      label: 'Tôi muốn tiết kiệm để đi du lịch',
-      trigger: 'Tôi muốn tiết kiệm để đi du lịch',
-      category: 'savings'
-    },
-    {
-      label: 'Mở sổ tiết kiệm mới',
-      trigger: 'Mở sổ tiết kiệm mới',
-      category: 'savings'
-    },
-    {
-      label: 'Thiết lập mục tiêu tài chính',
-      trigger: 'Thiết lập mục tiêu tài chính',
-      category: 'financial_goal'
-    },
-    {
-      label: 'Lãi suất tiết kiệm hiện tại là bao nhiêu?',
-      trigger: 'Lãi suất tiết kiệm hiện tại là bao nhiêu?',
-      category: 'interest_info'
-    },
-    {
-      label: 'So sánh lãi suất với ngân hàng khác',
-      trigger: 'So sánh lãi suất với ngân hàng khác',
-      category: 'comparison'
-    },
-
-    // Investment & Credit scenarios (16-20)
-    {
-      label: 'Tôi muốn đầu tư. Bạn gợi ý gì?',
-      trigger: 'Tôi muốn đầu tư. Bạn gợi ý gì?',
-      category: 'investment'
-    },
-    {
-      label: 'Phân tích rủi ro đầu tư',
-      trigger: 'Phân tích rủi ro đầu tư',
-      category: 'investment'
-    },
-    {
-      label: 'Điểm tín dụng của tôi là bao nhiêu?',
-      trigger: 'Điểm tín dụng của tôi là bao nhiêu?',
-      category: 'credit_score'
-    },
-    {
-      label: 'Làm thế nào để cải thiện điểm tín dụng?',
-      trigger: 'Làm thế nào để cải thiện điểm tín dụng?',
-      category: 'credit_score'
-    },
-    {
-      label: 'Đăng ký thẻ tín dụng mới',
-      trigger: 'Đăng ký thẻ tín dụng mới',
-      category: 'credit_card'
-    },
-
-    // Bills & Loans scenarios (21-25)
-    {
-      label: 'Giúp tôi thiết lập thanh toán hóa đơn tự động',
-      trigger: 'Giúp tôi thiết lập thanh toán hóa đơn tự động',
-      category: 'bill_payment'
-    },
-    {
-      label: 'Nhắc tôi thanh toán hóa đơn điện vào 25/07',
-      trigger: 'Nhắc tôi thanh toán hóa đơn điện vào 25/07',
-      category: 'reminder'
-    },
-    {
-      label: 'Tôi cần vay tiền. Có lựa chọn nào không?',
-      trigger: 'Tôi cần vay tiền. Có lựa chọn nào không?',
-      category: 'loan'
-    },
-    {
-      label: 'Tôi cần tư vấn về thuế thu nhập cá nhân',
-      trigger: 'Tôi cần tư vấn về thuế thu nhập cá nhân',
-      category: 'tax'
-    },
-    {
-      label: 'Tôi cần hỗ trợ tài chính khẩn cấp',
-      trigger: 'Tôi cần hỗ trợ tài chính khẩn cấp',
-      category: 'emergency'
-    },
-
-    // Budget & Management scenarios (26-30)
-    {
-      label: 'Tôi muốn đặt ngân sách cho mua sắm',
-      trigger: 'Tôi muốn đặt ngân sách cho mua sắm',
-      category: 'budget'
-    },
-    {
-      label: 'Cảnh báo giao dịch bất thường',
-      trigger: 'Cảnh báo giao dịch bất thường',
-      category: 'security'
-    },
-    {
-      label: 'Kích hoạt ưu đãi sinh nhật',
-      trigger: 'Kích hoạt ưu đãi sinh nhật',
-      category: 'promotion'
-    },
-    {
-      label: 'Tư vấn sản phẩm bảo hiểm',
-      trigger: 'Tư vấn sản phẩm bảo hiểm',
-      category: 'insurance'
-    },
-    {
-      label: 'Thông tin lãi suất mới nhất',
-      trigger: 'Thông tin lãi suất mới nhất',
-      category: 'interest_info'
-    }
-  ]
-
-  // Group scenarios by category for better UX
-  const groupedScenarios = demoScenarios.reduce((acc, scenario) => {
-    const category = scenario.category || 'Khác'
-    if (!acc[category]) {
-      acc[category] = []
-    }
-    acc[category].push(scenario)
-    return acc
-  }, {})
-
-  const categoryLabels = {
-    transfer: '💸 Chuyển tiền',
-    balance: '💰 Số dư & Tài khoản',
-    expense: '📊 Chi tiêu & Phân tích',
-    savings: '🎯 Tiết kiệm',
-    investment: '📈 Đầu tư',
-    credit_score: '⭐ Tín dụng',
-    bill_payment: '💡 Hóa đơn',
-    loan: '🏦 Vay vốn',
-    budget: '💰 Ngân sách',
-    financial_goal: '🎯 Mục tiêu tài chính',
-    comparison: '🆚 So sánh',
-    reminder: '🔔 Nhắc nhở',
-    search: '🔍 Tìm kiếm',
-    history: '📜 Lịch sử',
-    report: '📄 Báo cáo',
-    security: '🛡️ Bảo mật',
-    promotion: '🎉 Ưu đãi',
-    insurance: '👨‍⚕️ Bảo hiểm',
-    credit_card: '💳 Thẻ tín dụng',
-    tax: '🧾 Thuế',
-    emergency: '🆘 Khẩn cấp',
-    help: '❓ Trợ giúp',
-    interest_info: '📈 Thông tin Lãi suất',
-    other: '🔧 Khác'
-  }
-
-  // Thêm nút test trong AIChat.jsx để gửi cấu trúc JSON test
-  const testSendStructuredData = () => {
-    if (sendVoiceChatMessageRef.current) {
-      console.log('Sending structured data to LiveKit Agent...')
-
-      const testData = {
-        action: 'transfer_money',
-        parameters: {
-          recipientName: 'Nguyễn Văn A',
-          recipientAccount: '19001234567',
-          amount: 1000000
-        },
-        requestId: Date.now().toString()
-      }
-
-      sendVoiceChatMessageRef.current(testData)
-
-      // Thêm message dưới dạng processing để chờ phản hồi
-      addMessage({
-        id: `test-${Date.now()}`,
-        type: 'widget',
-        sender: 'ai',
-        widgetType: 'transfer',
-        state: {
-          step: 'processing',
-          recipient: {
-            name: 'Nguyễn Văn A',
-            accountNumber: '19001234567'
-          },
-          amount: 1000000
-        },
-        flowId: `flow-${Date.now()}`
-      })
-    }
-  }
-
   // Add this to your existing useEffect
   useEffect(() => {
     // Listen for RPC transaction events from LiveKitVoiceRoom
@@ -1295,32 +972,6 @@ export default function AIChat() {
       </main>
 
       <footer className='glass-effect border-t border-white/20 px-4 py-3 space-y-3'>
-        <div className='max-h-32 overflow-y-auto'>
-          {Object.entries(groupedScenarios).map(([category, scenarios]) => (
-            <div key={category} className='mb-3'>
-              <h6 className='text-xs font-semibold text-gray-600 mb-1 px-2'>
-                {categoryLabels[category] || category}
-              </h6>
-              <div className='flex gap-2 overflow-x-auto pb-1'>
-                {scenarios.slice(0, 3).map((scenario, index) => (
-                  <Button
-                    key={`${category}-${index}`}
-                    variant='outline'
-                    size='sm'
-                    className='flex-shrink-0 text-xs whitespace-nowrap bg-white/80 border-gray-300 hover:bg-white'
-                    onClick={() => processUserInput(scenario.trigger)}
-                  >
-                    <Sparkles className='w-3 h-3 mr-1 text-yellow-500' />
-                    {scenario.label.length > 25
-                      ? scenario.label.substring(0, 25) + '...'
-                      : scenario.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
         <div className='flex gap-3'>
           <Input
             value={inputMessage}
