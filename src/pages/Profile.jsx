@@ -1,9 +1,13 @@
-import React, { useState } from 'react'
+
+import React, { useState, useEffect } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { useToast } from '@/components/ui/use-toast'
+import { useAuth } from '@/hooks/useAuth'
+import { getCurrentUserProfile, updateUserProfile } from '@/integrations/supabase/userService'
 import {
   User,
   Phone,
@@ -13,29 +17,120 @@ import {
   Camera,
   Edit3,
   Save,
-  X
+  X,
+  Loader2
 } from 'lucide-react'
 
 export default function Profile() {
+  const { user } = useAuth()
+  const { toast } = useToast()
   const [isEditing, setIsEditing] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
   const [userInfo, setUserInfo] = useState({
-    fullName: 'Nguyễn Văn A',
-    email: 'nguyenvana@email.com',
-    phone: '0987654321',
-    address: '123 Đường ABC, Quận 1, TP.HCM',
-    dateOfBirth: '1990-01-15',
-    idNumber: '123456789',
-    joinDate: '2020-03-15'
+    fullName: '',
+    email: '',
+    phone: '',
+    address: '',
+    dateOfBirth: '',
+    joinDate: ''
   })
+  const [originalUserInfo, setOriginalUserInfo] = useState({})
 
-  const handleSave = () => {
-    setIsEditing(false)
-    // Save logic here
+  useEffect(() => {
+    loadUserProfile()
+  }, [user])
+
+  const loadUserProfile = async () => {
+    if (!user) return
+
+    setLoading(true)
+    try {
+      const profile = await getCurrentUserProfile()
+      
+      if (profile) {
+        const profileData = {
+          fullName: profile.full_name || '',
+          email: profile.email || user.email || '',
+          phone: profile.phone || '',
+          address: profile.address || '',
+          dateOfBirth: profile.date_of_birth || '',
+          joinDate: profile.created_at || user.created_at || ''
+        }
+        setUserInfo(profileData)
+        setOriginalUserInfo(profileData)
+      } else {
+        // If no profile exists, use auth user data
+        const authData = {
+          fullName: user.user_metadata?.full_name || '',
+          email: user.email || '',
+          phone: user.user_metadata?.phone || '',
+          address: '',
+          dateOfBirth: '',
+          joinDate: user.created_at || ''
+        }
+        setUserInfo(authData)
+        setOriginalUserInfo(authData)
+      }
+    } catch (error) {
+      console.error('Error loading profile:', error)
+      toast({
+        title: 'Lỗi',
+        description: 'Không thể tải thông tin hồ sơ',
+        variant: 'destructive'
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      const result = await updateUserProfile({
+        full_name: userInfo.fullName,
+        phone: userInfo.phone,
+        address: userInfo.address,
+        date_of_birth: userInfo.dateOfBirth || null
+      })
+
+      if (result.success) {
+        setIsEditing(false)
+        setOriginalUserInfo(userInfo)
+        toast({
+          title: 'Thành công',
+          description: 'Cập nhật thông tin thành công'
+        })
+      } else {
+        toast({
+          title: 'Lỗi',
+          description: result.error || 'Không thể cập nhật thông tin',
+          variant: 'destructive'
+        })
+      }
+    } catch (error) {
+      console.error('Error saving profile:', error)
+      toast({
+        title: 'Lỗi',
+        description: 'Có lỗi xảy ra khi lưu thông tin',
+        variant: 'destructive'
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleCancel = () => {
+    setUserInfo(originalUserInfo)
     setIsEditing(false)
-    // Reset form logic here
+  }
+
+  if (loading) {
+    return (
+      <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex items-center justify-center'>
+        <Loader2 className='h-8 w-8 animate-spin' />
+      </div>
+    )
   }
 
   return (
@@ -58,12 +153,16 @@ export default function Profile() {
             </Button>
           ) : (
             <div className='flex gap-2'>
-              <Button variant='outline' onClick={handleCancel}>
+              <Button variant='outline' onClick={handleCancel} disabled={saving}>
                 <X className='w-4 h-4 mr-2' />
                 Hủy
               </Button>
-              <Button onClick={handleSave} className='gold-gradient text-white'>
-                <Save className='w-4 h-4 mr-2' />
+              <Button onClick={handleSave} className='gold-gradient text-white' disabled={saving}>
+                {saving ? (
+                  <Loader2 className='w-4 h-4 mr-2 animate-spin' />
+                ) : (
+                  <Save className='w-4 h-4 mr-2' />
+                )}
                 Lưu
               </Button>
             </div>
@@ -81,7 +180,8 @@ export default function Profile() {
                     {userInfo.fullName
                       .split(' ')
                       .map((n) => n[0])
-                      .join('')}
+                      .join('')
+                      .toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
                 {isEditing && (
@@ -91,15 +191,15 @@ export default function Profile() {
                 )}
               </div>
               <h3 className='text-lg font-semibold text-gray-900 mb-1'>
-                {userInfo.fullName}
+                {userInfo.fullName || 'Chưa cập nhật'}
               </h3>
-              <p className='text-sm text-gray-500 mb-4'>ID: #123456789</p>
+              <p className='text-sm text-gray-500 mb-4'>ID: {user?.id.slice(0, 8)}...</p>
 
               <div className='space-y-2 text-sm'>
                 <div className='flex items-center justify-center gap-2 text-gray-600'>
                   <Calendar className='w-4 h-4' />
                   <span>
-                    Tham gia từ {new Date(userInfo.joinDate).getFullYear()}
+                    Tham gia từ {userInfo.joinDate ? new Date(userInfo.joinDate).getFullYear() : 'N/A'}
                   </span>
                 </div>
               </div>
@@ -125,6 +225,7 @@ export default function Profile() {
                     }
                     disabled={!isEditing}
                     className='pl-10'
+                    placeholder='Nhập họ và tên'
                   />
                 </div>
               </div>
@@ -137,13 +238,12 @@ export default function Profile() {
                     id='email'
                     type='email'
                     value={userInfo.email}
-                    onChange={(e) =>
-                      setUserInfo({ ...userInfo, email: e.target.value })
-                    }
-                    disabled={!isEditing}
-                    className='pl-10'
+                    disabled={true}
+                    className='pl-10 bg-gray-50'
+                    title='Email không thể thay đổi'
                   />
                 </div>
+                <p className='text-xs text-gray-500 mt-1'>Email không thể thay đổi</p>
               </div>
 
               <div>
@@ -158,6 +258,7 @@ export default function Profile() {
                     }
                     disabled={!isEditing}
                     className='pl-10'
+                    placeholder='Nhập số điện thoại'
                   />
                 </div>
               </div>
@@ -191,20 +292,9 @@ export default function Profile() {
                     }
                     disabled={!isEditing}
                     className='pl-10'
+                    placeholder='Nhập địa chỉ'
                   />
                 </div>
-              </div>
-
-              <div>
-                <Label htmlFor='idNumber'>CMND/CCCD</Label>
-                <Input
-                  id='idNumber'
-                  value={userInfo.idNumber}
-                  onChange={(e) =>
-                    setUserInfo({ ...userInfo, idNumber: e.target.value })
-                  }
-                  disabled={!isEditing}
-                />
               </div>
             </div>
           </Card>

@@ -1,54 +1,79 @@
-import OtpInputWidget from './widgets/OtpInputWidget';
 
-function VoiceAssistantWidget({...}) {
-  // ...existing code...
-  const [showOtpWidget, setShowOtpWidget] = useState(false);
-  const [otpResolve, setOtpResolve] = useState(null);
+import React, { useState, useRef, useEffect } from 'react'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import LiveKitVoiceRoom from './LiveKitVoiceRoom'
+import { Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 
-  useEffect(() => {
-    if (room) {
-      room.registerRpcMethod('getEkycCode', async (data) => {
-        let params = null;
-        try {
-          params = JSON.parse(data.payload);
-          console.log('params rpc :', params);
+const VoiceAssistantWidget = ({ onWidgetData }) => {
+  const [isConnected, setIsConnected] = useState(false)
+  const [isMuted, setIsMuted] = useState(false)
+  const roomRef = useRef(null)
 
-          if (params.mode === 'otp') {
-            // Hiện widget nhập OTP và chờ người dùng nhập
-            return await new Promise((resolve) => {
-              setShowOtpWidget(true);
-              setOtpResolve(() => resolve);
-            });
-          } else {
-            // Xử lý các mode khác nếu cần
-            return JSON.stringify({ ekycCode: 'EKYC-123456', mode: params.mode });
-          }
-        } catch (error) {
-          console.error('Lỗi khi xử lý yêu cầu getEkycCode:', error);
-        }
-      });
+  const handleConnect = () => {
+    setIsConnected(true)
+  }
+
+  const handleDisconnect = () => {
+    setIsConnected(false)
+  }
+
+  const handleMute = () => {
+    setIsMuted(!isMuted)
+    if (roomRef.current) {
+      roomRef.current.toggleMute()
     }
-  }, [room]);
+  }
 
-  // Hàm xử lý khi người dùng nhập OTP xong
-  const handleOtpSubmit = (otp) => {
-    setShowOtpWidget(false);
-    if (otpResolve) {
-      otpResolve(JSON.stringify({ otp }));
-      setOtpResolve(null);
-    }
-  };
-
-  // ...render...
   return (
-    <>
-      {/* ...các UI khác... */}
-      {showOtpWidget && (
-        <OtpInputWidget onSubmit={handleOtpSubmit} />
-      )}
-      {/* ...các UI khác... */}
-    </>
-  );
+    <Card className='p-4 w-full max-w-md mx-auto'>
+      <div className='space-y-4'>
+        <div className='text-center'>
+          <h3 className='text-lg font-semibold mb-2'>Trợ lý AI bằng giọng nói</h3>
+          <p className='text-sm text-gray-600'>
+            {isConnected ? 'Đang kết nối...' : 'Nhấn để bắt đầu trò chuyện'}
+          </p>
+        </div>
+
+        <div className='flex justify-center space-x-2'>
+          {!isConnected ? (
+            <Button
+              onClick={handleConnect}
+              className='bg-green-500 hover:bg-green-600'
+            >
+              <Phone className='w-4 h-4 mr-2' />
+              Kết nối
+            </Button>
+          ) : (
+            <>
+              <Button
+                onClick={handleMute}
+                variant={isMuted ? 'destructive' : 'outline'}
+              >
+                {isMuted ? (
+                  <MicOff className='w-4 h-4' />
+                ) : (
+                  <Mic className='w-4 h-4' />
+                )}
+              </Button>
+              <Button onClick={handleDisconnect} variant='destructive'>
+                <PhoneOff className='w-4 h-4 mr-2' />
+                Ngắt kết nối
+              </Button>
+            </>
+          )}
+        </div>
+
+        {isConnected && (
+          <LiveKitVoiceRoom
+            ref={roomRef}
+            onDisconnect={handleDisconnect}
+            onWidgetData={onWidgetData}
+          />
+        )}
+      </div>
+    </Card>
+  )
 }
 
-export default VoiceAssistantWidget;
+export default VoiceAssistantWidget
