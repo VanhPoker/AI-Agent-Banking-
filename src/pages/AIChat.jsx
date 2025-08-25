@@ -426,106 +426,36 @@ export default function AIChat() {
       const { transactionId, status, data } = event.detail
       console.log('🎯 Received doneTransaction metadata:', event.detail)
 
-      // SỬA: Sử dụng messagesRef.current thay vì messages
-      const widgetIndex = messagesRef.current.findIndex(
-        (m) =>
-          m.type === 'widget' &&
-          m.widgetType === 'transfer' &&
-          m.state?.transactionId === transactionId
-      )
-
-      console.log(
-        `🔍 Widget search result: index ${widgetIndex} for transaction_id ${transactionId}`
-      )
-      console.log(
-        '📋 Current widgets in messagesRef:',
-        messagesRef.current
-          .filter((m) => m.type === 'widget')
-          .map((w) => ({
-            id: w.id,
-            flowId: w.flowId,
-            transactionId: w.state?.transactionId,
-            step: w.state?.step,
-            recipientName: w.state?.recipient?.name
-          }))
-      )
-
-      if (widgetIndex !== -1) {
-        const currentWidget = messagesRef.current[widgetIndex]
-        console.log(`✅ Found widget for transaction ${transactionId}:`, {
-          id: currentWidget.id,
-          currentStep: currentWidget.state.step,
-          flowId: currentWidget.flowId
-        })
-
-        // Cập nhật widget sang completed - MERGE data thay vì replace
-        setMessages((prev) => {
-          const updated = [...prev]
-          updated[widgetIndex] = {
-            ...updated[widgetIndex],
-            state: {
-              ...updated[widgetIndex].state, // Giữ tất cả data cũ
-              step: 'completed', // Chỉ update step
-              completedAt: new Date().toISOString(),
-              backendData: data, // Thêm data từ backend
-              // Merge recipient info if provided
-              recipient: {
-                ...updated[widgetIndex].state.recipient,
-                ...(data?.receiver && { name: data.receiver }),
-                ...(data?.receiver_account_number && {
-                  accountNumber: data.receiver_account_number
-                })
-              },
-              // Update amount if provided
-              ...(data?.amount && { amount: data.amount }),
-              // Update description if provided
-              ...(data?.description && { description: data.description })
-            }
-          }
-
-          console.log(`🎉 Updated widget ${transactionId} to completed state`)
-          console.log('📊 New widget state:', updated[widgetIndex].state)
-          return updated
-        })
-      } else {
-        console.error(
-          `❌ Widget not found for transaction_id: ${transactionId}`
-        )
-        console.log(
-          '📋 Available widgets:',
-          messagesRef.current
-            .filter((m) => m.type === 'widget')
-            .map((w) => ({
-              id: w.id,
-              flowId: w.flowId,
-              transactionId: w.state?.transactionId,
-              step: w.state?.step
-            }))
-        )
-
-        // TRY FALLBACK: Tìm theo flowId nếu không tìm thấy theo transactionId
-        const fallbackWidgetIndex = messagesRef.current.findIndex(
-          (m) => m.type === 'widget' && m.flowId === transactionId
-        )
-
-        if (fallbackWidgetIndex !== -1) {
-          console.log(`🔧 Found widget by flowId, updating anyway`)
-          setMessages((prev) => {
-            const updated = [...prev]
-            updated[fallbackWidgetIndex] = {
-              ...updated[fallbackWidgetIndex],
+      // Tìm và cập nhật tất cả widget transfer có transactionId trùng
+      setMessages((prev) =>
+        prev.map((msg) => {
+          if (
+            msg.type === 'widget' &&
+            msg.widgetType === 'transfer' &&
+            msg.state?.transactionId === transactionId
+          ) {
+            return {
+              ...msg,
               state: {
-                ...updated[fallbackWidgetIndex].state,
+                ...msg.state,
                 step: 'completed',
                 completedAt: new Date().toISOString(),
                 backendData: data,
-                transactionId: transactionId // Ensure transactionId is set
+                recipient: {
+                  ...msg.state.recipient,
+                  ...(data?.receiver && { name: data.receiver }),
+                  ...(data?.receiver_account_number && {
+                    accountNumber: data.receiver_account_number
+                  })
+                },
+                ...(data?.amount && { amount: data.amount }),
+                ...(data?.description && { description: data.description })
               }
             }
-            return updated
-          })
-        }
-      }
+          }
+          return msg
+        })
+      )
     }
 
     window.addEventListener(
