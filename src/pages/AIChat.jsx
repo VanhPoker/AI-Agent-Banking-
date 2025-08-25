@@ -274,7 +274,7 @@ export default function AIChat() {
           // Kiểm tra xem có phải widget message không
           if (parsedContent.type === 'widget') {
             addMessage({
-              id: `widget-${Date.now()}`,
+              id: `widget-${Date.now()}-${Math.random()}`,
               type: 'widget',
               sender: 'ai',
               widgetType: parsedContent.widgetType || 'transfer',

@@ -995,6 +995,7 @@ function VoiceAssistantWidget({
               console.log(`[User Transcript] ${text}`)
               addMessage &&
                 addMessage({
+                  id: `user-${Date.now()}-${Math.random()}`,
                   content: text,
                   sender: 'user',
                   type: 'text',
@@ -1003,10 +1004,12 @@ function VoiceAssistantWidget({
             } else if (identity.startsWith('agent')) {
               // Hiện lên chat phía đối phương (ai)
               console.log(`[AI Transcript] ${text}`)
-              onMessageReceived &&
-                onMessageReceived({
+              addMessage &&
+                addMessage({
+                  id: `ai-${Date.now()}-${Math.random()}`,
                   content: text,
                   sender: 'ai',
+                  type: 'text',
                   timestamp: new Date()
                 })
             } else {
