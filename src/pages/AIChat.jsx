@@ -1252,6 +1252,7 @@ export default function AIChat() {
           onMessageReceived={handleVoiceAssistantMessage}
           sendMessageRef={sendVoiceChatMessageRef}
           handleSendMessage={handleSendMessage}
+          addMessage={addMessage} // THÊM DÒNG NÀY
         />
 
         <AnimatePresence>{messages.map(renderMessage)}</AnimatePresence>

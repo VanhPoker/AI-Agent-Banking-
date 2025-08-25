@@ -451,7 +451,6 @@ function VoiceAssistantWidget({
 
   // Đăng ký TextStreamHandler để nhận metadata-topic
 
-
   useEffect(() => {
     if (!room) return
 
@@ -982,20 +981,35 @@ function VoiceAssistantWidget({
     const registerTranscriptionHandler = () => {
       try {
         room.registerTextStreamHandler(
-          'lk-transcription',
+          'lk.transcription',
           async (reader, participantInfo) => {
-            const info = reader.info
-            try {
-              const text = await reader.readAll()
+            const identity = participantInfo.identity
+            const text = await reader.readAll()
+
+            if (identity.startsWith('user')) {
+              // Hiện lên chat phía mình (user)
+              console.log('[User Transcript] Bạn nói:', text)
+              onMessageReceived &&
+                onMessageReceived({
+                  content: text,
+                  sender: 'user',
+                  timestamp: new Date()
+                })
+            } else if (identity.startsWith('agent')) {
+              // Hiện lên chat phía đối phương (ai)
+              console.log('[Agent Transcript] AI nói:', text)
+              onMessageReceived &&
+                onMessageReceived({
+                  content: text,
+                  sender: 'ai',
+                  timestamp: new Date()
+                })
+            } else {
+              // Trường hợp khác, log ra hoặc xử lý tùy ý
               console.log(
-                `[lk-transcription] Nhận transcript từ ${participantInfo.identity}:`,
+                `[Other Transcript] Nhận transcript từ ${identity}:`,
                 text
               )
-          
-              const data = JSON.parse(text);
-              console.log('Dữ liệu transcript:', data);
-            } catch (error) {
-              console.error('[lk-transcription] Lỗi khi xử lý transcript:', error)
             }
           }
         )
@@ -1018,14 +1032,14 @@ function VoiceAssistantWidget({
     return () => {
       if (room) {
         try {
-          room.unregisterTextStreamHandler('lk-transcription')
+          room.unregisterTextStreamHandler('lk.transcription')
           console.log('Đã hủy đăng ký handler lk-transcription')
         } catch (error) {
           console.error('Lỗi khi hủy đăng ký handler lk-transcription:', error)
         }
       }
     }
-  }, [room])
+  }, [room, onMessageReceived])
 
   return (
     <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
