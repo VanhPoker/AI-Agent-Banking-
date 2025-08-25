@@ -221,7 +221,8 @@ function VoiceAssistantWidget({
   onMessageReceived,
   sendMessageRef,
   externalSendMessage,
-  roomSession
+  roomSession,
+  addMessage
 }) {
   const { state, audioTrack } = useVoiceAssistant()
   const pendingTransactions = useRef(new Map())
@@ -986,18 +987,20 @@ function VoiceAssistantWidget({
             const identity = participantInfo.identity
             const text = await reader.readAll()
 
+            console.log(`[Transcription] ${identity}: ${text}`)
             if (identity.startsWith('user')) {
               // Hiện lên chat phía mình (user)
-              console.log('[User Transcript] Bạn nói:', text)
-              onMessageReceived &&
-                onMessageReceived({
+              console.log(`[User Transcript] ${text}`)
+              addMessage &&
+                addMessage({
                   content: text,
                   sender: 'user',
+                  type: 'text',
                   timestamp: new Date()
                 })
             } else if (identity.startsWith('agent')) {
               // Hiện lên chat phía đối phương (ai)
-              console.log('[Agent Transcript] AI nói:', text)
+              console.log(`[AI Transcript] ${text}`)
               onMessageReceived &&
                 onMessageReceived({
                   content: text,
@@ -1005,7 +1008,6 @@ function VoiceAssistantWidget({
                   timestamp: new Date()
                 })
             } else {
-              // Trường hợp khác, log ra hoặc xử lý tùy ý
               console.log(
                 `[Other Transcript] Nhận transcript từ ${identity}:`,
                 text
@@ -1013,7 +1015,6 @@ function VoiceAssistantWidget({
             }
           }
         )
-        console.log('Đã đăng ký handler cho lk-transcription')
       } catch (error) {
         console.error('Lỗi khi đăng ký handler lk-transcription:', error)
       }
@@ -1039,7 +1040,7 @@ function VoiceAssistantWidget({
         }
       }
     }
-  }, [room, onMessageReceived])
+  }, [room, onMessageReceived, addMessage])
 
   return (
     <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
