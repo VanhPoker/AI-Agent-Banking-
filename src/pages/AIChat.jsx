@@ -51,11 +51,29 @@ export default function AIChat() {
   const navigate = useNavigate()
   const proactiveTimer = useRef(null)
   const sendVoiceChatMessageRef = useRef(null)
-
+  const lastTranscriptRef = useRef({ text: '', timestamp: 0 })
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
     messagesRef.current = messages
   }, [messages])
+  const handleTranscriptMessage = (transcriptMessage) => {
+    const now = Date.now()
+    const DEDUPLICATION_WINDOW_MS = 500
+    const { content } = transcriptMessage
+
+    // Kiểm tra trùng lặp
+    if (
+      content === lastTranscriptRef.current.text &&
+      now - lastTranscriptRef.current.timestamp < DEDUPLICATION_WINDOW_MS
+    ) {
+      console.log(`[AIChat - Duplicate] Bỏ qua transcript: "${content}"`)
+      return // Bỏ qua nếu trùng lặp
+    }
+
+    // Nếu không trùng lặp, cập nhật ref và thêm tin nhắn
+    lastTranscriptRef.current = { text: content, timestamp: now }
+    addMessage(transcriptMessage)
+  }
   const formatCurrency = (num) => {
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
@@ -1253,6 +1271,7 @@ export default function AIChat() {
           sendMessageRef={sendVoiceChatMessageRef}
           handleSendMessage={handleSendMessage}
           addMessage={addMessage} // THÊM DÒNG NÀY
+          onTranscriptReceived={handleTranscriptMessage}
         />
 
         <AnimatePresence>{messages.map(renderMessage)}</AnimatePresence>

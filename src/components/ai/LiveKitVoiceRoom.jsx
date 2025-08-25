@@ -25,7 +25,8 @@ export default function LiveKitVoiceRoom({
   onMessageReceived,
   sendMessageRef,
   handleSendMessage,
-  addMessage
+  addMessage,
+  onTranscriptReceived
 }) {
   const [token, setToken] = useState(null)
   const [wsUrl, setWsUrl] = useState(null)
@@ -212,6 +213,7 @@ export default function LiveKitVoiceRoom({
           externalSendMessage={handleSendMessage}
           roomSession={roomSession}
           addMessage={addMessage}
+          onTranscriptReceived={onTranscriptReceived}
         />
       </LiveKitRoom>
     </div>
@@ -224,7 +226,8 @@ function VoiceAssistantWidget({
   sendMessageRef,
   externalSendMessage,
   roomSession,
-  addMessage
+  addMessage,
+  onTranscriptReceived
 }) {
   const { state, audioTrack } = useVoiceAssistant()
   const pendingTransactions = useRef(new Map())
@@ -240,7 +243,6 @@ function VoiceAssistantWidget({
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived
   }, [onMessageReceived])
-
   useEffect(() => {
     if (localParticipant) {
       localParticipant.registerRpcMethod('getEkycCode', async (data) => {
@@ -988,35 +990,17 @@ function VoiceAssistantWidget({
           async (reader, participantInfo) => {
             const identity = participantInfo.identity
             const text = await reader.readAll()
-
-            console.log(`[Transcription] ${identity}: ${text}`)
-            if (identity.startsWith('user')) {
-              // Hiện lên chat phía mình (user)
-              console.log(`[User Transcript] ${text}`)
-              addMessage &&
-                addMessage({
-                  id: `user-${Date.now()}-${Math.random()}`,
+            const sender = identity.startsWith('user') ? 'user' : 'ai'
+            // console.log(`[Transcription] ${identity}: ${text}`)
+            if (identity.startsWith('user') || identity.startsWith('agent')) {
+              onTranscriptReceived &&
+                onTranscriptReceived({
+                  id: `transcript-${sender}-${Date.now()}-${Math.random()}`,
                   content: text,
-                  sender: 'user',
+                  sender: sender,
                   type: 'text',
                   timestamp: new Date()
                 })
-            } else if (identity.startsWith('agent')) {
-              // Hiện lên chat phía đối phương (ai)
-              console.log(`[AI Transcript] ${text}`)
-              addMessage &&
-                addMessage({
-                  id: `ai-${Date.now()}-${Math.random()}`,
-                  content: text,
-                  sender: 'ai',
-                  type: 'text',
-                  timestamp: new Date()
-                })
-            } else {
-              console.log(
-                `[Other Transcript] Nhận transcript từ ${identity}:`,
-                text
-              )
             }
           }
         )
