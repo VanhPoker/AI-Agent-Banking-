@@ -1,52 +1,51 @@
-
 /**
- * SavingsGoalWidget - Thiết lập mục tiêu tiết kiệm
+ * SavingsGoalWidget - Widget quản lý mục tiêu tiết kiệm
  */
 export const SavingsGoalWidgetDefinition = {
-  type: 'savingsGoal',
+  type: 'savings',
   name: 'Mục tiêu tiết kiệm',
-  shortName: 'savings_goal',
-  description: 'Thiết lập và theo dõi mục tiêu tiết kiệm cá nhân.',
-
-  triggers: ['mục tiêu tiết kiệm', 'đặt mục tiêu', 'savings goal', 'tiết kiệm'],
-
+  shortName: 'savings',
+  description: 'Giúp người dùng thiết lập và theo dõi các mục tiêu tiết kiệm.',
+  triggers: ['tiết kiệm', 'savings', 'mục tiêu tiết kiệm', 'để dành tiền'],
   defaultState: {
-    step: 'setup', // setup, progress, completed
+    step: 'input_goal', // input_goal, input_amount, confirm, completed
     goalName: '',
-    targetAmount: 0,
-    currentAmount: 0,
-    deadline: null
+    targetAmount: null,
+    monthlyContribution: null
   },
-
   actions: [
     {
-      name: 'createGoal',
-      description: 'Tạo mục tiêu tiết kiệm mới',
-      handler: async (state: any, { name }: { name: any }, actionManager: any) => {
+      name: 'setGoalName',
+      description: 'Đặt tên cho mục tiêu',
+      handler: async (state, { name }, actionManager) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           goalName: name,
-          step: 'setup'
+          step: 'input_amount'
         })
+        return { success: true }
       }
     },
     {
-      name: 'setTarget',
+      name: 'setTargetAmount',
       description: 'Đặt số tiền mục tiêu',
-      handler: async (state: any, { amount }: { amount: any }, actionManager: any) => {
+      handler: async (state, { amount }, actionManager) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           targetAmount: amount,
-          step: 'progress'
+          step: 'confirm'
         })
+        return { success: true }
       }
     },
     {
-      name: 'updateProgress',
-      description: 'Cập nhật tiến độ tiết kiệm',
-      handler: async (state: any, data: any, actionManager: any) => {
+      name: 'confirmGoal',
+      description: 'Xác nhận và tạo mục tiêu',
+      handler: async (state, data, actionManager) => {
+        // Simulate API call to create goal
+        await new Promise((resolve) => setTimeout(resolve, 1000))
         actionManager.updateFlowState(state._metadata.flowId, {
-          currentAmount: data.amount,
-          step: 'progress'
+          step: 'completed'
         })
+        return { success: true, message: 'Đã tạo mục tiêu thành công!' }
       }
     }
   ]

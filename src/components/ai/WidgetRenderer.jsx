@@ -1,4 +1,3 @@
-
 import TransferWidgetComponent from './widgets/TransferWidgetComponent'
 import AccountListWidget from './widgets/AccountListWidget'
 import UserInfoWidget from './widgets/UserInfoWidget'
@@ -12,10 +11,6 @@ import PaidInvoiceWidget from './widgets/PaidInvoiceWidget'
 import AccountChoiceWidget from './widgets/AccountChoiceWidget'
 import AccountChoicesWidget from './widgets/AccountChoicesWidget'
 import BlockedAccountsWidget from './widgets/BlockedAccountsWidget'
-import HelpWidgetComponent from './widgets/HelpWidgetComponent'
-import SecurityWidgetComponent from './widgets/SecurityWidgetComponent'
-import TaxWidgetComponent from './widgets/TaxWidgetComponent'
-import EmergencyWidgetComponent from './widgets/EmergencyWidgetComponent'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -35,7 +30,7 @@ export default function WidgetRenderer({
             state={state}
             onAction={onAction}
             flowId={flowId}
-            onSetInputMessage={onSetInputMessage}
+            onSetInputMessage={onSetInputMessage} // TRUYỀN XUỐNG
           />
         )
 
@@ -78,7 +73,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'otpInput':
         return (
           <OtpInputWidget
@@ -88,7 +82,6 @@ export default function WidgetRenderer({
             }
           />
         )
-        
       case 'ekycCamera':
         return (
           <EkycCameraWidget
@@ -101,7 +94,6 @@ export default function WidgetRenderer({
             }}
           />
         )
-        
       case 'unpaidInvoice':
         return (
           <UnpaidInvoiceWidget
@@ -111,7 +103,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'invoiceDetail':
         return (
           <InvoiceDetailWidget
@@ -121,7 +112,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'paidInvoice':
         return (
           <PaidInvoiceWidget
@@ -131,7 +121,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'accountChoice':
         return (
           <AccountChoiceWidget
@@ -141,7 +130,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'accountChoices':
         return (
           <AccountChoicesWidget
@@ -151,7 +139,6 @@ export default function WidgetRenderer({
             onSetInputMessage={onSetInputMessage}
           />
         )
-        
       case 'blockedAccounts':
         return (
           <BlockedAccountsWidget
@@ -160,55 +147,6 @@ export default function WidgetRenderer({
             flowId={flowId}
             onSetInputMessage={onSetInputMessage}
           />
-        )
-        
-      case 'help':
-        return (
-          <HelpWidgetComponent
-            state={state}
-            onAction={onAction}
-            flowId={flowId}
-            onSetInputMessage={onSetInputMessage}
-          />
-        )
-        
-      case 'security':
-        return (
-          <SecurityWidgetComponent
-            state={state}
-            onAction={onAction}
-            flowId={flowId}
-            onSetInputMessage={onSetInputMessage}
-          />
-        )
-        
-      case 'tax':
-        return (
-          <TaxWidgetComponent
-            state={state}
-            onAction={onAction}
-            flowId={flowId}
-            onSetInputMessage={onSetInputMessage}
-          />
-        )
-        
-      case 'emergency':
-        return (
-          <EmergencyWidgetComponent
-            state={state}
-            onAction={onAction}
-            flowId={flowId}
-            onSetInputMessage={onSetInputMessage}
-          />
-        )
-        
-      default:
-        return (
-          <div className='p-4 bg-gray-100 rounded-lg'>
-            <p className='text-sm text-gray-600'>
-              Widget type "{widgetType}" không được hỗ trợ
-            </p>
-          </div>
         )
     }
   }

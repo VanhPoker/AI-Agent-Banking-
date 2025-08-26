@@ -1,54 +1,85 @@
-
 /**
- * HistoryWidget - Lịch sử giao dịch & hoạt động
+ * HistoryWidget - Widget lịch sử giao dịch
  */
 export const HistoryWidgetDefinition = {
   type: 'history',
-  name: 'Lịch sử',
+  name: 'Lịch sử giao dịch',
   shortName: 'history',
-  description: 'Xem lịch sử giao dịch và hoạt động tài khoản.',
+  description: 'Xem lịch sử giao dịch theo thời gian.',
 
   triggers: [
     'lịch sử giao dịch',
-    'lịch sử',
-    'history',
-    'giao dịch gần đây',
-    'hoạt động tài khoản'
+    'transaction history',
+    'xem lịch sử',
+    'lịch sử giao dịch 6 tháng qua',
+    'giao dịch gần đây'
   ],
 
   defaultState: {
-    step: 'list', // list, detail
+    step: 'display', // display
+    period: '6_months',
     transactions: [],
-    filter: 'all' // all, income, expense
+    summary: {}
   },
 
   actions: [
     {
       name: 'init',
-      description: 'Hiển thị lịch sử giao dịch',
-      handler: async (state: any, data: any, actionManager: any) => {
-        // Fetch transaction history
+      description: 'Load lịch sử giao dịch',
+      handler: async (state, data, actionManager) => {
+        // Mock transaction history for 6 months
         const transactions = [
           {
-            id: 1,
-            date: '2024-01-15',
-            description: 'Chuyển khoản cho bạn bè',
-            amount: -500000,
-            type: 'expense'
+            date: '2024-01-16',
+            type: 'expense',
+            amount: -150000,
+            category: 'Transport',
+            merchant: 'Grab'
           },
           {
-            id: 2,
+            date: '2024-01-15',
+            type: 'transfer',
+            amount: -1000000,
+            category: 'Transfer',
+            merchant: 'Nguyễn Văn A'
+          },
+          {
             date: '2024-01-14',
-            description: 'Lương tháng 1',
-            amount: 15000000,
-            type: 'income'
+            type: 'expense',
+            amount: -85000,
+            category: 'Shopping',
+            merchant: 'Circle K'
+          },
+          {
+            date: '2024-01-13',
+            type: 'income',
+            amount: 25000000,
+            category: 'Salary',
+            merchant: 'Công ty XYZ'
+          },
+          {
+            date: '2024-01-10',
+            type: 'expense',
+            amount: -250000,
+            category: 'Food',
+            merchant: 'Nhà hàng ABC'
           }
         ]
 
+        const summary = {
+          totalIncome: 25000000,
+          totalExpense: 1485000,
+          netAmount: 25000000 - 1485000,
+          transactionCount: transactions.length
+        }
+
         actionManager.updateFlowState(state._metadata.flowId, {
           transactions,
-          step: 'list'
+          summary,
+          step: 'display'
         })
+
+        return { success: true }
       }
     }
   ]

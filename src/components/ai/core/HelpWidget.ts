@@ -1,4 +1,3 @@
-
 /**
  * HelpWidget - Trợ giúp & Hướng dẫn
  */
@@ -24,7 +23,7 @@ export const HelpWidgetDefinition = {
     {
       name: 'init',
       description: 'Hiển thị các câu hỏi thường gặp',
-      handler: async (state: any, data: any, actionManager: any) => {
+      handler: async (state, data, actionManager) => {
         // This widget is simple, it just displays info.
         actionManager.updateFlowState(state._metadata.flowId, {
           step: 'faq'

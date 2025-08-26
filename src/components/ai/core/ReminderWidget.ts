@@ -1,4 +1,3 @@
-
 /**
  * ReminderWidget - Hẹn nhắc thanh toán & công việc
  */
@@ -26,7 +25,7 @@ export const ReminderWidgetDefinition = {
     {
       name: 'init',
       description: 'Khởi tạo luồng hẹn nhắc',
-      handler: async (state: any, data: any, actionManager: any) => {
+      handler: async (state, data, actionManager) => {
         const triggerText = (state.triggerText || '').toLowerCase()
         let task = ''
         if (triggerText.includes('hóa đơn điện')) {
@@ -44,7 +43,7 @@ export const ReminderWidgetDefinition = {
     {
       name: 'setReminder',
       description: 'Thiết lập lời nhắc',
-      handler: async (state: any, { task, date }: { task: any, date: any }, actionManager: any) => {
+      handler: async (state, { task, date }, actionManager) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           task,
           date,
