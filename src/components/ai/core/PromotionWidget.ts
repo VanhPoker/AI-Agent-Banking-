@@ -1,3 +1,4 @@
+
 /**
  * PromotionWidget - Quản lý ưu đãi
  */
@@ -18,7 +19,7 @@ export const PromotionWidgetDefinition = {
     {
       name: 'init',
       description: 'Hiển thị ưu đãi có sẵn',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         const promotion = {
           id: 'birthday2024',
           name: 'Ưu đãi mừng sinh nhật',
@@ -36,7 +37,7 @@ export const PromotionWidgetDefinition = {
     {
       name: 'activate',
       description: 'Kích hoạt ưu đãi',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           step: 'activated'
         })

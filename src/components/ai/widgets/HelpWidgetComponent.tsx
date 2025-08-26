@@ -1,8 +1,15 @@
+
 import React from 'react'
 import { Card } from '@/components/ui/card'
 import { HelpCircle } from 'lucide-react'
 
-export default function HelpWidgetComponent({ state, onAction, flowId }) {
+interface HelpWidgetComponentProps {
+  state: any
+  onAction: (action: any) => void
+  flowId: string
+}
+
+export default function HelpWidgetComponent({ state, onAction, flowId }: HelpWidgetComponentProps) {
   return (
     <Card className='p-4 bg-white/90 border-0 w-full max-w-md space-y-3'>
       <div className='flex items-center gap-3 mb-2'>
