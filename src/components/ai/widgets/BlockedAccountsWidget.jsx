@@ -19,7 +19,7 @@ export default function BlockedAccountsWidget({
     // Gọi onAction nếu cần
     onAction &&
       onAction({ type: 'BLOCKED_ACCOUNT_UNLOCK', payload: acc, flowId })
-    // Đóng widget
+    // Đóng widget sau khi chọn
     if (removeSelf) removeSelf()
   }
 

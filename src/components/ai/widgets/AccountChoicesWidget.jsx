@@ -15,7 +15,7 @@ export default function AccountChoicesWidget({ state = {}, onAction, flowId }) {
     // Gọi onAction nếu cần
     onAction &&
       onAction({ type: 'ACCOUNT_CHOICES_SELECTED', payload: acc, flowId })
-    // Đóng widget
+    // Đóng widget sau khi chọn
     if (removeSelf) removeSelf()
   }
 
