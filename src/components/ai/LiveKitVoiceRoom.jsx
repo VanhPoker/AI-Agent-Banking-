@@ -448,14 +448,32 @@ function VoiceAssistantWidget({
       )
     }
   }, [send])
-
+  useEffect(() => {
+    const handleBlockedAccountUnlock = (event) => {
+      const selectedAccount = event.detail
+      if (selectedAccount && send) {
+        // Gửi thông tin tài khoản cần mở khóa về backend
+        send(`Mở khóa tài khoản ${selectedAccount.account_number}`)
+      }
+    }
+    window.addEventListener(
+      'livekit-blocked-account-unlock',
+      handleBlockedAccountUnlock
+    )
+    return () => {
+      window.removeEventListener(
+        'livekit-blocked-account-unlock',
+        handleBlockedAccountUnlock
+      )
+    }
+  }, [send])
   // Đăng ký TextStreamHandler để nhận metadata-topic
   useEffect(() => {
     const handleAccountChoicesSelected = (event) => {
       const selectedAccount = event.detail
       if (selectedAccount && send) {
         // Gửi thông tin tài khoản đã chọn về backend
-        send(`Chọn tài khoản ${selectedAccount.account_number}`)
+        send(`Chọn tài khoản ${selectedAccount.account_number} để khóa `)
       }
     }
     window.addEventListener(

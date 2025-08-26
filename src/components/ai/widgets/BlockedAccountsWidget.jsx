@@ -1,8 +1,27 @@
 import React from 'react'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
-export default function BlockedAccountsWidget({ state = {} }) {
-  const { accounts = [] } = state
+export default function BlockedAccountsWidget({
+  state = {},
+  onAction,
+  flowId
+}) {
+  const { accounts = [], removeSelf } = state
+
+  const handleUnlock = (acc) => {
+    // Gửi về backend qua custom event
+    window.dispatchEvent(
+      new CustomEvent('livekit-blocked-account-unlock', {
+        detail: acc
+      })
+    )
+    // Gọi onAction nếu cần
+    onAction &&
+      onAction({ type: 'BLOCKED_ACCOUNT_UNLOCK', payload: acc, flowId })
+    // Đóng widget
+    if (removeSelf) removeSelf()
+  }
 
   return (
     <Card className='p-4 bg-red-50 border-0 w-full max-w-md'>
@@ -20,7 +39,13 @@ export default function BlockedAccountsWidget({ state = {} }) {
                 Số dư: {acc.balance?.toLocaleString()} VND
               </div>
             </div>
-            <span className='text-xs text-red-600 font-semibold'>Đã khóa</span>
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={() => handleUnlock(acc)}
+            >
+              Mở khóa
+            </Button>
           </div>
         ))}
       </div>
