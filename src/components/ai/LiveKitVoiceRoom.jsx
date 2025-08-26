@@ -450,7 +450,25 @@ function VoiceAssistantWidget({
   }, [send])
 
   // Đăng ký TextStreamHandler để nhận metadata-topic
-
+  useEffect(() => {
+    const handleAccountChoicesSelected = (event) => {
+      const selectedAccount = event.detail
+      if (selectedAccount && send) {
+        // Gửi thông tin tài khoản đã chọn về backend
+        send(`Chọn tài khoản ${selectedAccount.account_number}`)
+      }
+    }
+    window.addEventListener(
+      'livekit-account-choices-selected',
+      handleAccountChoicesSelected
+    )
+    return () => {
+      window.removeEventListener(
+        'livekit-account-choices-selected',
+        handleAccountChoicesSelected
+      )
+    }
+  }, [send])
   useEffect(() => {
     if (!room) return
 
@@ -871,6 +889,56 @@ function VoiceAssistantWidget({
                   } else {
                     console.error(
                       'doneInvoiceTransaction: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                case 'accountChoices':
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log(
+                      'Nhận được danh sách accountChoices:',
+                      metadata.data
+                    )
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-account-choices', {
+                        detail: {
+                          accounts: metadata.data,
+                          action: 'accountChoices'
+                        }
+                      })
+                    )
+                  } else {
+                    console.error(
+                      'accountChoices: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                case 'blockedAccountChoices':
+                  if (
+                    Array.isArray(metadata.data) &&
+                    metadata.data.length > 0
+                  ) {
+                    console.log(
+                      'Nhận được danh sách blockedAccountChoices:',
+                      metadata.data
+                    )
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-blocked-accounts', {
+                        detail: {
+                          accounts: metadata.data,
+                          action: 'blockedAccountChoices'
+                        }
+                      })
+                    )
+                  } else {
+                    console.error(
+                      'blockedAccountChoices: Invalid data format',
                       metadata.data
                     )
                   }

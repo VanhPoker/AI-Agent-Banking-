@@ -763,6 +763,66 @@ export default function AIChat() {
       )
   }, [])
 
+  // THÊM: Xử lý event hiển thị lựa chọn tài khoản (nếu có nhiều tài khoản)
+  useEffect(() => {
+    const handleShowAccountChoices = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `account-choices-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'accountChoices',
+          flowId: `account-choices-flow-${Date.now()}`,
+          state: {
+            accounts: event.detail.accounts,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-show-account-choices',
+      handleShowAccountChoices
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-show-account-choices',
+        handleShowAccountChoices
+      )
+  }, [])
+
+  // THÊM: Xử lý event hiển thị tài khoản bị chặn
+  useEffect(() => {
+    const handleShowBlockedAccounts = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `blocked-accounts-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'blockedAccounts',
+          flowId: `blocked-accounts-flow-${Date.now()}`,
+          state: {
+            accounts: event.detail.accounts,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-show-blocked-accounts',
+      handleShowBlockedAccounts
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-show-blocked-accounts',
+        handleShowBlockedAccounts
+      )
+  }, [])
+
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
       <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>
