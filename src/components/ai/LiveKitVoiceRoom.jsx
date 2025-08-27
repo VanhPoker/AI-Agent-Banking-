@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { supabase } from '@/integrations/supabase/client'
 import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
+import { Switch } from '@/components/ui/switch' // Thêm dòng này nếu dùng shadcn/ui
 
 // import { RpcError, RpcInvocationData } from 'livekit-client'
 import {
@@ -16,7 +17,7 @@ import {
 } from '@livekit/components-react'
 
 import { RoomEvent } from 'livekit-client'
-import { Mic, PhoneOff } from 'lucide-react'
+import { Mic, MicOff, PhoneOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 
@@ -1191,6 +1192,20 @@ function VoiceAssistantWidget({
     }
   }, [room, onMessageReceived, addMessage])
 
+  const [isMuted, setIsMuted] = useState(false)
+  const [isDeafened, setIsDeafened] = useState(false)
+
+  const handleToggle = () => {
+    if (localParticipant) {
+      localParticipant.setMicrophoneEnabled(isMuted)
+      setIsMuted((prev) => !prev)
+    }
+    if (room) {
+      room.setAudioEnabled(isDeafened)
+      setIsDeafened((prev) => !prev)
+    }
+  }
+
   return (
     <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
       <div className='flex items-center justify-between mb-3'>
@@ -1212,16 +1227,19 @@ function VoiceAssistantWidget({
             </span>
           )}
         </div>
-        <div className='flex gap-2'>
-          <Button
-            onClick={onDisconnect}
-            variant='outline'
-            size='sm'
-            className='text-red-500 border-red-200 hover:bg-red-50'
+        <div className='flex gap-2 items-center'>
+          <Switch
+            checked={!(isMuted || isDeafened)}
+            onCheckedChange={handleToggle}
+            className='data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-gray-300'
+            id='mic-speaker-switch'
+          />
+          <label
+            htmlFor='mic-speaker-switch'
+            className='text-sm font-medium text-gray-700 select-none'
           >
-            <PhoneOff className='w-4 h-4 mr-1' />
-            Thoát
-          </Button>
+            {isMuted || isDeafened ? 'Only Chat' : 'Voice Chat'}
+          </label>
         </div>
       </div>
       {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}
