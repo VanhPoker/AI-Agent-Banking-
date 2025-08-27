@@ -34,8 +34,25 @@ export default function AccountChoicesWidget({ state = {}, onAction, flowId }) {
               <div className='text-xs text-gray-500'>
                 Số dư: {acc.balance?.toLocaleString()} VND
               </div>
+              {acc.blockStatus && (
+                <div
+                  className={`text-xs mt-1 ${
+                    acc.blockStatus === 'done'
+                      ? 'text-green-600'
+                      : 'text-red-600'
+                  }`}
+                >
+                  {acc.blockStatus === 'done'
+                    ? acc.blockMessage || 'Khóa tài khoản thành công'
+                    : acc.blockMessage || 'Khóa tài khoản thất bại'}
+                </div>
+              )}
             </div>
-            <Button size='sm' onClick={() => handleSelect(acc)}>
+            <Button
+              size='sm'
+              onClick={() => handleSelect(acc)}
+              disabled={acc.blockStatus === 'done'}
+            >
               Chọn
             </Button>
           </div>

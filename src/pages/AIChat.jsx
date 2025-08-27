@@ -765,6 +765,10 @@ export default function AIChat() {
 
   // THÊM: Xử lý event hiển thị lựa chọn tài khoản (nếu có nhiều tài khoản)
   useEffect(() => {
+    const flowId = `account-choices-flow-${Date.now()}`
+    const removeSelf = () => {
+      setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
+    }
     const handleShowAccountChoices = (event) => {
       setMessages((prev) => [
         ...prev,
@@ -773,7 +777,7 @@ export default function AIChat() {
           type: 'widget',
           sender: 'ai',
           widgetType: 'accountChoices',
-          flowId: `account-choices-flow-${Date.now()}`,
+          flowId,
           state: {
             accounts: event.detail.accounts,
             action: event.detail.action
@@ -795,6 +799,10 @@ export default function AIChat() {
 
   // THÊM: Xử lý event hiển thị tài khoản bị chặn
   useEffect(() => {
+    const flowId = `blocked-accounts-flow-${Date.now()}`
+    const removeSelf = () => {
+      setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
+    }
     const handleShowBlockedAccounts = (event) => {
       setMessages((prev) => [
         ...prev,
@@ -803,7 +811,7 @@ export default function AIChat() {
           type: 'widget',
           sender: 'ai',
           widgetType: 'blockedAccounts',
-          flowId: `blocked-accounts-flow-${Date.now()}`,
+          flowId,
           state: {
             accounts: event.detail.accounts,
             action: event.detail.action
@@ -820,6 +828,105 @@ export default function AIChat() {
       window.removeEventListener(
         'livekit-show-blocked-accounts',
         handleShowBlockedAccounts
+      )
+  }, [])
+
+  // THÊM: Xử lý event hiển thị so sánh hóa đơn
+  useEffect(() => {
+    const flowId = `invoice-comparison-flow-${Date.now()}`
+    const removeSelf = () => {
+      setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
+    }
+    const handleShowInvoiceComparison = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `invoice-comparison-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'invoiceComparison',
+          flowId,
+          state: {
+            comparison: event.detail.comparison,
+            action: event.detail.action,
+            removeSelf
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-show-invoice-comparison',
+      handleShowInvoiceComparison
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-show-invoice-comparison',
+        handleShowInvoiceComparison
+      )
+  }, [])
+
+  useEffect(() => {
+    const handleAccountBlockStatus = (event) => {
+      const { account_number, status, message } = event.detail
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `account-block-status-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'accountBlockStatus',
+          flowId: `account-block-status-flow-${Date.now()}`,
+          state: {
+            account_number,
+            status,
+            message,
+            actionType: 'block'
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-account-block-status',
+      handleAccountBlockStatus
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-account-block-status',
+        handleAccountBlockStatus
+      )
+  }, [])
+
+  useEffect(() => {
+    const handleAccountUnblockStatus = (event) => {
+      const { account_number, status, message } = event.detail
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `account-unblock-status-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'accountBlockStatus',
+          flowId: `account-unblock-status-flow-${Date.now()}`,
+          state: {
+            account_number,
+            status,
+            message,
+            actionType: 'unblock'
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener(
+      'livekit-account-unblock-status',
+      handleAccountUnblockStatus
+    )
+    return () =>
+      window.removeEventListener(
+        'livekit-account-unblock-status',
+        handleAccountUnblockStatus
       )
   }, [])
 

@@ -962,6 +962,77 @@ function VoiceAssistantWidget({
                   }
                   break
 
+                // THÊM: So sánh hóa đơn
+                case 'invoiceComparison':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được dữ liệu so sánh hóa đơn:',
+                      metadata.data
+                    )
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-show-invoice-comparison', {
+                        detail: {
+                          comparison: metadata.data,
+                          action: 'invoiceComparison'
+                        }
+                      })
+                    )
+                  } else {
+                    console.error(
+                      'invoiceComparison: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Xử lý trạng thái khóa tài khoản
+                case 'accountBlockStatus':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được trạng thái khóa tài khoản:',
+                      metadata.data
+                    )
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-account-block-status', {
+                        detail: {
+                          account_number: metadata.data.account_number,
+                          status: metadata.data.status, // 'done' hoặc 'fail'
+                          message: metadata.data.message
+                        }
+                      })
+                    )
+                  } else {
+                    console.error(
+                      'accountBlockStatus: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
+                // THÊM: Xử lý trạng thái mở khóa tài khoản
+                case 'accountUnblockStatus':
+                  if (metadata.data && typeof metadata.data === 'object') {
+                    console.log(
+                      'Nhận được trạng thái mở khóa tài khoản:',
+                      metadata.data
+                    )
+                    window.dispatchEvent(
+                      new CustomEvent('livekit-account-unblock-status', {
+                        detail: {
+                          account_number: metadata.data.account_number,
+                          status: metadata.data.status, // 'done' hoặc 'fail'
+                          message: metadata.data.message
+                        }
+                      })
+                    )
+                  } else {
+                    console.error(
+                      'accountUnblockStatus: Invalid data format',
+                      metadata.data
+                    )
+                  }
+                  break
+
                 default:
                   console.log(
                     `Nhận được metadata với method_name không xử lý: ${metadata.method_name}`,

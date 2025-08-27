@@ -11,6 +11,8 @@ import PaidInvoiceWidget from './widgets/PaidInvoiceWidget'
 import AccountChoiceWidget from './widgets/AccountChoiceWidget'
 import AccountChoicesWidget from './widgets/AccountChoicesWidget'
 import BlockedAccountsWidget from './widgets/BlockedAccountsWidget'
+import InvoiceComparisonWidget from './widgets/InvoiceComparisonWidget'
+import AccountBlockStatusWidget from './widgets/AccountBlockStatusWidget'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -145,6 +147,24 @@ export default function WidgetRenderer({
             state={state}
             onAction={onAction}
             flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
+          />
+        )
+      case 'invoiceComparison':
+        return (
+          <InvoiceComparisonWidget
+            state={state}
+            onAction={onAction}
+            flowId={flowId}
+            onSetInputMessage={onSetInputMessage}
+          />
+        )
+      case 'accountBlockStatus':
+        return (
+          <AccountBlockStatusWidget
+            state={state}
+            flowId={flowId}
+            onAction={onAction}
             onSetInputMessage={onSetInputMessage}
           />
         )

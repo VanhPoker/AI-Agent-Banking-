@@ -10,16 +10,13 @@ export default function BlockedAccountsWidget({
   const { accounts = [], removeSelf } = state
 
   const handleUnlock = (acc) => {
-    // Gửi về backend qua custom event
     window.dispatchEvent(
       new CustomEvent('livekit-blocked-account-unlock', {
         detail: acc
       })
     )
-    // Gọi onAction nếu cần
     onAction &&
       onAction({ type: 'BLOCKED_ACCOUNT_UNLOCK', payload: acc, flowId })
-    // Đóng widget sau khi chọn
     if (removeSelf) removeSelf()
   }
 
@@ -38,6 +35,28 @@ export default function BlockedAccountsWidget({
               <div className='text-xs text-gray-500'>
                 Số dư: {acc.balance?.toLocaleString()} VND
               </div>
+              {acc.blockStatus && (
+                <div
+                  className={`text-xs mt-1 ${acc.blockStatus === 'PENDING' ? 'text-yellow-600' : 'text-red-600'}`}
+                >
+                  {acc.blockStatus === 'PENDING'
+                    ? 'Đang chờ xử lý'
+                    : 'Đã bị khóa'}
+                </div>
+              )}
+              {acc.unblockStatus && (
+                <div
+                  className={`text-xs mt-1 ${
+                    acc.unblockStatus === 'done'
+                      ? 'text-green-600'
+                      : 'text-red-600'
+                  }`}
+                >
+                  {acc.unblockStatus === 'done'
+                    ? acc.unblockMessage || 'Mở tài khoản thành công'
+                    : acc.unblockMessage || 'Mở tài khoản thất bại'}
+                </div>
+              )}
             </div>
             <Button
               size='sm'
