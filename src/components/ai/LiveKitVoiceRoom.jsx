@@ -26,7 +26,8 @@ export default function LiveKitVoiceRoom({
   sendMessageRef,
   handleSendMessage,
   addMessage,
-  onTranscriptReceived
+  onTranscriptReceived,
+  onVoiceStateChange
 }) {
   const [token, setToken] = useState(null)
   const [wsUrl, setWsUrl] = useState(null)
@@ -214,6 +215,7 @@ export default function LiveKitVoiceRoom({
           roomSession={roomSession}
           addMessage={addMessage}
           onTranscriptReceived={onTranscriptReceived}
+          onVoiceStateChange={onVoiceStateChange}
         />
       </LiveKitRoom>
     </div>
@@ -227,7 +229,8 @@ function VoiceAssistantWidget({
   externalSendMessage,
   roomSession,
   addMessage,
-  onTranscriptReceived
+  onTranscriptReceived,
+  onVoiceStateChange
 }) {
   const { state, audioTrack } = useVoiceAssistant()
   const pendingTransactions = useRef(new Map())
@@ -240,6 +243,10 @@ function VoiceAssistantWidget({
   const participants = useParticipants()
   const { send } = useChat()
   const messageCallbackRef = useRef(onMessageReceived)
+  useEffect(() => {
+    onVoiceStateChange && onVoiceStateChange(state)
+  }, [state])
+
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived
   }, [onMessageReceived])

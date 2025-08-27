@@ -6,31 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { createPageUrl } from '@/utils'
 
-// Import AI Agent System
-import ActionManager from '../components/ai/core/ActionManager'
-import { TransferWidgetDefinition } from '../components/ai/core/TransferWidget'
-import { BalanceWidgetDefinition } from '../components/ai/core/BalanceWidget'
-import { ExpenseWidgetDefinition } from '../components/ai/core/ExpenseWidget'
-import { SavingsWidgetDefinition } from '../components/ai/core/SavingsWidget'
-import { CreditScoreWidgetDefinition } from '../components/ai/core/CreditScoreWidget'
-import { InvestmentWidgetDefinition } from '../components/ai/core/InvestmentWidget'
-import { BillPaymentWidgetDefinition } from '../components/ai/core/BillPaymentWidget'
-import { LoanWidgetDefinition } from '../components/ai/core/LoanWidget'
-import { BudgetWidgetDefinition } from '../components/ai/core/BudgetWidget'
-import { FinancialGoalWidgetDefinition } from '../components/ai/core/FinancialGoalWidget'
-import { InterestInfoWidgetDefinition } from '../components/ai/core/InterestInfoWidget'
-import { EmergencyWidgetDefinition } from '../components/ai/core/EmergencyWidget'
-import { SecurityWidgetDefinition } from '../components/ai/core/SecurityWidget'
-import { PromotionWidgetDefinition } from '../components/ai/core/PromotionWidget'
-import { InsuranceWidgetDefinition } from '../components/ai/core/InsuranceWidget'
-import { HelpWidgetDefinition } from '../components/ai/core/HelpWidget'
-import { TaxWidgetDefinition } from '../components/ai/core/TaxWidget'
-import { ReminderWidgetDefinition } from '../components/ai/core/ReminderWidget'
-import { ComparisonWidgetDefinition } from '../components/ai/core/ComparisonWidget'
-import { HistoryWidgetDefinition } from '../components/ai/core/HistoryWidget'
-import { ReportWidgetDefinition } from '../components/ai/core/ReportWidget'
-import { SearchWidgetDefinition } from '../components/ai/core/SearchWidget'
-import { CreditCardWidgetDefinition } from '../components/ai/core/CreditCardWidget'
 import WidgetRenderer from '@/components/ai/WidgetRenderer'
 
 // Import LiveKit Voice Room
@@ -41,6 +16,7 @@ import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom'
  */
 export default function AIChat() {
   const [messages, setMessages] = useState([])
+  const [voiceState, setVoiceState] = useState('idle')
   const [inputMessage, setInputMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isVoiceConnected, setIsVoiceConnected] = useState(false)
@@ -929,7 +905,7 @@ export default function AIChat() {
         handleAccountUnblockStatus
       )
   }, [])
-
+  console.log('state :', voiceState)
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
       <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>
@@ -968,6 +944,7 @@ export default function AIChat() {
           handleSendMessage={handleSendMessage}
           addMessage={addMessage} // THÊM DÒNG NÀY
           onTranscriptReceived={handleTranscriptMessage}
+          onVoiceStateChange={setVoiceState}
         />
 
         <AnimatePresence>{messages.map(renderMessage)}</AnimatePresence>
@@ -987,6 +964,27 @@ export default function AIChat() {
             </div>
           </motion.div>
         )}
+        {voiceState === 'thinking' || voiceState === 'speaking' ? (
+          <motion.div
+            key='typing-indicator'
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className='flex gap-3 mb-4'
+          >
+            <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0'>
+              <Bot className='w-4 h-4 text-white' />
+            </div>
+            <div className='max-w-xs lg:max-w-md'>
+              <div className='rounded-2xl p-3 bg-white shadow-sm'>
+                <div className='flex gap-1'>
+                  <div className='w-2 h-2 bg-gray-400 rounded-full animate-bounce'></div>
+                  <div className='w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]'></div>
+                  <div className='w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]'></div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        ) : null}
         <div ref={messagesEndRef} />
       </main>
 
