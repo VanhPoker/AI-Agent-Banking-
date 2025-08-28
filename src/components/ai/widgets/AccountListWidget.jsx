@@ -65,7 +65,7 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
         new CustomEvent('livekit-account-selected', {
           detail: {
             ...account,
-            message: `Toi muon Chuyen khoan `
+            message: `Toi muon Chuyen khoan voi ${account.account_number}`
           }
         })
       )
