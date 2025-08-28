@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CreditCard, Eye, Send } from 'lucide-react'
@@ -6,6 +6,8 @@ import PropTypes from 'prop-types'
 
 export default function AccountListWidget({ state = {}, onAction, flowId }) {
   const { accounts = [], action = 'showAll' } = state
+
+  const [pendingAccounts, setPendingAccounts] = useState([])
 
   console.log('🏦 AccountListWidget rendered:', {
     flowId,
@@ -63,7 +65,7 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
         new CustomEvent('livekit-account-selected', {
           detail: {
             ...account,
-            message: `Chuyen khoang bang tai khoan ${account.account_number}`
+            message: `Toi muon Chuyen khoan `
           }
         })
       )
@@ -81,6 +83,18 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
           }
         }
       })
+  }
+
+  const handleLockUnlock = (account, isLock) => {
+    setPendingAccounts((prev) => [...prev, account.account_number])
+    window.dispatchEvent(
+      new CustomEvent('livekit-account-selected', {
+        detail: {
+          ...account,
+          message: `${isLock ? 'khoa' : 'mở'} tai khoan ${account.account_number}`
+        }
+      })
+    )
   }
 
   if (!accounts || accounts.length === 0) {
@@ -108,41 +122,65 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
         </div>
 
         <div className='space-y-3'>
-          {accounts.map((account, index) => (
-            <div
-              key={index}
-              className={`p-3 rounded-lg border ${getAccountColor(account.type)}`}
-            >
-              <div className='flex items-center justify-between mb-2'>
-                <div className='flex items-center gap-2'>
-                  <span className='text-lg'>
-                    {getAccountIcon(account.type)}
+          {accounts
+            .filter(
+              (account) => !pendingAccounts.includes(account.account_number)
+            )
+            .map((account, index) => (
+              <div
+                key={index}
+                className={`p-3 rounded-lg border ${getAccountColor(account.type)}`}
+              >
+                <div className='flex items-center justify-between mb-2'>
+                  <div className='flex items-center gap-2'>
+                    <span className='text-lg'>
+                      {getAccountIcon(account.type)}
+                    </span>
+                    <span className='font-medium'>{account.type}</span>
+                  </div>
+                  <span className='text-xs bg-white/70 px-2 py-1 rounded'>
+                    {account.currency_type || 'VND'}
                   </span>
-                  <span className='font-medium'>{account.type}</span>
                 </div>
-                <span className='text-xs bg-white/70 px-2 py-1 rounded'>
-                  {account.currency_type || 'VND'}
-                </span>
-              </div>
+                <div className='text-xs text-gray-600 mb-1'>
+                  Số tài khoản: <b>{account.account_number}</b>
+                </div>
+                <div className='text-right'>
+                  <p className='text-lg font-bold'>
+                    {formatCurrency(account.amount, account.currency_type)}
+                  </p>
+                </div>
 
-              <div className='text-right'>
-                <p className='text-lg font-bold'>
-                  {formatCurrency(account.amount, account.currency_type)}
-                </p>
+                <div className='flex gap-2 mt-3'>
+                  <Button
+                    size='sm'
+                    className='flex-1 text-xs bg-blue-500 hover:bg-blue-600'
+                    onClick={() => handleAccountAction(account, 'transfer')}
+                  >
+                    <Send className='w-3 h-3 mr-1' />
+                    Chuyển khoản
+                  </Button>
+                  {/* Nút Khóa/Mở tài khoản */}
+                  {account.status === 'active' ? (
+                    <Button
+                      size='sm'
+                      className='flex-1 text-xs bg-red-500 hover:bg-red-600'
+                      onClick={() => handleLockUnlock(account, true)}
+                    >
+                      Khóa
+                    </Button>
+                  ) : (
+                    <Button
+                      size='sm'
+                      className='flex-1 text-xs bg-green-500 hover:bg-green-600'
+                      onClick={() => handleLockUnlock(account, false)}
+                    >
+                      Mở
+                    </Button>
+                  )}
+                </div>
               </div>
-
-              <div className='flex gap-2 mt-3'>
-                <Button
-                  size='sm'
-                  className='flex-1 text-xs bg-blue-500 hover:bg-blue-600'
-                  onClick={() => handleAccountAction(account, 'transfer')}
-                >
-                  <Send className='w-3 h-3 mr-1' />
-                  Chuyển khoản
-                </Button>
-              </div>
-            </div>
-          ))}
+            ))}
         </div>
 
         <div className='text-xs text-gray-500 text-center mt-3'>

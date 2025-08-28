@@ -1271,7 +1271,9 @@ function VoiceAssistantWidget({
       </div>
 
       {/* Hidden audio component for playback */}
-      {audioTrack && <AudioTrack trackRef={audioTrack} />}
+      {audioTrack && !(isMuted || isDeafened) && (
+        <AudioTrack trackRef={audioTrack} />
+      )}
 
       <div className='text-xs text-gray-500 text-center mt-3'>
         💡 Nói chuyện trực tiếp với AI Assistant qua voice chat
