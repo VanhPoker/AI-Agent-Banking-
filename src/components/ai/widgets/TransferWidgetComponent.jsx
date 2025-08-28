@@ -103,11 +103,19 @@ export default function TransferWidgetComponent({
             <div className='flex items-center gap-2'>
               <span className='text-gray-500 w-32'>Số tiền:</span>
               <input
-                type='number'
-                min={0}
+                type='text'
+                inputMode='numeric'
                 className='flex-1 border rounded px-2 py-1 text-right w-full'
-                value={transferAmount}
-                onChange={(e) => setTransferAmount(e.target.value)}
+                value={
+                  transferAmount
+                    ? Number(transferAmount).toLocaleString('vi-VN')
+                    : ''
+                }
+                onChange={(e) => {
+                  // Bỏ hết ký tự không phải số
+                  const raw = e.target.value.replace(/[^\d]/g, '')
+                  setTransferAmount(raw)
+                }}
                 placeholder='Số tiền'
               />
             </div>
