@@ -5,7 +5,6 @@ import AccountDetailWidget from './widgets/AccountDetailWidget'
 import TransactionHistoryWidget from './widgets/TransactionHistoryWidget'
 import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
-import UnpaidInvoiceWidget from './widgets/UnpaidInvoiceWidget'
 import InvoiceDetailWidget from './widgets/InvoiceDetailWidget'
 import PaidInvoiceWidget from './widgets/PaidInvoiceWidget'
 import AccountChoiceWidget from './widgets/AccountChoiceWidget'
@@ -13,6 +12,7 @@ import AccountChoicesWidget from './widgets/AccountChoicesWidget'
 import BlockedAccountsWidget from './widgets/BlockedAccountsWidget'
 import InvoiceComparisonWidget from './widgets/InvoiceComparisonWidget'
 import AccountBlockStatusWidget from './widgets/AccountBlockStatusWidget'
+import InvoiceListWidget from './widgets/InvoiceListWidget.jsx'
 
 // THÊM: nhận prop onSetInputMessage
 export default function WidgetRenderer({
@@ -96,9 +96,9 @@ export default function WidgetRenderer({
             }}
           />
         )
-      case 'unpaidInvoice':
+      case 'invoiceList':
         return (
-          <UnpaidInvoiceWidget
+          <InvoiceListWidget
             state={state}
             onAction={onAction}
             flowId={flowId}

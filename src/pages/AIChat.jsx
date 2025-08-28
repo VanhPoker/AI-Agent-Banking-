@@ -25,6 +25,34 @@ export default function AIChat() {
   const lastTranscriptRef = useRef({ text: '', timestamp: 0 })
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
+    const handleShowInvoiceList = (event) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `invoice-list-${Date.now()}`,
+          type: 'widget',
+          sender: 'ai',
+          widgetType: 'invoiceList',
+          flowId: `invoice-list-flow-${Date.now()}`,
+          state: {
+            invoices: event.detail.invoices,
+            paid: event.detail.paid,
+            pending: event.detail.pending,
+            overdue: event.detail.overdue,
+            action: event.detail.action
+          },
+          timestamp: new Date()
+        }
+      ])
+    }
+    window.addEventListener('livekit-show-invoice-list', handleShowInvoiceList)
+    return () =>
+      window.removeEventListener(
+        'livekit-show-invoice-list',
+        handleShowInvoiceList
+      )
+  }, [])
+  useEffect(() => {
     messagesRef.current = messages
   }, [messages])
   const handleTranscriptMessage = (transcriptMessage) => {
@@ -617,34 +645,6 @@ export default function AIChat() {
   }, [])
 
   // THÊM: Xử lý event hiển thị hóa đơn chưa thanh toán
-  useEffect(() => {
-    const handleShowUnpaidInvoice = (event) => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `unpaid-invoice-${Date.now()}`,
-          type: 'widget',
-          sender: 'ai',
-          widgetType: 'unpaidInvoice',
-          flowId: `unpaid-invoice-flow-${Date.now()}`,
-          state: {
-            invoices: event.detail.invoices,
-            action: event.detail.action
-          },
-          timestamp: new Date()
-        }
-      ])
-    }
-    window.addEventListener(
-      'livekit-show-unpaid-invoice',
-      handleShowUnpaidInvoice
-    )
-    return () =>
-      window.removeEventListener(
-        'livekit-show-unpaid-invoice',
-        handleShowUnpaidInvoice
-      )
-  }, [])
 
   // THÊM: Xử lý event hiển thị chi tiết hóa đơn
   useEffect(() => {

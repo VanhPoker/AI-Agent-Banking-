@@ -835,30 +835,31 @@ function VoiceAssistantWidget({
 
                 // THÊM: Hiển thị hóa đơn chưa thanh toán
                 case 'showInvoiceList':
-                  if (
-                    Array.isArray(metadata.data) &&
-                    metadata.data.length > 0
-                  ) {
+                  // SỬA: Kiểm tra metadata.data là object và có trường invoices là array
+                  if (metadata.data && Array.isArray(metadata.data.invoices)) {
                     console.log(
-                      'Nhận được danh sách hóa đơn chưa thanh toán:',
-                      metadata.data
+                      'Nhận được danh sách hóa đơn:',
+                      metadata.data.invoices
                     )
 
                     window.dispatchEvent(
-                      new CustomEvent('livekit-show-unpaid-invoice', {
+                      new CustomEvent('livekit-show-invoice-list', {
                         detail: {
-                          invoices: metadata.data,
-                          action: 'showUnpaidInvoice'
+                          invoices: metadata.data.invoices,
+                          paid: metadata.data.paid,
+                          pending: metadata.data.pending,
+                          overdue: metadata.data.overdue,
+                          action: 'showInvoiceList'
                         }
                       })
                     )
                     console.log(
-                      'Đã phát sự kiện livekit-show-unpaid-invoice với data:',
-                      metadata.data
+                      'Đã phát sự kiện livekit-show-invoice-list với data:',
+                      metadata.data.invoices
                     )
                   } else {
                     console.error(
-                      'showUnpaidInvoice: Invalid data format',
+                      'showInvoiceList: Invalid data format',
                       metadata.data
                     )
                   }
