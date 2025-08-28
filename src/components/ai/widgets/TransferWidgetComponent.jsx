@@ -131,7 +131,25 @@ export default function TransferWidgetComponent({
           </div>
 
           <div className='pt-2 flex gap-2'>
-            <Button variant='outline' className='flex-1'>
+            <Button
+              variant='outline'
+              className='flex-1'
+              onClick={() => {
+                // Gửi "hủy" về LiveKit
+                window.dispatchEvent(
+                  new CustomEvent('banking-transaction-confirmed', {
+                    detail: { status: 'cancel', message: 'hủy' }
+                  })
+                )
+                // Đóng widget (ví dụ: gọi onAction với action đóng)
+                if (onAction) {
+                  onAction({
+                    type: 'CLOSE_WIDGET',
+                    flowId
+                  })
+                }
+              }}
+            >
               Hủy
             </Button>
             <Button
