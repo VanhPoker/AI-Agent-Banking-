@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client'
 
 export interface UserProfile {
@@ -67,5 +66,41 @@ export async function updateUserProfile(updates: Partial<UserProfile>): Promise<
   } catch (error) {
     console.error('Error updating user profile:', error)
     return { success: false, error: 'An unexpected error occurred' }
+  }
+}
+
+export interface SavedRecipient {
+  id: string
+  user_id: string
+  nickname: string
+  account_number: string
+  bank_code?: string
+  bank_name?: string
+  recipient_name: string
+  is_favorite?: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+// Lấy danh sách người nhận đã lưu cho user hiện tại
+export async function getSavedRecipients(): Promise<SavedRecipient[]> {
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) return []
+
+    const { data, error } = await supabase
+      .from('saved_recipients')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false })
+
+    if (error) {
+      console.error('Fetch saved_recipients error:', error)
+      return []
+    }
+    return data || []
+  } catch (err) {
+    console.error('Error fetching saved_recipients:', err)
+    return []
   }
 }

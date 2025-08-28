@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, ArrowRight, Loader2 } from 'lucide-react'
 import PropTypes from 'prop-types'
+import { getSavedRecipients } from '@/integrations/supabase/userService'
 
 export default function TransferWidgetComponent({
   state,
@@ -11,7 +12,25 @@ export default function TransferWidgetComponent({
   onSetInputMessage
 }) {
   const { step, recipient, amount, description, transactionId } = state
-  console.log('recipient', recipient)
+
+  // State cho các input, khởi tạo từ prop state (LiveKit)
+  const [recipientName, setRecipientName] = useState(recipient?.name || '')
+  const [accountNumber, setAccountNumber] = useState(
+    recipient?.accountNumber || ''
+  )
+  const [transferAmount, setTransferAmount] = useState(amount || 0)
+  const [transferDescription, setTransferDescription] = useState(
+    description || ''
+  )
+
+  // Khi prop thay đổi (LiveKit gửi data mới), cập nhật input
+  useEffect(() => {
+    setRecipientName(recipient?.name || '')
+    setAccountNumber(recipient?.accountNumber || '')
+    setTransferAmount(amount || 0)
+    setTransferDescription(description || '')
+  }, [recipient, amount, description])
+
   const formatCurrency = (num) => {
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
@@ -19,38 +38,39 @@ export default function TransferWidgetComponent({
       minimumFractionDigits: 0
     }).format(num)
   }
-  const handleConfirm = () => {
-    // Kiểm tra nếu có transactionId (từ metadata)
-    const isMetadataTransaction = !!transactionId
 
-    if (isMetadataTransaction) {
-      // SỬA: Gửi event với transactionId để LiveKit biết transaction nào được confirm
-      window.dispatchEvent(
-        new CustomEvent('banking-transaction-confirmed', {
-          detail: {
-            status: 'confirmed',
-            transactionId: transactionId
-          }
-        })
-      )
-    } else {
-      // Xử lý thông thường cho chuyển khoản không từ metadata
+  const handleConfirm = () => {
+    const payloadData = {
+      recipientName,
+      accountNumber,
+      amount: Number(transferAmount),
+      description: transferDescription,
+      transactionId
+    }
+
+    window.dispatchEvent(
+      new CustomEvent('banking-transaction-confirmed', {
+        detail: {
+          status: 'confirmed',
+          ...payloadData
+        }
+      })
+    )
+
+    if (onAction) {
       onAction({
         type: 'TRIGGER_ACTION',
         flowId,
         payload: {
           actionName: 'confirmTransfer',
-          data: {
-            recipientName: recipient.name,
-            amount
-          }
+          data: payloadData
         }
       })
     }
 
     if (onSetInputMessage) {
       onSetInputMessage(
-        `Xác nhận chuyển khoản cho ${recipient.name} số tiền ${formatCurrency(amount)}`
+        `Xác nhận chuyển khoản cho ${recipientName} số tài khoản ${accountNumber} số tiền ${formatCurrency(transferAmount)}${transferDescription ? `, nội dung: ${transferDescription}` : ''}`
       )
     }
   }
@@ -67,28 +87,40 @@ export default function TransferWidgetComponent({
           </div>
 
           <div className='space-y-2 text-sm'>
-            <div className='flex justify-between'>
-              <span className='text-gray-500'>Người nhận:</span>
-              <span className='font-medium'>{recipient.name}</span>
+            <RecipientInput
+              value={recipientName}
+              setValue={setRecipientName}
+              setAccountNumber={setAccountNumber}
+            />
+            <div className='flex justify-between items-center gap-2'>
+              <span className='text-gray-500'>Số tài khoản:</span>
+              <input
+                className='flex-1 border rounded px-2 py-1 text-right'
+                value={accountNumber}
+                onChange={(e) => setAccountNumber(e.target.value)}
+                placeholder='Số tài khoản'
+              />
             </div>
-            {recipient.accountNumber && (
-              <div className='flex justify-between'>
-                <span className='text-gray-500'>Số tài khoản:</span>
-                <span className='font-medium'>{recipient.accountNumber}</span>
-              </div>
-            )}
-            <div className='flex justify-between'>
+            <div className='flex justify-between items-center gap-2'>
               <span className='text-gray-500'>Số tiền:</span>
-              <span className='font-medium text-blue-600'>
-                {formatCurrency(amount)}
-              </span>
+              <input
+                type='number'
+                min={0}
+                className='flex-1 border rounded px-2 py-1 text-right'
+                value={transferAmount}
+                onChange={(e) => setTransferAmount(e.target.value)}
+                placeholder='Số tiền'
+              />
             </div>
-            {description && (
-              <div className='flex justify-between'>
-                <span className='text-gray-500'>Nội dung:</span>
-                <span>{description}</span>
-              </div>
-            )}
+            <div className='flex justify-between items-center gap-2'>
+              <span className='text-gray-500'>Nội dung:</span>
+              <input
+                className='flex-1 border rounded px-2 py-1 text-right'
+                value={transferDescription}
+                onChange={(e) => setTransferDescription(e.target.value)}
+                placeholder='Nội dung chuyển khoản'
+              />
+            </div>
           </div>
 
           <div className='pt-2 flex gap-2'>
@@ -155,6 +187,61 @@ export default function TransferWidgetComponent({
 
   // Default fallback
   return null
+}
+
+function RecipientInput({ value, setValue, setAccountNumber }) {
+  const [recipients, setRecipients] = useState([])
+  const [suggestions, setSuggestions] = useState([])
+
+  useEffect(() => {
+    getSavedRecipients().then(setRecipients)
+  }, [])
+
+  useEffect(() => {
+    if (value.length > 0) {
+      setSuggestions(
+        recipients.filter(
+          (r) =>
+            r.nickname.toLowerCase().includes(value.toLowerCase()) ||
+            r.recipient_name.toLowerCase().includes(value.toLowerCase())
+        )
+      )
+    } else {
+      setSuggestions([])
+    }
+  }, [value, recipients])
+
+  return (
+    <div className='flex justify-between items-center gap-2'>
+      <span className='text-gray-500'>Người nhận:</span>
+      <div className='flex-1 relative'>
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder='Nhập tên người nhận'
+          className='w-full border rounded px-2 py-1'
+          autoComplete='off'
+        />
+        {suggestions.length > 0 && (
+          <ul className='absolute left-0 right-0 z-10 border rounded bg-white max-h-40 overflow-y-auto'>
+            {suggestions.map((r) => (
+              <li
+                key={r.id}
+                onClick={() => {
+                  setValue(r.recipient_name)
+                  setAccountNumber(r.account_number)
+                  setSuggestions([])
+                }}
+                className='cursor-pointer px-2 py-1 hover:bg-gray-100'
+              >
+                {r.recipient_name} ({r.nickname}) - {r.account_number}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
 }
 
 // Add PropTypes validation
