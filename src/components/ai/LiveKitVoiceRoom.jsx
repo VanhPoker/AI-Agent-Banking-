@@ -445,7 +445,11 @@ function VoiceAssistantWidget({
     const handleAccountSelection = (event) => {
       const selectedAccount = event.detail
       if (selectedAccount && send) {
-        send(`Chuyển cho stk ${selectedAccount.receiver_account_number}`)
+        // Gửi đúng message sang LiveKit
+        send(
+          selectedAccount.message ||
+            `Chuyển cho stk ${selectedAccount.receiver_account_number}`
+        )
       }
     }
     window.addEventListener('livekit-account-selected', handleAccountSelection)

@@ -57,17 +57,30 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
   const handleAccountAction = (account, actionType) => {
     console.log(`Account ${actionType} clicked:`, account)
 
-    onAction({
-      type: 'TRIGGER_ACTION',
-      flowId,
-      payload: {
-        actionName: `account${actionType.charAt(0).toUpperCase() + actionType.slice(1)}`,
-        data: {
-          account: account,
-          actionType: actionType
+    if (actionType === 'transfer') {
+      // Gửi sự kiện sang LiveKit
+      window.dispatchEvent(
+        new CustomEvent('livekit-account-selected', {
+          detail: {
+            ...account,
+            message: `Chuyen khoang bang tai khoan ${account.account_number}`
+          }
+        })
+      )
+    }
+
+    onAction &&
+      onAction({
+        type: 'TRIGGER_ACTION',
+        flowId,
+        payload: {
+          actionName: `account${actionType.charAt(0).toUpperCase() + actionType.slice(1)}`,
+          data: {
+            account: account,
+            actionType: actionType
+          }
         }
-      }
-    })
+      })
   }
 
   if (!accounts || accounts.length === 0) {
@@ -119,15 +132,6 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
               </div>
 
               <div className='flex gap-2 mt-3'>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='flex-1 text-xs'
-                  onClick={() => handleAccountAction(account, 'view')}
-                >
-                  <Eye className='w-3 h-3 mr-1' />
-                  Xem chi tiết
-                </Button>
                 <Button
                   size='sm'
                   className='flex-1 text-xs bg-blue-500 hover:bg-blue-600'
