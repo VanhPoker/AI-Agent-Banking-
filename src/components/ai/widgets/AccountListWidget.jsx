@@ -65,7 +65,7 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
         new CustomEvent('livekit-account-selected', {
           detail: {
             ...account,
-            message: `Toi muon Chuyen khoan voi ${account.account_number}`
+            message: `Tôi muốn chuyển khoản bằng tài khoản ${account.account_number} , type: ${account.type}`
           }
         })
       )
