@@ -91,30 +91,30 @@ export default function TransferWidgetComponent({
               setValue={setRecipientName}
               setAccountNumber={setAccountNumber}
             />
-            <div className='flex justify-between items-center gap-2'>
-              <span className='text-gray-500'>Số tài khoản:</span>
+            <div className='flex items-center gap-2'>
+              <span className='text-gray-500 w-32'>Số tài khoản:</span>
               <input
-                className='flex-1 border rounded px-2 py-1 text-right'
+                className='flex-1 border rounded px-2 py-1 text-right w-full'
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
                 placeholder='Số tài khoản'
               />
             </div>
-            <div className='flex justify-between items-center gap-2'>
-              <span className='text-gray-500'>Số tiền:</span>
+            <div className='flex items-center gap-2'>
+              <span className='text-gray-500 w-32'>Số tiền:</span>
               <input
                 type='number'
                 min={0}
-                className='flex-1 border rounded px-2 py-1 text-right'
+                className='flex-1 border rounded px-2 py-1 text-right w-full'
                 value={transferAmount}
                 onChange={(e) => setTransferAmount(e.target.value)}
                 placeholder='Số tiền'
               />
             </div>
-            <div className='flex justify-between items-center gap-2'>
-              <span className='text-gray-500'>Nội dung:</span>
+            <div className='flex items-center gap-2'>
+              <span className='text-gray-500 w-32'>Nội dung:</span>
               <input
-                className='flex-1 border rounded px-2 py-1 text-right'
+                className='flex-1 border rounded px-2 py-1 text-right w-full'
                 value={transferDescription}
                 onChange={(e) => setTransferDescription(e.target.value)}
                 placeholder='Nội dung chuyển khoản'
@@ -211,8 +211,8 @@ function RecipientInput({ value, setValue, setAccountNumber }) {
   }, [value, recipients])
 
   return (
-    <div className='flex justify-between items-center gap-2'>
-      <span className='text-gray-500'>Người nhận:</span>
+    <div className='flex items-center gap-2'>
+      <span className='text-gray-500 w-32'>Người nhận:</span>
       <div className='flex-1 relative'>
         <input
           value={value}
