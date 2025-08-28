@@ -70,14 +70,6 @@ export default function AIChat() {
       const randomSuggestion =
         suggestions[Math.floor(Math.random() * suggestions.length)]
 
-      addMessage({
-        id: `proactive-${Date.now()}`,
-        sender: 'ai',
-        type: 'text',
-        content: '💡 **Gợi ý:** ' + randomSuggestion.trigger,
-        timestamp: new Date()
-      })
-
       processUserInput(randomSuggestion.trigger, 'PROACTIVE')
     }
   }

@@ -410,20 +410,13 @@ function VoiceAssistantWidget({
   // Xử lý sự kiện banking-transaction-confirmed
   useEffect(() => {
     const handleTransactionConfirm = (event) => {
-      const { status, transactionId } = event.detail
-      console.log('Banking transaction confirmed:', event.detail)
+      const detail = event.detail
+      console.log('Banking transaction confirmed:', detail)
 
-      const transaction = pendingTransactions.current.get(transactionId)
-      if (transaction && send) {
-        // SỬA: Gửi "xác nhận" qua useChat send() thay vì Chat API
-        send('xác nhận')
-
-        console.log(
-          `Sent "xác nhận" via useChat for transaction ${transactionId}`
-        )
-
-        // KHÔNG xóa transaction ở đây, chờ nhận doneTransaction
-        // pendingTransactions.current.delete(transactionId);
+      if (send) {
+        // Gửi toàn bộ thông tin giao dịch sang LiveKit
+        send(JSON.stringify(detail))
+        console.log('Sent transaction detail via useChat:', detail)
       }
     }
 

@@ -52,6 +52,7 @@ export default function TransferWidgetComponent({
       new CustomEvent('banking-transaction-confirmed', {
         detail: {
           status: 'confirmed',
+          more: ' Nếu đã đủ thông tin thì xác nhận chuyển luôn',
           ...payloadData
         }
       })
@@ -69,9 +70,7 @@ export default function TransferWidgetComponent({
     }
 
     if (onSetInputMessage) {
-      onSetInputMessage(
-        `Xác nhận chuyển khoản cho ${recipientName} số tài khoản ${accountNumber} số tiền ${formatCurrency(transferAmount)}${transferDescription ? `, nội dung: ${transferDescription}` : ''}`
-      )
+      onSetInputMessage(``)
     }
   }
 
