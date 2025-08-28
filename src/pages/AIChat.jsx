@@ -979,16 +979,30 @@ export default function AIChat() {
               resetProactiveTimer()
             }}
             className='flex-1 bg-white/90'
-            disabled={isLoading}
+            disabled={
+              isLoading ||
+              voiceState === 'thinking' ||
+              voiceState === 'speaking'
+            }
           />
           <Button
             onClick={() => handleSendMessage()}
-            disabled={!inputMessage.trim() || isLoading}
+            disabled={
+              !inputMessage.trim() ||
+              isLoading ||
+              voiceState === 'thinking' ||
+              voiceState === 'speaking'
+            }
             className='gold-gradient text-white px-6'
           >
             <Send className='w-5 h-5' />
           </Button>
         </div>
+        {(voiceState === 'thinking' || voiceState === 'speaking') && (
+          <div className='text-sm text-gray-500 px-1 pt-1'>
+            Bạn cần đợi AI xử lý và trả lời mới có thể gửi tin nhắn.
+          </div>
+        )}
       </footer>
     </div>
   )
