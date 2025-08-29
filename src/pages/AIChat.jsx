@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { createPageUrl } from '@/utils'
 
 import WidgetRenderer from '@/components/ai/WidgetRenderer'
+import EkycCameraWidget from '@/components/ai/widgets/EkycCameraWidget'
 
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom'
 export default function AIChat() {
@@ -16,6 +17,7 @@ export default function AIChat() {
   const [inputMessage, setInputMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [isVoiceConnected, setIsVoiceConnected] = useState(false)
+  const [showEkycPopup, setShowEkycPopup] = useState(false)
   const messagesEndRef = useRef(null)
   const messagesRef = useRef(messages)
   const actionManagerRef = useRef(null)
@@ -23,6 +25,7 @@ export default function AIChat() {
   const proactiveTimer = useRef(null)
   const sendVoiceChatMessageRef = useRef(null)
   const lastTranscriptRef = useRef({ text: '', timestamp: 0 })
+  const ekycResolveRef = useRef(null)
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
     const handleShowInvoiceList = (event) => {
@@ -73,6 +76,7 @@ export default function AIChat() {
     lastTranscriptRef.current = { text: content, timestamp: now }
     addMessage(transcriptMessage)
   }
+
   const resetProactiveTimer = () => {
     clearTimeout(proactiveTimer.current)
     proactiveTimer.current = setTimeout(() => {
@@ -617,24 +621,8 @@ export default function AIChat() {
   // EKYC Widget
   useEffect(() => {
     const handleShowEkycWidget = (event) => {
-      const { resolve } = event.detail
-      const flowId = `ekyc-flow-${Date.now()}`
-      // Hàm xóa widget khỏi messages
-      const removeSelf = () => {
-        setMessages((prev) => prev.filter((msg) => msg.flowId !== flowId))
-      }
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: flowId,
-          type: 'widget',
-          sender: 'ai',
-          widgetType: 'ekycCamera',
-          flowId,
-          state: { resolve, removeSelf },
-          timestamp: new Date()
-        }
-      ])
+      ekycResolveRef.current = event.detail.resolve
+      setShowEkycPopup(true)
     }
     window.addEventListener('livekit-show-ekyc-widget', handleShowEkycWidget)
     return () =>
@@ -643,6 +631,17 @@ export default function AIChat() {
         handleShowEkycWidget
       )
   }, [])
+
+  // Hàm xử lý khi chụp xong
+  const handleEkycDone = (result) => {
+    setShowEkycPopup(false)
+    if (ekycResolveRef.current) {
+      ekycResolveRef.current(
+        JSON.stringify({ ekycResult: 'success', ...result })
+      )
+      ekycResolveRef.current = null
+    }
+  }
 
   // THÊM: Xử lý event hiển thị hóa đơn chưa thanh toán
 
@@ -1004,6 +1003,21 @@ export default function AIChat() {
           </div>
         )}
       </footer>
+
+      {/* Popup EKYC Camera */}
+      {showEkycPopup && (
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
+          <div className='bg-white rounded-xl shadow-lg p-0 max-w-md w-full relative'>
+            <button
+              className='absolute top-2 right-2 text-gray-500 hover:text-red-500'
+              onClick={() => setShowEkycPopup(false)}
+            >
+              ×
+            </button>
+            <EkycCameraWidget onDone={handleEkycDone} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

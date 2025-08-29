@@ -4,7 +4,7 @@ import UserInfoWidget from './widgets/UserInfoWidget'
 import AccountDetailWidget from './widgets/AccountDetailWidget'
 import TransactionHistoryWidget from './widgets/TransactionHistoryWidget'
 import OtpInputWidget from './widgets/OtpInputWidget'
-import EkycCameraWidget from './widgets/EkycCameraWidget'
+// import EkycCameraWidget from './widgets/EkycCameraWidget'
 import InvoiceDetailWidget from './widgets/InvoiceDetailWidget'
 import PaidInvoiceWidget from './widgets/PaidInvoiceWidget'
 import AccountChoiceWidget from './widgets/AccountChoiceWidget'
@@ -84,18 +84,18 @@ export default function WidgetRenderer({
             }
           />
         )
-      case 'ekycCamera':
-        return (
-          <EkycCameraWidget
-            state={state}
-            onDone={() => {
-              state.resolve &&
-                state.resolve(JSON.stringify({ ekycResult: 'success' }))
-              // Gọi callback xóa widget nếu có
-              if (state.removeSelf) state.removeSelf()
-            }}
-          />
-        )
+      // case 'ekycCamera':
+      //   return (
+      //     <EkycCameraWidget
+      //       state={state}
+      //       onDone={() => {
+      //         state.resolve &&
+      //           state.resolve(JSON.stringify({ ekycResult: 'success' }))
+      //         // Gọi callback xóa widget nếu có
+      //         if (state.removeSelf) state.removeSelf()
+      //       }}
+      //     />
+      //   )
       case 'invoiceList':
         return (
           <InvoiceListWidget
