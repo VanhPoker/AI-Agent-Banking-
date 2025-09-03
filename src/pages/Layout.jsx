@@ -22,22 +22,23 @@ const Layout = ({ children, currentPageName }) => {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // Đổi tên tiếng Việt
   const menuItems = [
-    { name: 'Dashboard', icon: Home, path: '/' },
-    { name: 'AIChat', icon: MessageSquare, path: '/AIChat' },
-    { name: 'Cards', icon: CreditCard, path: '/Cards' },
-    { name: 'Transfer', icon: ArrowLeftRight, path: '/Transfer' },
-    { name: 'Payment', icon: DollarSign, path: '/Payment' },
-    { name: 'QRPay', icon: QrCode, path: '/QRPay' },
-    { name: 'Topup', icon: RefreshCw, path: '/Topup' },
-    { name: 'History', icon: History, path: '/History' },
-    { name: 'Analytics', icon: BarChart3, path: '/Analytics' },
-    { name: 'Reports', icon: PieChart, path: '/Reports' },
-    { name: 'Savings', icon: PiggyBank, path: '/Savings' },
-    { name: 'Exchange', icon: ArrowLeftRight, path: '/Exchange' },
-    { name: 'Notifications', icon: Bell, path: '/Notifications' },
-    { name: 'Profile', icon: User, path: '/Profile' },
-    { name: 'Settings', icon: Settings, path: '/Settings' }
+    { name: 'Trang chủ', icon: Home, path: '/' },
+    { name: 'Trợ lý AI', icon: MessageSquare, path: '/AIChat' },
+    { name: 'Thẻ', icon: CreditCard, path: '/Cards' },
+    { name: 'Chuyển khoản', icon: ArrowLeftRight, path: '/Transfer' },
+    { name: 'Thanh toán', icon: DollarSign, path: '/Payment' },
+    { name: 'QR Pay', icon: QrCode, path: '/QRPay' },
+    { name: 'Nạp tiền', icon: RefreshCw, path: '/Topup' },
+    { name: 'Lịch sử', icon: History, path: '/History' },
+    { name: 'Phân tích', icon: BarChart3, path: '/Analytics' },
+    { name: 'Báo cáo', icon: PieChart, path: '/Reports' },
+    { name: 'Tiết kiệm', icon: PiggyBank, path: '/Savings' },
+    { name: 'Quy đổi', icon: ArrowLeftRight, path: '/Exchange' },
+    { name: 'Thông báo', icon: Bell, path: '/Notifications' },
+    { name: 'Tài khoản', icon: User, path: '/Profile' },
+    { name: 'Cài đặt', icon: Settings, path: '/Settings' }
   ]
 
   const isActive = (path) => {
@@ -51,7 +52,15 @@ const Layout = ({ children, currentPageName }) => {
       {/* Header */}
       <header className='bg-white shadow-sm border-b'>
         <div className='flex items-center justify-between px-6 py-4'>
-          <h1 className='text-2xl font-bold text-gray-900'>Banking App</h1>
+          <div className='flex items-center gap-3'>
+            <img
+              src='/logo/icon-pvcombank.png'
+              alt='PVcomBank Logo'
+              className='h-10 w-10'
+              style={{ objectFit: 'contain' }}
+            />
+            <h1 className='text-2xl font-bold text-gray-900'>PVcomBank</h1>
+          </div>
           <div className='flex items-center space-x-4'>
             <UserMenu />
           </div>

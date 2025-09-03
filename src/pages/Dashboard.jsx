@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom'
 import { createPageUrl } from '@/utils'
 import { useUserAccounts } from '@/hooks/useUserAccounts'
 import { useToast } from '@/components/ui/use-toast'
+import pvcombankLogo from '/logo/icon-pvcombank.png' // Đảm bảo file logo nằm trong public/logo/
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -84,9 +85,19 @@ export default function Dashboard() {
         {/* Welcome Section */}
         <div className='mb-8'>
           <div className='flex items-center justify-between mb-4'>
-            <div>
-              <h1 className='text-2xl font-bold text-gray-900'>Xin chào! 👋</h1>
-              <p className='text-gray-600'>Chào mừng trở lại với PVCombank</p>
+            <div className='flex items-center gap-3'>
+              <img
+                src={pvcombankLogo}
+                alt='PVcomBank Logo'
+                className='h-10 w-10'
+                style={{ objectFit: 'contain' }}
+              />
+              <div>
+                <h1 className='text-2xl font-bold text-gray-900'>
+                  Xin chào! 👋
+                </h1>
+                <p className='text-gray-600'>Chào mừng trở lại với PVCombank</p>
+              </div>
             </div>
             <div className='flex items-center gap-3'>
               <Button
