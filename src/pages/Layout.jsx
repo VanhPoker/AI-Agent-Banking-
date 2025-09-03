@@ -29,7 +29,14 @@ const Layout = ({ children, currentPageName }) => {
     { name: 'Thẻ', icon: CreditCard, path: '/Cards' },
     { name: 'Chuyển khoản', icon: ArrowLeftRight, path: '/Transfer' },
     { name: 'Thanh toán', icon: DollarSign, path: '/Payment' },
+    { name: 'QR Pay', icon: QrCode, path: '/QRPay' },
+    { name: 'Nạp tiền', icon: RefreshCw, path: '/Topup' },
     { name: 'Lịch sử', icon: History, path: '/History' },
+    { name: 'Phân tích', icon: BarChart3, path: '/Analytics' },
+    { name: 'Báo cáo', icon: PieChart, path: '/Reports' },
+    { name: 'Tiết kiệm', icon: PiggyBank, path: '/Savings' },
+    { name: 'Quy đổi', icon: ArrowLeftRight, path: '/Exchange' },
+    { name: 'Thông báo', icon: Bell, path: '/Notifications' },
     { name: 'Tài khoản', icon: User, path: '/Profile' },
     { name: 'Cài đặt', icon: Settings, path: '/Settings' }
   ]
