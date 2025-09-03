@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Check, ArrowRight, Loader2 } from 'lucide-react'
+import { Check, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react'
 import PropTypes from 'prop-types'
 import { getSavedRecipients } from '@/integrations/supabase/userService'
 
@@ -22,6 +22,7 @@ export default function TransferWidgetComponent({
   const [transferDescription, setTransferDescription] = useState(
     description || ''
   )
+  const [showFullAccount, setShowFullAccount] = useState(false)
 
   // Khi prop thay đổi (LiveKit gửi data mới), cập nhật input
   useEffect(() => {
@@ -93,12 +94,34 @@ export default function TransferWidgetComponent({
             />
             <div className='flex items-center gap-2'>
               <span className='text-gray-500 w-32'>Số tài khoản:</span>
-              <input
-                className='flex-1 border rounded px-2 py-1 text-right w-full'
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value)}
-                placeholder='Số tài khoản'
-              />
+              <div className='flex-1 flex items-center'>
+                <input
+                  className='flex-1 border rounded px-2 py-1 text-right w-full'
+                  value={
+                    showFullAccount
+                      ? accountNumber
+                      : accountNumber
+                        ? `****${accountNumber.slice(-4)}`
+                        : ''
+                  }
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  placeholder='Số tài khoản'
+                  type={showFullAccount ? 'text' : 'password'}
+                  style={{ fontFamily: 'monospace' }}
+                />
+                <button
+                  type='button'
+                  className='ml-1'
+                  onClick={() => setShowFullAccount((v) => !v)}
+                  tabIndex={-1}
+                >
+                  {showFullAccount ? (
+                    <EyeOff className='w-4 h-4 text-gray-500' />
+                  ) : (
+                    <Eye className='w-4 h-4 text-gray-500' />
+                  )}
+                </button>
+              </div>
             </div>
             <div className='flex items-center gap-2'>
               <span className='text-gray-500 w-32'>Số tiền:</span>

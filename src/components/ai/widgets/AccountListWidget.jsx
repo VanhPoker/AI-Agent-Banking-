@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CreditCard, Eye, Send } from 'lucide-react'
+import { CreditCard, Eye, EyeOff, Send } from 'lucide-react'
 import PropTypes from 'prop-types'
 
 export default function AccountListWidget({ state = {}, onAction, flowId }) {
   const { accounts = [], action = 'showAll' } = state
 
   const [pendingAccounts, setPendingAccounts] = useState([])
+  const [showFullAccount, setShowFullAccount] = useState({})
 
   console.log('🏦 AccountListWidget rendered:', {
     flowId,
@@ -97,6 +98,13 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
     )
   }
 
+  const toggleShowAccount = (account_number) => {
+    setShowFullAccount((prev) => ({
+      ...prev,
+      [account_number]: !prev[account_number]
+    }))
+  }
+
   if (!accounts || accounts.length === 0) {
     return (
       <Card className='p-4 bg-yellow-50 border border-yellow-200 w-full max-w-md'>
@@ -142,8 +150,25 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
                     {account.currency_type || 'VND'}
                   </span>
                 </div>
-                <div className='text-xs text-gray-600 mb-1'>
-                  Số tài khoản: <b>{account.account_number}</b>
+                <div className='text-xs text-gray-600 mb-1 flex items-center gap-2'>
+                  Số tài khoản:{' '}
+                  <b>
+                    {showFullAccount[account.account_number]
+                      ? account.account_number
+                      : `****${account.account_number.slice(-4)}`}
+                  </b>
+                  <button
+                    type='button'
+                    className='ml-1'
+                    onClick={() => toggleShowAccount(account.account_number)}
+                    tabIndex={-1}
+                  >
+                    {showFullAccount[account.account_number] ? (
+                      <EyeOff className='w-4 h-4 text-gray-500' />
+                    ) : (
+                      <Eye className='w-4 h-4 text-gray-500' />
+                    )}
+                  </button>
                 </div>
                 <div className='text-right'>
                   <p className='text-lg font-bold'>
