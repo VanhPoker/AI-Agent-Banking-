@@ -299,7 +299,7 @@ function VoiceAssistantWidget({
   const handleEkycDone = () => {
     setShowEkycWidget(false)
     if (ekycResolve) {
-      ekycResolve(JSON.stringify({ ekycResult: 'ekyc thành công' }))
+      ekycResolve(JSON.stringify({ ekycResult: 'success' }))
       setEkycResolve(null)
     }
   }
