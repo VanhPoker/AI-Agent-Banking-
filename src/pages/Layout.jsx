@@ -71,15 +71,22 @@ const Layout = ({ children, currentPageName }) => {
             <div className='space-y-2'>
               {menuItems.map((item) => {
                 const Icon = item.icon
+                // Disable các nút QR Pay và Quy đổi
+                const isDisabled =
+                  item.name === 'QR Pay' ||
+                  item.name === 'Quy đổi' ||
+                  item.name === 'Chuyển khoản' ||
+                  item.name === 'Thanh toán'
                 return (
                   <button
                     key={item.name}
-                    onClick={() => navigate(item.path)}
+                    onClick={() => !isDisabled && navigate(item.path)}
+                    disabled={isDisabled}
                     className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-colors ${
                       isActive(item.path)
                         ? 'bg-blue-50 text-blue-700 border-r-4 border-blue-700'
                         : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                    }`}
+                    } ${isDisabled ? 'opacity-50 cursor-not-allowed hover:bg-white hover:text-gray-400' : ''}`}
                   >
                     <Icon className='h-5 w-5' />
                     <span className='font-medium'>{item.name}</span>
