@@ -634,12 +634,10 @@ export default function AIChat() {
   }, [])
 
   // Hàm xử lý khi chụp xong
-  const handleEkycDone = (result) => {
+  const handleEkycDone = () => {
     setShowEkycPopup(false)
     if (ekycResolveRef.current) {
-      ekycResolveRef.current(
-        JSON.stringify({ ekycResult: 'success', ...result })
-      )
+      ekycResolveRef.current('ekyc thành công')
       ekycResolveRef.current = null
     }
   }
