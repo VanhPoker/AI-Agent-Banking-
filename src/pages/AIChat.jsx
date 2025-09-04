@@ -34,6 +34,9 @@ export default function AIChat() {
   // THÊM state cho user streaming
   const [currentUserMessage, setCurrentUserMessage] = useState('')
 
+  // THÊM state để track pending lk.transcription
+  const [pendingLkTranscript, setPendingLkTranscript] = useState(null)
+
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
     const handleShowInvoiceList = (event) => {
@@ -79,49 +82,17 @@ export default function AIChat() {
 
     // PHÂN BIỆT: Từ TranscriptionTile (streaming) vs từ lk.transcription (add message)
     if (source === 'lk.transcription') {
-      console.log('📨 Adding message from lk.transcription:', content)
+      console.log('📨 Processing message from lk.transcription:', content)
 
-      // THÊM: Check duplicate theo content
-      const contentKey = `${sender}-${content}`
-      const now = Date.now()
-
-      if (processedTranscriptContent.has(contentKey)) {
-        const lastTime = processedTranscriptContent.get(contentKey)
-        if (now - lastTime < 3000) {
-          // 3 seconds window
-          console.log('⏭️ Skipping duplicate transcript content:', contentKey)
-          return
-        }
-      }
-
-      // Cập nhật timestamp
-      setProcessedTranscriptContent(
-        (prev) => new Map([...prev, [contentKey, now]])
-      )
-
-      // Tạo unique message ID
-      const messageId =
-        id ||
-        `transcript-${sender}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-
-      // KIỂM TRA: Đã xử lý message ID này chưa
-      if (processedTranscriptIds.has(messageId)) {
-        console.log('⏭️ Skipping duplicate message ID:', messageId)
+      // KIỂM TRA: Nếu đang có streaming text từ cùng sender
+      if (sender === 'ai' && currentAgentMessage) {
+        console.log('⏳ Pending lk.transcription until streaming reset')
+        setPendingLkTranscript(transcriptMessage)
         return
       }
 
-      if (content.trim()) {
-        // Đánh dấu đã xử lý
-        setProcessedTranscriptIds((prev) => new Set([...prev, messageId]))
-
-        addMessage({
-          id: messageId,
-          type: 'text',
-          sender: sender,
-          content: content,
-          timestamp: new Date()
-        })
-      }
+      // Nếu không có streaming, process ngay
+      processLkTranscriptionMessage(transcriptMessage)
       return
     }
 
@@ -166,6 +137,66 @@ export default function AIChat() {
     }
   }
 
+  // THÊM: Effect để xử lý pending lk.transcription khi streaming reset
+  useEffect(() => {
+    if (!currentAgentMessage && pendingLkTranscript) {
+      console.log(
+        '✅ Processing pending lk.transcription after streaming reset'
+      )
+      processLkTranscriptionMessage(pendingLkTranscript)
+      setPendingLkTranscript(null)
+    }
+  }, [currentAgentMessage, pendingLkTranscript])
+
+  // THÊM: Function để xử lý lk.transcription message
+  const processLkTranscriptionMessage = (transcriptMessage) => {
+    const { content, sender, id } = transcriptMessage
+
+    console.log('📨 Adding message from lk.transcription:', content)
+
+    // THÊM: Check duplicate theo content
+    const contentKey = `${sender}-${content}`
+    const now = Date.now()
+
+    if (processedTranscriptContent.has(contentKey)) {
+      const lastTime = processedTranscriptContent.get(contentKey)
+      if (now - lastTime < 3000) {
+        // 3 seconds window
+        console.log('⏭️ Skipping duplicate transcript content:', contentKey)
+        return
+      }
+    }
+
+    // Cập nhật timestamp
+    setProcessedTranscriptContent(
+      (prev) => new Map([...prev, [contentKey, now]])
+    )
+
+    // Tạo unique message ID
+    const messageId =
+      id ||
+      `transcript-${sender}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+
+    // KIỂM TRA: Đã xử lý message ID này chưa
+    if (processedTranscriptIds.has(messageId)) {
+      console.log('⏭️ Skipping duplicate message ID:', messageId)
+      return
+    }
+
+    if (content.trim()) {
+      // Đánh dấu đã xử lý
+      setProcessedTranscriptIds((prev) => new Set([...prev, messageId]))
+
+      addMessage({
+        id: messageId,
+        type: 'text',
+        sender: sender,
+        content: content,
+        timestamp: new Date()
+      })
+    }
+  }
+
   // THÊM: Reset streaming text khi voice state thay đổi
   useEffect(() => {
     console.log('🔊 Voice state changed to:', voiceState)
@@ -180,19 +211,6 @@ export default function AIChat() {
       }
     }
   }, [voiceState])
-
-  // THÊM: Cleanup streaming text sau khoảng thời gian không hoạt động
-  useEffect(() => {
-    if (currentAgentMessage) {
-      const cleanupTimer = setTimeout(() => {
-        console.log('🧹 Auto-cleanup agent streaming text after timeout')
-        setCurrentAgentMessage('')
-        setStreamingMessageId(null)
-      }, 5000) // 5 seconds timeout
-
-      return () => clearTimeout(cleanupTimer)
-    }
-  }, [currentAgentMessage])
 
   useEffect(() => {
     if (currentUserMessage) {
