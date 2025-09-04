@@ -27,6 +27,10 @@ export default function AIChat() {
   const sendVoiceChatMessageRef = useRef(null)
   const lastTranscriptRef = useRef({ text: '', timestamp: 0 })
   const ekycResolveRef = useRef(null)
+  // THÊM state để track streaming message
+  const [currentAgentMessage, setCurrentAgentMessage] = useState('')
+  const [streamingMessageId, setStreamingMessageId] = useState(null)
+
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
     const handleShowInvoiceList = (event) => {
@@ -62,7 +66,7 @@ export default function AIChat() {
   const handleTranscriptMessage = (transcriptMessage) => {
     const now = Date.now()
     const DEDUPLICATION_WINDOW_MS = 500
-    const { content } = transcriptMessage
+    const { content, isFinal } = transcriptMessage
 
     // Kiểm tra trùng lặp
     if (
@@ -70,12 +74,31 @@ export default function AIChat() {
       now - lastTranscriptRef.current.timestamp < DEDUPLICATION_WINDOW_MS
     ) {
       console.log(`[AIChat - Duplicate] Bỏ qua transcript: "${content}"`)
-      return // Bỏ qua nếu trùng lặp
+      return
     }
 
-    // Nếu không trùng lặp, cập nhật ref và thêm tin nhắn
     lastTranscriptRef.current = { text: content, timestamp: now }
-    addMessage(transcriptMessage)
+
+    if (isFinal) {
+      // KHI FINAL: Thêm message chính thức và reset streaming
+      if (content.trim()) {
+        addMessage({
+          id: `agent-transcript-${Date.now()}`,
+          type: 'text',
+          sender: 'ai',
+          content: content,
+          timestamp: new Date()
+        })
+      }
+      setCurrentAgentMessage('') // Reset streaming message
+      setStreamingMessageId(null)
+    } else {
+      // KHI CHƯA FINAL: Chỉ cập nhật streaming message
+      setCurrentAgentMessage(content)
+      if (!streamingMessageId) {
+        setStreamingMessageId(`streaming-${Date.now()}`)
+      }
+    }
   }
 
   const resetProactiveTimer = () => {
@@ -930,6 +953,31 @@ export default function AIChat() {
         />
 
         <AnimatePresence>{messages.map(renderMessage)}</AnimatePresence>
+
+        {/* THÊM: Hiển thị streaming text từ agent (khi chưa final) */}
+        {currentAgentMessage && (
+          <motion.div
+            key='agent-streaming'
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className='flex gap-3 mb-4'
+          >
+            <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0'>
+              <Bot className='w-4 h-4 text-white' />
+            </div>
+            <div className='max-w-xs lg:max-w-md'>
+              <div className='rounded-2xl p-3 bg-white shadow-sm'>
+                <div className='whitespace-pre-wrap text-sm'>
+                  {currentAgentMessage}
+                  {/* Cursor nhấp nháy để thấy đang typing */}
+                  <span className='inline-block w-2 h-4 bg-gray-400 ml-1 animate-pulse'></span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Existing loading indicator */}
         {isLoading && (
           <motion.div
             initial={{ opacity: 0 }}

@@ -210,7 +210,7 @@ export default function LiveKitVoiceRoom({
         onDisconnected={handleDisconnect}
         style={{ height: 'auto' }}
       >
-        <AgentTranscriptionTile />
+        <AgentTranscriptionTile onAgentTranscript={onTranscriptReceived} />
         <VoiceAssistantWidget
           onDisconnect={handleDisconnect}
           onMessageReceived={messageCallbackRef.current}
