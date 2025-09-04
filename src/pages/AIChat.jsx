@@ -98,7 +98,7 @@ export default function AIChat() {
         setTimeout(() => {
           console.log('✅ Processing delayed lk.transcription message')
           processLkTranscriptionMessage(transcriptMessage)
-        }, 2000) // 2500ms delay
+        }, 2000) // 300ms delay
 
         return
       }
@@ -135,7 +135,7 @@ export default function AIChat() {
         setTimeout(() => {
           setCurrentAgentMessage('')
           setStreamingMessageId(null)
-        }, 0) // 200ms delay trước khi reset
+        }, 200) // 200ms delay trước khi reset
       } else {
         console.log('📺 AI streaming text:', content?.substring(0, 50))
         setCurrentAgentMessage(content)
