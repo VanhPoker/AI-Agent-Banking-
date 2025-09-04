@@ -31,6 +31,9 @@ export default function AIChat() {
   const [currentAgentMessage, setCurrentAgentMessage] = useState('')
   const [streamingMessageId, setStreamingMessageId] = useState(null)
 
+  // THÊM state cho user streaming
+  const [currentUserMessage, setCurrentUserMessage] = useState('')
+
   // Effect to keep messagesRef updated with the latest messages state
   useEffect(() => {
     const handleShowInvoiceList = (event) => {
@@ -63,12 +66,70 @@ export default function AIChat() {
   useEffect(() => {
     messagesRef.current = messages
   }, [messages])
+  const [processedTranscriptIds, setProcessedTranscriptIds] = useState(
+    new Set()
+  )
+  const [processedTranscriptContent, setProcessedTranscriptContent] = useState(
+    new Map()
+  )
   const handleTranscriptMessage = (transcriptMessage) => {
+    console.log('🔥 handleTranscriptMessage called with:', transcriptMessage)
+
+    const { content, isFinal, sender, source, id } = transcriptMessage
+
+    // PHÂN BIỆT: Từ TranscriptionTile (streaming) vs từ lk.transcription (add message)
+    if (source === 'lk.transcription') {
+      console.log('📨 Adding message from lk.transcription:', content)
+
+      // THÊM: Check duplicate theo content
+      const contentKey = `${sender}-${content}`
+      const now = Date.now()
+
+      if (processedTranscriptContent.has(contentKey)) {
+        const lastTime = processedTranscriptContent.get(contentKey)
+        if (now - lastTime < 3000) {
+          // 3 seconds window
+          console.log('⏭️ Skipping duplicate transcript content:', contentKey)
+          return
+        }
+      }
+
+      // Cập nhật timestamp
+      setProcessedTranscriptContent(
+        (prev) => new Map([...prev, [contentKey, now]])
+      )
+
+      // Tạo unique message ID
+      const messageId =
+        id ||
+        `transcript-${sender}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+
+      // KIỂM TRA: Đã xử lý message ID này chưa
+      if (processedTranscriptIds.has(messageId)) {
+        console.log('⏭️ Skipping duplicate message ID:', messageId)
+        return
+      }
+
+      if (content.trim()) {
+        // Đánh dấu đã xử lý
+        setProcessedTranscriptIds((prev) => new Set([...prev, messageId]))
+
+        addMessage({
+          id: messageId,
+          type: 'text',
+          sender: sender,
+          content: content,
+          timestamp: new Date()
+        })
+      }
+      return
+    }
+
+    // XỬ LÝ STREAMING từ TranscriptionTile (không add message)
     const now = Date.now()
     const DEDUPLICATION_WINDOW_MS = 500
-    const { content, isFinal } = transcriptMessage
 
-    // Kiểm tra trùng lặp
+    // Kiểm tra trùng lặp cho streaming
     if (
       content === lastTranscriptRef.current.text &&
       now - lastTranscriptRef.current.timestamp < DEDUPLICATION_WINDOW_MS
@@ -79,24 +140,28 @@ export default function AIChat() {
 
     lastTranscriptRef.current = { text: content, timestamp: now }
 
-    if (isFinal) {
-      // KHI FINAL: Thêm message chính thức và reset streaming
-      if (content.trim()) {
-        addMessage({
-          id: `agent-transcript-${Date.now()}`,
-          type: 'text',
-          sender: 'ai',
-          content: content,
-          timestamp: new Date()
-        })
+    // CHỈ XỬ LÝ STREAMING, KHÔNG ADD MESSAGE
+    if (sender === 'ai') {
+      if (isFinal === true) {
+        console.log('🔄 AI transcript final - reset streaming (no add message)')
+        setCurrentAgentMessage('') // Reset streaming
+        setStreamingMessageId(null)
+      } else {
+        console.log('📺 AI streaming text:', content?.substring(0, 50))
+        setCurrentAgentMessage(content)
+        if (!streamingMessageId) {
+          setStreamingMessageId(`streaming-${Date.now()}`)
+        }
       }
-      setCurrentAgentMessage('') // Reset streaming message
-      setStreamingMessageId(null)
-    } else {
-      // KHI CHƯA FINAL: Chỉ cập nhật streaming message
-      setCurrentAgentMessage(content)
-      if (!streamingMessageId) {
-        setStreamingMessageId(`streaming-${Date.now()}`)
+    } else if (sender === 'user') {
+      if (isFinal === true) {
+        console.log(
+          '🔄 User transcript final - reset streaming (no add message)'
+        )
+        setCurrentUserMessage('') // Reset streaming
+      } else {
+        console.log('📺 User streaming text:', content?.substring(0, 50))
+        setCurrentUserMessage(content)
       }
     }
   }
@@ -134,8 +199,22 @@ export default function AIChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
+  // Kiểm tra lại hàm addMessage - đảm bảo nó đang hoạt động đúng:
   const addMessage = (message) => {
-    setMessages((prev) => [...prev, message])
+    setMessages((prev) => {
+      // Kiểm tra trùng ID
+      const exists = prev.find((m) => m.id === message.id)
+      if (exists) {
+        console.log('Message ID already exists:', message.id)
+        return prev
+      }
+      console.log(
+        'Adding new message:',
+        message.id,
+        message.content?.substring(0, 30)
+      )
+      return [...prev, message]
+    })
   }
 
   const updateMessage = (messageId, updates) => {
@@ -914,6 +993,16 @@ export default function AIChat() {
         handleAccountUnblockStatus
       )
   }, [])
+
+  // Kiểm tra xem có useEffect nào reset messages không:
+  useEffect(() => {
+    console.log(
+      'Messages updated:',
+      messages.length,
+      messages.map((m) => m.id)
+    )
+  }, [messages])
+
   console.log('state :', voiceState)
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
@@ -969,8 +1058,26 @@ export default function AIChat() {
               <div className='rounded-2xl p-3 bg-white shadow-sm'>
                 <div className='whitespace-pre-wrap text-sm'>
                   {currentAgentMessage}
-                  {/* Cursor nhấp nháy để thấy đang typing */}
                   <span className='inline-block w-2 h-4 bg-gray-400 ml-1 animate-pulse'></span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* HIỂN THỊ: User streaming */}
+        {currentUserMessage && (
+          <motion.div
+            key='user-streaming'
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className='flex gap-3 mb-4 flex-row-reverse'
+          >
+            <div className='max-w-xs lg:max-w-md text-right'>
+              <div className='rounded-2xl p-3 bg-blue-500 text-white'>
+                <div className='whitespace-pre-wrap text-sm'>
+                  {currentUserMessage}
+                  <span className='inline-block w-2 h-4 bg-blue-200 ml-1 animate-pulse'></span>
                 </div>
               </div>
             </div>

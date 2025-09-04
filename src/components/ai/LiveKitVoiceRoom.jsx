@@ -1145,6 +1145,9 @@ function VoiceAssistantWidget({
   useEffect(() => {
     if (!room) return
 
+    const processedMessageIds = new Set()
+    const processedContent = new Map() // THÊM: Track theo content + identity
+
     const registerTranscriptionHandler = () => {
       try {
         room.registerTextStreamHandler(
@@ -1153,15 +1156,67 @@ function VoiceAssistantWidget({
             const identity = participantInfo.identity
             const text = await reader.readAll()
             const sender = identity.startsWith('user') ? 'user' : 'ai'
-            // console.log(`[Transcription] ${identity}: ${text}`)
+
+            // THÊM: Tạo content-based key để detect duplicate
+            const contentKey = `${identity}-${text}`
+            const now = Date.now()
+
+            // KIỂM TRA: Duplicate theo content trong 2 giây
+            if (processedContent.has(contentKey)) {
+              const lastTime = processedContent.get(contentKey)
+              if (now - lastTime < 2000) {
+                // 2 seconds window
+                console.log('⏭️ Skipping duplicate content:', contentKey)
+                return
+              }
+            }
+
+            // Cập nhật timestamp cho content
+            processedContent.set(contentKey, now)
+
+            // Tạo unique ID
+            const messageId = `lk-transcript-${identity}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+
+            console.log(
+              `[lk.transcription] ${identity}: ${text} (ID: ${messageId})`
+            )
+
+            // CHỈ add message khi transcript từ lk.transcription
             if (identity.startsWith('user') || identity.startsWith('agent')) {
+              console.log('✅ Adding message from lk.transcription:', {
+                sender,
+                content: text,
+                identity,
+                messageId
+              })
+
+              // Đánh dấu đã xử lý
+              processedMessageIds.add(messageId)
+
+              // Cleanup old entries
+              if (processedMessageIds.size > 100) {
+                const idsArray = Array.from(processedMessageIds)
+                processedMessageIds.clear()
+                idsArray.slice(-50).forEach((id) => processedMessageIds.add(id))
+              }
+
+              // Cleanup old content entries (older than 10 seconds)
+              for (const [key, timestamp] of processedContent.entries()) {
+                if (now - timestamp > 10000) {
+                  processedContent.delete(key)
+                }
+              }
+
+              // THÊM message vào chat qua callback
               onTranscriptReceived &&
                 onTranscriptReceived({
-                  id: `transcript-${sender}-${Date.now()}-${Math.random()}`,
+                  id: messageId,
                   content: text,
                   sender: sender,
                   type: 'text',
-                  timestamp: new Date()
+                  timestamp: new Date(),
+                  isFinal: true,
+                  source: 'lk.transcription'
                 })
             }
           }
@@ -1171,27 +1226,35 @@ function VoiceAssistantWidget({
       }
     }
 
-    if (room.state === 'connected') {
+    // THÊM: Đảm bảo chỉ register một lần
+    let isRegistered = false
+
+    if (room.state === 'connected' && !isRegistered) {
       registerTranscriptionHandler()
+      isRegistered = true
     } else {
       const handleConnected = () => {
-        registerTranscriptionHandler()
+        if (!isRegistered) {
+          registerTranscriptionHandler()
+          isRegistered = true
+        }
         room.off(RoomEvent.Connected, handleConnected)
       }
       room.on(RoomEvent.Connected, handleConnected)
     }
 
     return () => {
-      if (room) {
+      if (room && isRegistered) {
         try {
           room.unregisterTextStreamHandler('lk.transcription')
           console.log('Đã hủy đăng ký handler lk-transcription')
+          isRegistered = false
         } catch (error) {
           console.error('Lỗi khi hủy đăng ký handler lk-transcription:', error)
         }
       }
     }
-  }, [room, onMessageReceived, addMessage])
+  }, [room]) // THÊM: Chỉ depend vào room, không depend vào onTranscriptReceived
 
   const [isMuted, setIsMuted] = useState(false)
   const [isDeafened, setIsDeafened] = useState(false)
