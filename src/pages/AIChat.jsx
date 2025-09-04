@@ -166,6 +166,45 @@ export default function AIChat() {
     }
   }
 
+  // THÊM: Reset streaming text khi voice state thay đổi
+  useEffect(() => {
+    console.log('🔊 Voice state changed to:', voiceState)
+
+    // Khi bot chuyển từ 'speaking' sang trạng thái khác, reset streaming
+    if (voiceState === 'idle' || voiceState === 'listening') {
+      if (currentAgentMessage) {
+        console.log('🔄 Voice finished - resetting agent streaming text')
+
+        setCurrentAgentMessage('')
+        setStreamingMessageId(null)
+      }
+    }
+  }, [voiceState])
+
+  // THÊM: Cleanup streaming text sau khoảng thời gian không hoạt động
+  useEffect(() => {
+    if (currentAgentMessage) {
+      const cleanupTimer = setTimeout(() => {
+        console.log('🧹 Auto-cleanup agent streaming text after timeout')
+        setCurrentAgentMessage('')
+        setStreamingMessageId(null)
+      }, 5000) // 5 seconds timeout
+
+      return () => clearTimeout(cleanupTimer)
+    }
+  }, [currentAgentMessage])
+
+  useEffect(() => {
+    if (currentUserMessage) {
+      const cleanupTimer = setTimeout(() => {
+        console.log('🧹 Auto-cleanup user streaming text after timeout')
+        setCurrentUserMessage('')
+      }, 3000) // 3 seconds timeout
+
+      return () => clearTimeout(cleanupTimer)
+    }
+  }, [currentUserMessage])
+
   const resetProactiveTimer = () => {
     clearTimeout(proactiveTimer.current)
     proactiveTimer.current = setTimeout(() => {
