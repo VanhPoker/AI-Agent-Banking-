@@ -98,17 +98,10 @@ export default function AIChat() {
         setTimeout(() => {
           console.log('✅ Processing delayed lk.transcription message')
           processLkTranscriptionMessage(transcriptMessage)
-        }, 600) // 300ms delay
+        }, 1000) // 2500ms delay
 
         return
       }
-
-      // Nếu không có streaming, vẫn delay một chút để UI smooth
-      setTimeout(() => {
-        processLkTranscriptionMessage(transcriptMessage)
-      }, 100) // 100ms delay cho trường hợp không có streaming
-
-      return
     }
 
     // XỬ LÝ STREAMING từ TranscriptionTile (không add message)
@@ -135,7 +128,7 @@ export default function AIChat() {
         setTimeout(() => {
           setCurrentAgentMessage('')
           setStreamingMessageId(null)
-        }, 200) // 200ms delay trước khi reset
+        }, 0) // 200ms delay trước khi reset
       } else {
         console.log('📺 AI streaming text:', content?.substring(0, 50))
         setCurrentAgentMessage(content)
