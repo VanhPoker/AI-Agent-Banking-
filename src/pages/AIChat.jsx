@@ -1140,7 +1140,7 @@ export default function AIChat() {
             </div>
           </motion.div>
         )}
-        {voiceState === 'thinking' || voiceState === 'speaking' ? (
+        {voiceState === 'thinking' && ( // BỎ || voiceState === 'speaking'
           <motion.div
             key='typing-indicator'
             initial={{ opacity: 0, y: 10 }}
@@ -1160,7 +1160,7 @@ export default function AIChat() {
               </div>
             </div>
           </motion.div>
-        ) : null}
+        )}
         <div ref={messagesEndRef} />
       </main>
 
@@ -1219,34 +1219,5 @@ export default function AIChat() {
         </div>
       )}
     </div>
-  )
-}
-
-const updateAccountStatus = (account_number, actionType) => {
-  setMessages((prev) =>
-    prev.map((msg) => {
-      // Chỉ cập nhật widget accountList
-      if (
-        msg.type === 'widget' &&
-        msg.widgetType === 'accountList' &&
-        msg.state?.accounts
-      ) {
-        return {
-          ...msg,
-          state: {
-            ...msg.state,
-            accounts: msg.state.accounts.map((acc) =>
-              acc.account_number === account_number
-                ? {
-                    ...acc,
-                    status: actionType === 'unblock' ? 'active' : 'frozen'
-                  }
-                : acc
-            )
-          }
-        }
-      }
-      return msg
-    })
   )
 }
