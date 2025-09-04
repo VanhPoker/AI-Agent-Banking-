@@ -17,9 +17,10 @@ import {
 } from '@livekit/components-react'
 
 import { RoomEvent } from 'livekit-client'
-import { Mic, MicOff, PhoneOff } from 'lucide-react'
+import { Mic } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
+import { TranscriptionTile } from './TranscriptionTile'
 
 export default function LiveKitVoiceRoom({
   onConnectionChange,
@@ -38,7 +39,7 @@ export default function LiveKitVoiceRoom({
   const internalSendMessageRef = useRef(null)
   const [roomSession, setRoomSession] = useState(null)
   const { user } = useAuth()
-
+  // hoặc lấy đúng track bạn cần
   // Tự động kết nối khi component mount và user có sẵn
   useEffect(() => {
     if (user) {
@@ -208,6 +209,7 @@ export default function LiveKitVoiceRoom({
         onDisconnected={handleDisconnect}
         style={{ height: 'auto' }}
       >
+        <AgentTranscriptionTile />
         <VoiceAssistantWidget
           onDisconnect={handleDisconnect}
           onMessageReceived={messageCallbackRef.current}
@@ -1273,5 +1275,25 @@ function VoiceAssistantWidget({
         💡 Nói chuyện trực tiếp với AI Assistant qua voice chat
       </div>
     </div>
+  )
+}
+
+export function AgentTranscriptionTile() {
+  const participants = useParticipants()
+  // Tìm agent/bot participant (tùy theo identity thực tế của bot/AI)
+  const agentParticipant = participants.find(
+    (p) =>
+      p.identity?.toLowerCase().includes('agent') ||
+      p.identity?.toLowerCase().includes('bot') ||
+      p.identity?.toLowerCase().includes('ai')
+  )
+  // Lấy audio track đầu tiên (nếu có)
+  const agentAudioTrack = agentParticipant?.audioTracks?.[0]
+
+  return (
+    <TranscriptionTile
+      agentAudioTrack={agentAudioTrack}
+      accentColor='#2563eb'
+    />
   )
 }
