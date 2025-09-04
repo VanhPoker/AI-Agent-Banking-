@@ -210,24 +210,105 @@ export default function TransferWidgetComponent({
 
   if (step === 'completed') {
     return (
-      <Card className='p-4 bg-white/95 border-0 w-full max-w-sm'>
-        <div className='space-y-4 text-center'>
-          <div className='mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center'>
-            <Check className='w-6 h-6 text-green-600' />
+      <Card className='p-0 bg-white/95 border-0 w-full max-w-sm shadow-lg'>
+        {/* Header màu vàng như ảnh mẫu */}
+        <div className='rounded-t-xl bg-amber-400 flex flex-col items-center py-4'>
+          <div className='w-14 h-14 bg-white rounded-full flex items-center justify-center mb-2 overflow-hidden p-1'>
+            {/* Thay icon Check bằng logo PVcomBank */}
+            <img
+              src='/logo/icon-pvcombank.png'
+              alt='PVcomBank Logo'
+              className='w-12 h-12 object-contain'
+            />
           </div>
-          <div>
-            <h4 className='font-medium text-green-600'>
-              Chuyển khoản thành công!
-            </h4>
-            <p className='text-gray-500 text-sm mt-1'>
-              Đã chuyển {formatCurrency(amount)} cho {recipient.name}
-            </p>
+          <div className='text-white font-semibold text-lg'>
+            Chuyển tiền thành công
           </div>
+          <div className='text-xl font-bold text-white mt-1'>
+            {formatCurrency(amount)}
+          </div>
+          <div className='text-xs text-white/80 mt-1'>
+            {new Date().toLocaleTimeString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit'
+            })}{' '}
+            - {new Date().toLocaleDateString('vi-VN')}
+          </div>
+        </div>
+
+        <div className='px-5 py-4 space-y-3'>
+          <div className='flex justify-between items-center'>
+            <span className='text-gray-500 text-sm'>Tên người nhận</span>
+            <div className='flex items-center'>
+              <span className='font-medium text-gray-900 text-sm'>
+                {recipient.name}
+              </span>
+              {/* Thêm nút lưu người nhận ở đây */}
+              <button
+                className='ml-2 text-blue-500 text-xs opacity-50 cursor-not-allowed flex items-center'
+                disabled
+              >
+                + Lưu người nhận
+              </button>
+            </div>
+          </div>
+
+          <div className='flex justify-between items-center'>
+            <span className='text-gray-500 text-sm'>Ngân hàng nhận</span>
+            <span className='flex items-center gap-1 font-medium text-gray-900 text-sm'>
+              {/* Thay đổi logo thành logo Vietcombank như ảnh */}
+              <div className='w-4 h-4 bg-green-600 rounded-full flex items-center justify-center'>
+                <Check className='w-3 h-3 text-white' />
+              </div>
+              PVcomBank
+            </span>
+          </div>
+
+          <div className='flex justify-between items-center'>
+            <span className='text-gray-500 text-sm'>Số tài khoản nhận</span>
+            <div className='flex items-center'>
+              <span className='font-mono font-semibold text-gray-900 text-sm'>
+                {showFullAccount
+                  ? recipient.accountNumber
+                  : `****${recipient.accountNumber.slice(-4)}`}
+              </span>
+              <button
+                type='button'
+                className='ml-1'
+                onClick={() => setShowFullAccount((v) => !v)}
+                tabIndex={-1}
+              >
+                {showFullAccount ? (
+                  <EyeOff className='w-4 h-4 text-gray-500' />
+                ) : (
+                  <Eye className='w-4 h-4 text-gray-500' />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className='flex justify-between items-center'>
+            <span className='text-gray-500 text-sm'>Nội dung</span>
+            <span className='text-gray-900 text-sm text-right'>
+              {description}
+            </span>
+          </div>
+
           {state.transactionId && (
-            <p className='text-xs text-gray-400'>
-              Mã giao dịch: {state.transactionId}
-            </p>
+            <div className='flex justify-between items-center'>
+              <span className='text-gray-500 text-sm'>Mã giao dịch</span>
+              <span className='text-gray-900 text-sm'>
+                {state.transactionId}
+              </span>
+            </div>
           )}
+
+          <div className='flex justify-between items-center'>
+            <span className='text-gray-500 text-sm'>Hình thức</span>
+            <span className='text-gray-900 text-sm font-medium'>
+              Chuyển nhanh Napas
+            </span>
+          </div>
         </div>
       </Card>
     )

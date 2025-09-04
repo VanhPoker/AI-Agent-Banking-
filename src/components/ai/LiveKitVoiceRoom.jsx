@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client'
 import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
 import { Switch } from '@/components/ui/switch' // Thêm dòng này nếu dùng shadcn/ui
-
 // import { RpcError, RpcInvocationData } from 'livekit-client'
 import {
   AudioTrack,
@@ -13,8 +12,10 @@ import {
   useLocalParticipant,
   useParticipants,
   useRoomContext,
-  useVoiceAssistant
+  useVoiceAssistant,
+  useTracks
 } from '@livekit/components-react'
+import { Track } from 'livekit-client'
 
 import { RoomEvent } from 'livekit-client'
 import { Mic } from 'lucide-react'
@@ -1278,22 +1279,20 @@ function VoiceAssistantWidget({
   )
 }
 
-export function AgentTranscriptionTile() {
-  const participants = useParticipants()
-  // Tìm agent/bot participant (tùy theo identity thực tế của bot/AI)
-  const agentParticipant = participants.find(
-    (p) =>
-      p.identity?.toLowerCase().includes('agent') ||
-      p.identity?.toLowerCase().includes('bot') ||
-      p.identity?.toLowerCase().includes('ai')
+export function AgentTranscriptionTile({ onAgentTranscript }) {
+  const tracks = useTracks()
+
+  const agentAudioTrack = tracks.find(
+    (trackRef) =>
+      trackRef.publication.kind === Track.Kind.Audio &&
+      trackRef.participant.identity?.toLowerCase().includes('agent')
   )
-  // Lấy audio track đầu tiên (nếu có)
-  const agentAudioTrack = agentParticipant?.audioTracks?.[0]
 
   return (
     <TranscriptionTile
       agentAudioTrack={agentAudioTrack}
       accentColor='#2563eb'
+      onAgentTranscript={onAgentTranscript} // Truyền callback xuống
     />
   )
 }

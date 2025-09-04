@@ -16,9 +16,11 @@ import { useEffect, useState } from "react";
 export function TranscriptionTile({
   agentAudioTrack,
   accentColor,
+  onAgentTranscript, // THÊM callback này
 }: {
   agentAudioTrack?: TrackReferenceOrPlaceholder;
   accentColor: string;
+  onAgentTranscript?: (transcript: { content: string; isFinal: boolean }) => void; // THÊM type
 }) {
   const agentMessages = useTrackTranscription(agentAudioTrack || undefined);
   const localParticipant = useLocalParticipant();
@@ -97,6 +99,26 @@ export function TranscriptionTile({
     localMessages.segments,
     agentAudioTrack,
   ]);
+
+  // THÊM: Effect để theo dõi agent transcript
+  useEffect(() => {
+    if (agentAudioTrack && onAgentTranscript) {
+      agentMessages.segments.forEach((segment) => {
+        // Chỉ gửi transcript mới (chưa được xử lý)
+        const existingTranscript = transcripts.get(segment.id);
+        if (!existingTranscript || existingTranscript.message !== segment.text) {
+          onAgentTranscript({
+            content: segment.text,
+            isFinal: segment.final
+          });
+          console.log('Agent transcript sent to AIChat:', {
+            content: segment.text,
+            isFinal: segment.final
+          });
+        }
+      });
+    }
+  }, [agentMessages.segments, onAgentTranscript, agentAudioTrack]);
 
   return (
     <ChatTile messages={messages} accentColor={accentColor} onSend={sendChat} />
