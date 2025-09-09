@@ -1309,13 +1309,6 @@ function VoiceAssistantWidget({
               AI Online
             </span>
           )}
-          {/* THÊM: Hiển thị user info */}
-
-          {roomSession?.userId && (
-            <span className='text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full'>
-              {roomSession.userId.substring(0, 8)}...
-            </span>
-          )}
         </div>
         <div className='flex gap-2 items-center'>
           <Switch
@@ -1360,10 +1353,6 @@ function VoiceAssistantWidget({
       {audioTrack && !(isMuted || isDeafened) && (
         <AudioTrack trackRef={audioTrack} />
       )}
-
-      <div className='text-xs text-gray-500 text-center mt-3'>
-        💡 Nói chuyện trực tiếp với AI Assistant qua voice chat
-      </div>
     </div>
   )
 }

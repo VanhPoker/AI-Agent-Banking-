@@ -472,7 +472,8 @@ export default function AIChat() {
           animate={{ opacity: 1, y: 0 }}
           className='flex items-start gap-3 mb-4'
         >
-          <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0 mt-1'>
+          {/* THÊM: Avatar cho widget AI */}
+          <div className='w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0 mt-1'>
             <Bot className='w-4 h-4 text-white' />
           </div>
           <div className='flex-1'>
@@ -481,7 +482,7 @@ export default function AIChat() {
               state={message.state}
               flowId={message.flowId}
               onAction={handleWidgetAction}
-              onSetInputMessage={setInputMessage} // THÊM DÒNG NÀY
+              onSetInputMessage={setInputMessage}
             />
           </div>
         </motion.div>
@@ -496,7 +497,7 @@ export default function AIChat() {
         className={`flex gap-3 mb-4 ${isUser ? 'flex-row-reverse' : ''}`}
       >
         {!isUser && (
-          <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0'>
+          <div className='w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0'>
             <Bot className='w-4 h-4 text-white' />
           </div>
         )}
@@ -1078,14 +1079,14 @@ export default function AIChat() {
   console.log('state :', voiceState)
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
-      <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10'>
+      {/* Header - cố định */}
+      <header className='glass-effect border-b border-white/20 px-4 py-3 flex items-center gap-3 z-10 flex-shrink-0'>
         <Link
           to={createPageUrl('Dashboard')}
           className='p-2 hover:bg-gray-100 rounded-full'
         >
           <ArrowLeft className='w-5 h-5 text-gray-600' />
         </Link>
-        {/* THÊM LOGO Ở ĐÂY */}
         <img
           src={pvcombankLogo}
           alt='PVcomBank Logo'
@@ -1101,21 +1102,24 @@ export default function AIChat() {
         </div>
       </header>
 
-      <main className='flex-1 overflow-y-auto px-4 py-4'>
-        {/* LiveKitVoiceRoom với cả 3 prop */}
+      {/* THÊM: Voice Controls - cố định ở top */}
+      <div className='flex-shrink-0 px-4 py-2 bg-white/95 border-b border-gray-200'>
         <LiveKitVoiceRoom
           onConnectionChange={setIsVoiceConnected}
           onMessageReceived={handleVoiceAssistantMessage}
           sendMessageRef={sendVoiceChatMessageRef}
           handleSendMessage={handleSendMessage}
-          addMessage={addMessage} // THÊM DÒNG NÀY
+          addMessage={addMessage}
           onTranscriptReceived={handleTranscriptMessage}
           onVoiceStateChange={setVoiceState}
         />
+      </div>
 
+      {/* Main content - scrollable, giữa 2 phần cố định */}
+      <main className='flex-1 overflow-y-auto px-4 py-4'>
         <AnimatePresence>{messages.map(renderMessage)}</AnimatePresence>
 
-        {/* THÊM: Hiển thị streaming text từ agent (khi chưa final) */}
+        {/* Agent streaming text */}
         {currentAgentMessage && (
           <motion.div
             key='agent-streaming'
@@ -1123,7 +1127,7 @@ export default function AIChat() {
             animate={{ opacity: 1, y: 0 }}
             className='flex gap-3 mb-4'
           >
-            <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0'>
+            <div className='w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0'>
               <Bot className='w-4 h-4 text-white' />
             </div>
             <div className='max-w-xs lg:max-w-md'>
@@ -1137,7 +1141,7 @@ export default function AIChat() {
           </motion.div>
         )}
 
-        {/* HIỂN THỊ: User streaming */}
+        {/* User streaming text */}
         {currentUserMessage && (
           <motion.div
             key='user-streaming'
@@ -1156,14 +1160,14 @@ export default function AIChat() {
           </motion.div>
         )}
 
-        {/* Existing loading indicator */}
+        {/* Loading indicator */}
         {isLoading && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className='flex items-start gap-3 mb-4'
           >
-            <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0 mt-1'>
+            <div className='w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0 mt-1'>
               <Bot className='w-4 h-4 text-white' />
             </div>
             <div className='bg-white shadow-sm rounded-2xl p-4 flex items-center gap-2'>
@@ -1173,14 +1177,16 @@ export default function AIChat() {
             </div>
           </motion.div>
         )}
-        {voiceState === 'thinking' && ( // BỎ || voiceState === 'speaking'
+
+        {/* Thinking indicator */}
+        {voiceState === 'thinking' && (
           <motion.div
             key='typing-indicator'
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className='flex gap-3 mb-4'
           >
-            <div className='w-8 h-8 gold-gradient rounded-full flex items-center justify-center flex-shrink-0'>
+            <div className='w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center flex-shrink-0'>
               <Bot className='w-4 h-4 text-white' />
             </div>
             <div className='max-w-xs lg:max-w-md'>
@@ -1194,10 +1200,12 @@ export default function AIChat() {
             </div>
           </motion.div>
         )}
+
         <div ref={messagesEndRef} />
       </main>
 
-      <footer className='glass-effect border-t border-white/20 px-4 py-3 space-y-3'>
+      {/* Footer - Input chat cố định ở bottom */}
+      <footer className='glass-effect border-t border-white/20 px-4 py-3 space-y-3 flex-shrink-0 bg-white/95 z-10'>
         <div className='flex gap-3'>
           <Input
             value={inputMessage}
@@ -1210,7 +1218,7 @@ export default function AIChat() {
               e.key === 'Enter' && handleSendMessage()
               resetProactiveTimer()
             }}
-            className='flex-1 bg-white/90'
+            className='flex-1 bg-white/90 text-base border-2 border-gray-200 focus:border-blue-500'
             disabled={
               isLoading ||
               voiceState === 'thinking' ||
@@ -1225,7 +1233,7 @@ export default function AIChat() {
               voiceState === 'thinking' ||
               voiceState === 'speaking'
             }
-            className='gold-gradient text-white px-6'
+            className='gold-gradient text-white px-6 flex-shrink-0'
           >
             <Send className='w-5 h-5' />
           </Button>
@@ -1237,7 +1245,7 @@ export default function AIChat() {
         )}
       </footer>
 
-      {/* Popup EKYC Camera */}
+      {/* EKYC Popup */}
       {showEkycPopup && (
         <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/40'>
           <div className='bg-white rounded-xl shadow-lg p-0 max-w-md w-full relative'>

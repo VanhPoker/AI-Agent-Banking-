@@ -45,10 +45,23 @@ const Layout = ({ children, currentPageName }) => {
   }
 
   const isDisabled = (itemName) => {
-    return itemName === 'QR Pay' ||
-           itemName === 'Quy đổi' ||
-           itemName === 'Chuyển khoản' ||
-           itemName === 'Thanh toán'
+    return (
+      itemName === 'QR Pay' ||
+      itemName === 'Quy đổi' ||
+      itemName === 'Chuyển khoản' ||
+      itemName === 'Thanh toán'
+    )
+  }
+
+  // THÊM: Filter items based on screen size
+  const getVisibleMenuItems = () => {
+    if (isMobile) {
+      // Trên mobile: Ẩn hoàn toàn items disabled
+      return menuItems.filter((item) => !isDisabled(item.name))
+    } else {
+      // Trên desktop: Hiển thị tất cả nhưng disable
+      return menuItems
+    }
   }
 
   if (isMobile) {
@@ -75,21 +88,20 @@ const Layout = ({ children, currentPageName }) => {
 
         {/* Bottom Navigation */}
         <nav className='fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg'>
-          <div className='overflow-x-auto'>
+          <div className='mobile-nav-scroll overflow-x-auto'>
             <div className='flex items-center py-2 px-2 min-w-max'>
-              {menuItems.map((item) => {
+              {/* SỬA: Sử dụng getVisibleMenuItems() để ẩn items disabled */}
+              {getVisibleMenuItems().map((item) => {
                 const Icon = item.icon
-                const disabled = isDisabled(item.name)
                 return (
                   <button
                     key={item.name}
-                    onClick={() => !disabled && navigate(item.path)}
-                    disabled={disabled}
+                    onClick={() => navigate(item.path)}
                     className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors whitespace-nowrap flex-shrink-0 ${
                       isActive(item.path)
                         ? 'text-primary bg-primary/10'
                         : 'text-muted-foreground hover:text-foreground'
-                    } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    }`}
                   >
                     <Icon className='h-5 w-5 mb-1' />
                     <span className='text-xs font-medium'>{item.name}</span>
@@ -128,6 +140,7 @@ const Layout = ({ children, currentPageName }) => {
         <nav className='w-64 bg-card shadow-lg min-h-screen border-r border-border'>
           <div className='p-4'>
             <div className='space-y-2'>
+              {/* Desktop: Hiển thị tất cả items, disable những cái cần disable */}
               {menuItems.map((item) => {
                 const Icon = item.icon
                 const disabled = isDisabled(item.name)
