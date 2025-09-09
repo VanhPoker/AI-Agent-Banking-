@@ -272,14 +272,27 @@ export default function AIChat() {
   }, [messages])
 
   // Kiểm tra lại hàm addMessage - đảm bảo nó đang hoạt động đúng:
+  // SỬA: addMessage function - bỏ duplicate check để luôn add widget mới
   const addMessage = (message) => {
     setMessages((prev) => {
-      // Kiểm tra trùng ID
+      // SỬA: Bỏ check duplicate cho widget transfer
+      if (message.type === 'widget' && message.widgetType === 'transfer') {
+        console.log(
+          'Adding NEW transfer widget (no duplicate check):',
+          message.id,
+          'transaction_id:',
+          message.state?.transactionId
+        )
+        return [...prev, message]
+      }
+
+      // Giữ check duplicate cho tin nhắn text thông thường
       const exists = prev.find((m) => m.id === message.id)
       if (exists) {
         console.log('Message ID already exists:', message.id)
         return prev
       }
+
       console.log(
         'Adding new message:',
         message.id,
@@ -531,31 +544,40 @@ export default function AIChat() {
           transactionId
         )
 
-        // SỬA: Sử dụng transaction_id từ backend làm flowId
+        // SỬA: Luôn tạo widget mới với unique ID
+        const uniqueWidgetId = `widget-${transactionId}-${Date.now()}`
         const flowId = transactionId
 
         // Trước khi thêm widget, tạo flow với ActionManager
         if (actionManagerRef.current) {
-          // Tạo flow với flowId = transaction_id từ backend
-          actionManagerRef.current.createFlow('transfer', flowId, {
+          // SỬA: Tạo flow mới với unique flowId mỗi lần
+          const uniqueFlowId = `${flowId}-${Date.now()}`
+          actionManagerRef.current.createFlow('transfer', uniqueFlowId, {
             step: 'confirm',
             recipient: {
               name: params.receiver || 'Người nhận không xác định',
               accountNumber: params.accountNumber || '(Không có số tài khoản)'
             },
+            // THÊM: Sender info
+            sender: {
+              name: params.senderName || 'Tài khoản của bạn',
+              accountNumber: params.senderAccountNumber || '',
+              accountType: params.sourceAccountType || 'Thanh toán'
+            },
             amount: params.amount || 0,
             description: params.description || '',
-            transactionId: transactionId // Lưu backend transaction_id
+            transactionId: transactionId,
+            bankName: params.bankName || 'PVcomBank'
           })
 
           console.log(
-            `Created ActionManager flow with backend transaction_id: ${flowId}`
+            `Created ActionManager flow with backend transaction_id: ${uniqueFlowId}`
           )
         }
 
-        // Thêm widget vào UI với transaction_id từ backend
+        // SỬA: Luôn thêm widget mới với unique ID
         addMessage({
-          id: `widget-${flowId}`,
+          id: uniqueWidgetId, // Unique ID mỗi lần
           type: 'widget',
           sender: 'ai',
           widgetType: 'transfer',
@@ -566,14 +588,22 @@ export default function AIChat() {
               name: params.receiver || 'Người nhận không xác định',
               accountNumber: params.accountNumber || '(Không có số tài khoản)'
             },
+            // THÊM: Sender info
+            sender: {
+              name: params.senderName || 'Tài khoản của bạn',
+              accountNumber: params.senderAccountNumber || '',
+              accountType: params.sourceAccountType || 'Thanh toán'
+            },
             amount: params.amount || 0,
             description: params.description || '',
-            transactionId: transactionId // Lưu backend transaction_id vào state
-          }
+            transactionId: transactionId,
+            bankName: params.bankName || 'PVcomBank'
+          },
+          timestamp: new Date() // THÊM timestamp để đảm bảo unique
         })
 
         console.log(
-          `Added widget message with backend transaction_id: ${flowId}`
+          `Added NEW widget message with ID: ${uniqueWidgetId}, transaction_id: ${flowId}`
         )
       }
     }
@@ -586,7 +616,7 @@ export default function AIChat() {
         handleRpcTransaction
       )
     }
-  }, [])
+  }, []) // THÊM: Empty dependency để tránh re-register
 
   // Thêm useEffect này vào AIChat.jsx
 

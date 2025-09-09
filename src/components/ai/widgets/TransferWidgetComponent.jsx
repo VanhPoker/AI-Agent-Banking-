@@ -67,11 +67,18 @@ export default function TransferWidgetComponent({
     switch (bankName?.toLowerCase()) {
       case 'pvcombank':
         return '/logo/icon-pvcombank.png'
-      case 'vietinbank':
-        return '/logo/vietinbank-logo.png'
-      case 'vcb':
+      case 'bidv':
+        return '/logo/bidv-logo.jpg'
+      case 'agribank':
+        return '/logo/agribank-logo.png'
       case 'vietcombank':
         return '/logo/vietcombank-logo.png'
+      case 'techcombank':
+        return '/logo/techcombank-logo.png'
+      case 'mb bank':
+        return '/logo/mbbank-logo.png'
+      case 'vp bank':
+        return '/logo/vpbank-logo.png'
       default:
         // Default banking icon
         return (
@@ -356,8 +363,17 @@ export default function TransferWidgetComponent({
           <div className='flex justify-between items-center'>
             <span className='text-gray-500 text-sm'>Ngân hàng nhận</span>
             <span className='flex items-center gap-1 font-medium text-gray-900 text-sm'>
-              <div className='w-4 h-4 bg-green-600 rounded-full flex items-center justify-center'>
-                <Check className='w-3 h-3 text-white' />
+              {/* SỬA: Thay check icon bằng logo ngân hàng */}
+              <div className='w-6 h-6 rounded-full flex items-center justify-center overflow-hidden bg-white border border-gray-200'>
+                {typeof getBankLogo(bankName) === 'string' ? (
+                  <img
+                    src={getBankLogo(bankName)}
+                    alt={bankName}
+                    className='w-5 h-5 object-contain'
+                  />
+                ) : (
+                  getBankLogo(bankName)
+                )}
               </div>
               {bankName || 'PVcomBank'}
             </span>
