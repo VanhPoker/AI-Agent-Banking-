@@ -1235,7 +1235,7 @@ export default function AIChat() {
       </main>
 
       {/* Footer - Input chat cố định ở bottom */}
-      <footer className='glass-effect border-t border-white/20 px-4 py-3 space-y-3 flex-shrink-0 bg-white/95 z-10'>
+      <footer className='glass-effect border-t border-white/20 px-4 py-3 space-y-3 flex-shrink-0 bg-white/95'>
         <div className='flex gap-3'>
           <Input
             value={inputMessage}
