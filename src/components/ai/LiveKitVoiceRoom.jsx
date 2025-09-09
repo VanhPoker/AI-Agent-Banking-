@@ -1316,15 +1316,21 @@ function VoiceAssistantWidget({
     <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
       <div className='flex items-center justify-between mb-3'>
         <div className='flex items-center gap-3'>
-          <div className='w-3 h-3 bg-green-500 rounded-full'></div>
+          {/* THÊM: Logo PVcomBank */}
+          <img
+            src='/logo/icon-pvcombank.png'
+            alt='PVcomBank'
+            className='h-6 w-6 object-contain mr-1'
+          />
+
           <span className='text-sm font-medium text-gray-700'>
-            Voice Chat Đã Kết Nối
+            PVcomBank ChatBot
           </span>
-          {botExists && (
-            <span className='text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded-full'>
-              AI Online
-            </span>
-          )}
+          <span
+            className={`ml-2 w-3 h-3 rounded-full inline-block ${
+              botExists ? 'bg-green-500' : 'bg-red-400'
+            } border border-gray-300`}
+          ></span>
         </div>
         <div className='flex gap-2 items-center'>
           <Switch

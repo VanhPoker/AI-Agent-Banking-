@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   User,
   Bell,
@@ -23,6 +23,9 @@ const Layout = ({ children, currentPageName }) => {
   const navigate = useNavigate()
   const location = useLocation()
   const isMobile = useIsMobile()
+  const [showMobileNav, setShowMobileNav] = useState(true)
+  const lastScrollY = useRef(0)
+  const touchStartY = useRef(0)
 
   // Đổi tên tiếng Việt
   const menuItems = [
@@ -37,6 +40,59 @@ const Layout = ({ children, currentPageName }) => {
     { name: 'Tài khoản', icon: User, path: '/Profile' },
     { name: 'Cài đặt', icon: Settings, path: '/Settings' }
   ]
+
+  // THÊM: Sử dụng scroll event để kiểm soát hiển thị nav trên mobile
+  useEffect(() => {
+    if (!isMobile) return
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY
+
+      // Nếu cuộn xuống, ẩn nav
+      if (currentScrollY > lastScrollY.current + 10) {
+        setShowMobileNav(false)
+      }
+      // Nếu cuộn lên, hiện nav
+      else if (currentScrollY < lastScrollY.current - 10) {
+        setShowMobileNav(true)
+      }
+
+      lastScrollY.current = currentScrollY
+    }
+
+    // THÊM: Xử lý sự kiện touch để kiểm soát nav
+    const handleTouchStart = (e) => {
+      touchStartY.current = e.touches[0].clientY
+    }
+
+    const handleTouchEnd = (e) => {
+      const touchEndY = e.changedTouches[0].clientY
+
+      // Vuốt lên (cuộn xuống) - ẩn nav
+      if (touchEndY < touchStartY.current - 50) {
+        setShowMobileNav(false)
+      }
+      // Vuốt xuống (cuộn lên) - hiện nav
+      else if (touchEndY > touchStartY.current + 50) {
+        setShowMobileNav(true)
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    document.addEventListener('touchstart', handleTouchStart, { passive: true })
+    document.addEventListener('touchend', handleTouchEnd, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      document.removeEventListener('touchstart', handleTouchStart)
+      document.removeEventListener('touchend', handleTouchEnd)
+    }
+  }, [isMobile])
+
+  // THÊM: Đảm bảo nav hiển thị ban đầu và sau khi chuyển trang
+  useEffect(() => {
+    setShowMobileNav(true)
+  }, [location.pathname])
 
   const isActive = (path) => {
     if (path === '/' && location.pathname === '/') return true
@@ -53,7 +109,7 @@ const Layout = ({ children, currentPageName }) => {
     )
   }
 
-  // THÊM: Filter items based on screen size
+  // Filter items based on screen size
   const getVisibleMenuItems = () => {
     if (isMobile) {
       // Trên mobile: Ẩn hoàn toàn items disabled
@@ -86,11 +142,14 @@ const Layout = ({ children, currentPageName }) => {
         {/* Main content */}
         <main className='flex-1 p-4 pb-20'>{children}</main>
 
-        {/* Bottom Navigation */}
-        <nav className='fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg'>
+        {/* Bottom Navigation - Transition animation */}
+        <nav
+          className={`fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg transition-transform duration-300 ${
+            showMobileNav ? 'translate-y-0' : 'translate-y-full'
+          }`}
+        >
           <div className='mobile-nav-scroll overflow-x-auto'>
             <div className='flex items-center py-2 px-2 min-w-max'>
-              {/* SỬA: Sử dụng getVisibleMenuItems() để ẩn items disabled */}
               {getVisibleMenuItems().map((item) => {
                 const Icon = item.icon
                 return (
@@ -111,10 +170,21 @@ const Layout = ({ children, currentPageName }) => {
             </div>
           </div>
         </nav>
+
+        {/* THÊM: nút hiển thị nav khi đang ẩn */}
+        {!showMobileNav && (
+          <button
+            className='fixed bottom-4 right-4 w-12 h-12 rounded-full bg-primary text-white shadow-lg flex items-center justify-center'
+            onClick={() => setShowMobileNav(true)}
+          >
+            <Home className='w-6 h-6' />
+          </button>
+        )}
       </div>
     )
   }
 
+  // Desktop layout unchanged
   return (
     <div className='min-h-screen bg-background'>
       {/* Desktop Header */}
