@@ -82,15 +82,7 @@ export default function AIChat() {
 
     // PHÂN BIỆT: Từ TranscriptionTile (streaming) vs từ lk.transcription (add message)
     if (source === 'lk.transcription') {
-      console.log('📨 Processing message from lk.transcription:', content)
-
-      // KIỂM TRA: Nếu đang có streaming text từ cùng sender
       if (sender === 'ai' && currentAgentMessage) {
-        console.log(
-          '⏳ Resetting streaming and pending lk.transcription with delay'
-        )
-
-        // Tắt streaming text ngay lập tức
         setCurrentAgentMessage('')
         setStreamingMessageId(null)
 
@@ -118,9 +110,6 @@ export default function AIChat() {
     // CHỈ XỬ LÝ STREAMING, KHÔNG ADD MESSAGE
     if (sender === 'ai') {
       if (isFinal === true) {
-        console.log('🔄 AI transcript final - reset streaming with delay')
-
-        // Delay nhỏ trước khi reset để avoid flicker
         setTimeout(() => {
           setCurrentAgentMessage('')
           setStreamingMessageId(null)
@@ -134,8 +123,6 @@ export default function AIChat() {
       }
     } else if (sender === 'user') {
       if (isFinal === true) {
-        console.log('🔄 User transcript final - reset streaming with delay')
-
         setTimeout(() => {
           setCurrentUserMessage('')
         }, 200)
@@ -151,7 +138,6 @@ export default function AIChat() {
     // Bỏ logic pending vì đã xử lý bằng setTimeout
   }, [])
 
-  // SỬA: Function processLkTranscriptionMessage không cần delay nữa
   const processLkTranscriptionMessage = (transcriptMessage) => {
     const { content, sender, id } = transcriptMessage
 
