@@ -26,7 +26,7 @@ export default function InvoiceComparisonWidget({ state = {}, flowId }) {
           <b>Chênh lệch:</b>{' '}
           {comparison.delta?.total_amount?.abs?.toLocaleString()} VND
           {comparison.delta?.total_amount?.pct !== null &&
-            ` (${comparison.delta.total_amount.pct > 0 ? '+' : ''}${comparison.delta.total_amount.pct}%)`}
+            ` (${comparison.delta.total_amount.pct > 0 ? '+' : ''}${Number(comparison.delta.total_amount.pct).toFixed(2)}%)`}
         </div>
       </div>
       <div className='text-xs text-gray-500 mb-2'>
