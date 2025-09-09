@@ -75,26 +75,28 @@ const Layout = ({ children, currentPageName }) => {
 
         {/* Bottom Navigation */}
         <nav className='fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg'>
-          <div className='flex justify-around items-center py-2'>
-            {menuItems.slice(0, 5).map((item) => {
-              const Icon = item.icon
-              const disabled = isDisabled(item.name)
-              return (
-                <button
-                  key={item.name}
-                  onClick={() => !disabled && navigate(item.path)}
-                  disabled={disabled}
-                  className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors ${
-                    isActive(item.path)
-                      ? 'text-primary bg-primary/10'
-                      : 'text-muted-foreground hover:text-foreground'
-                  } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <Icon className='h-5 w-5 mb-1' />
-                  <span className='text-xs font-medium'>{item.name}</span>
-                </button>
-              )
-            })}
+          <div className='overflow-x-auto'>
+            <div className='flex items-center py-2 px-2 min-w-max'>
+              {menuItems.map((item) => {
+                const Icon = item.icon
+                const disabled = isDisabled(item.name)
+                return (
+                  <button
+                    key={item.name}
+                    onClick={() => !disabled && navigate(item.path)}
+                    disabled={disabled}
+                    className={`flex flex-col items-center py-2 px-3 rounded-lg transition-colors whitespace-nowrap flex-shrink-0 ${
+                      isActive(item.path)
+                        ? 'text-primary bg-primary/10'
+                        : 'text-muted-foreground hover:text-foreground'
+                    } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <Icon className='h-5 w-5 mb-1' />
+                    <span className='text-xs font-medium'>{item.name}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </nav>
       </div>
