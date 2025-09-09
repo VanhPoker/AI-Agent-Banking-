@@ -1117,12 +1117,7 @@ export default function AIChat() {
         >
           <ArrowLeft className='w-5 h-5 text-gray-600' />
         </Link>
-        <img
-          src={pvcombankLogo}
-          alt='PVcomBank Logo'
-          className='h-10 w-10'
-          style={{ objectFit: 'contain' }}
-        />
+
         <div className='w-10 h-10 gold-gradient rounded-full flex items-center justify-center'>
           <Bot className='w-6 h-6 text-white' />
         </div>
