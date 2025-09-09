@@ -94,10 +94,21 @@ export default function AIChat() {
         setCurrentAgentMessage('')
         setStreamingMessageId(null)
 
+        // Delay 300ms rồi mới add message
+        setTimeout(() => {
+          console.log('✅ Processing delayed lk.transcription message')
+          processLkTranscriptionMessage(transcriptMessage)
+        }, 2000) // 300ms delay
+
         return
       }
 
       // Nếu không có streaming, vẫn delay một chút để UI smooth
+      setTimeout(() => {
+        processLkTranscriptionMessage(transcriptMessage)
+      }, 100) // 100ms delay cho trường hợp không có streaming
+
+      return
     }
 
     // XỬ LÝ STREAMING từ TranscriptionTile (không add message)
