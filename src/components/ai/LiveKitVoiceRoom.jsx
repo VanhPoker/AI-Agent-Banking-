@@ -1270,6 +1270,32 @@ function VoiceAssistantWidget({
     }
   }
 
+  // THÊM: Handler để gửi metadata khi nhận event từ widgets
+  useEffect(() => {
+    const handleSendMetadata = (event) => {
+      const { topic, data } = event.detail
+
+      if (room && localParticipant && topic === 'metadata-topic' && send) {
+        try {
+          const jsonData = JSON.stringify(data)
+          console.log(`📤 Sending metadata to ${topic}:`, data)
+
+          // SỬA: Sử dụng send từ useChat thay vì sendText
+          send(jsonData)
+          console.log(`✅ Metadata sent successfully via send (useChat)`)
+        } catch (error) {
+          console.error('❌ Error processing metadata send request:', error)
+        }
+      }
+    }
+
+    window.addEventListener('livekit-send-metadata', handleSendMetadata)
+
+    return () => {
+      window.removeEventListener('livekit-send-metadata', handleSendMetadata)
+    }
+  }, [room, localParticipant, send]) // THÊM send vào dependency
+
   return (
     <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
       <div className='flex items-center justify-between mb-3'>

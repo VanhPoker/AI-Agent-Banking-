@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -6,18 +6,78 @@ import {
   Send,
   ArrowDownToLine,
   ArrowUpFromLine,
-  History
+  History,
+  Eye,
+  EyeOff
 } from 'lucide-react'
 import PropTypes from 'prop-types'
 
 export default function AccountDetailWidget({ state = {}, onAction, flowId }) {
   const { account = {}, action = 'showAccount' } = state
+  const [showFullAccount, setShowFullAccount] = useState(false)
 
-  console.log('💳 AccountDetailWidget rendered:', {
-    flowId,
-    action,
-    account
-  })
+  // THÊM: Function để gửi metadata qua LiveKit
+  const sendMetadataToLiveKit = (actionType, accountData) => {
+    const metadataMessage = {
+      method_name: actionType,
+      data: {
+        account_number: accountData.account_number,
+        account_type: accountData.type,
+        amount: accountData.amount,
+        currency_type: accountData.currency_type,
+        action_source: 'account_detail_widget',
+        timestamp: new Date().toISOString()
+      }
+    }
+
+    console.log(`🚀 Sending ${actionType} metadata:`, metadataMessage)
+
+    // Phát sự kiện để LiveKitVoiceRoom gửi qua metadata-topic
+    window.dispatchEvent(
+      new CustomEvent('livekit-send-metadata', {
+        detail: {
+          topic: 'metadata-topic',
+          data: metadataMessage
+        }
+      })
+    )
+  }
+
+  const handleAction = (actionType) => {
+    console.log(`Account ${actionType} clicked:`, account)
+
+    // THÊM: Gửi metadata tương ứng với từng action
+    switch (actionType) {
+      case 'transfer':
+        sendMetadataToLiveKit('requestTransfer', account)
+        break
+      case 'deposit':
+        sendMetadataToLiveKit('requestDeposit', account)
+        break
+      case 'withdraw':
+        sendMetadataToLiveKit('requestWithdraw', account)
+        break
+      case 'history':
+        sendMetadataToLiveKit('requestTransactionHistory', account)
+        break
+      default:
+        console.log(`Unknown action: ${actionType}`)
+        break
+    }
+
+    // Giữ nguyên logic cũ để compatibility
+    onAction({
+      type: 'TRIGGER_ACTION',
+      flowId,
+      payload: {
+        actionName: actionType,
+        data: {
+          account: account,
+          actionType: actionType
+        }
+      }
+    })
+  }
 
   const formatCurrency = (amount, currency = 'VND') => {
     return new Intl.NumberFormat('vi-VN', {
@@ -59,20 +119,9 @@ export default function AccountDetailWidget({ state = {}, onAction, flowId }) {
     }
   }
 
-  const handleAction = (actionType) => {
-    console.log(`Account ${actionType} clicked:`, account)
-
-    onAction({
-      type: 'TRIGGER_ACTION',
-      flowId,
-      payload: {
-        actionName: actionType,
-        data: {
-          account: account,
-          actionType: actionType
-        }
-      }
-    })
+  // THÊM: Function để toggle ẩn/hiện số tài khoản
+  const toggleShowAccount = () => {
+    setShowFullAccount((prev) => !prev)
   }
 
   if (!account || Object.keys(account).length === 0) {
@@ -125,10 +174,30 @@ export default function AccountDetailWidget({ state = {}, onAction, flowId }) {
           {/* Account Number (if available) */}
           {account.account_number && (
             <div className='mt-3 pt-3 border-t border-white/20'>
-              <p className='text-xs opacity-80'>Số tài khoản</p>
-              <p className='font-mono text-sm'>
-                **** **** **** {account.account_number.slice(-4)}
-              </p>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <p className='text-xs opacity-80'>Số tài khoản</p>
+                  <p className='font-mono text-sm'>
+                    {/* SỬA: Hiển thị số tài khoản có thể ẩn/hiện */}
+                    {showFullAccount
+                      ? account.account_number
+                      : `**** **** **** ${account.account_number.slice(-4)}`}
+                  </p>
+                </div>
+                {/* THÊM: Nút ẩn/hiện số tài khoản */}
+                <button
+                  type='button'
+                  onClick={toggleShowAccount}
+                  className='p-1 hover:bg-white/20 rounded transition-colors'
+                  tabIndex={-1}
+                >
+                  {showFullAccount ? (
+                    <EyeOff className='w-4 h-4 text-white/80' />
+                  ) : (
+                    <Eye className='w-4 h-4 text-white/80' />
+                  )}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -193,6 +262,31 @@ export default function AccountDetailWidget({ state = {}, onAction, flowId }) {
                 <span className='font-medium text-green-600'>
                   {account.interest_rate}%/năm
                 </span>
+              </div>
+            )}
+            {/* THÊM: Hiển thị số tài khoản đầy đủ trong phần thông tin */}
+            {account.account_number && (
+              <div className='flex justify-between items-center'>
+                <span className='text-gray-500'>Số tài khoản:</span>
+                <div className='flex items-center gap-2'>
+                  <span className='font-mono text-xs'>
+                    {showFullAccount
+                      ? account.account_number
+                      : `****${account.account_number.slice(-4)}`}
+                  </span>
+                  <button
+                    type='button'
+                    onClick={toggleShowAccount}
+                    className='p-1 hover:bg-gray-200 rounded transition-colors'
+                    tabIndex={-1}
+                  >
+                    {showFullAccount ? (
+                      <EyeOff className='w-3 h-3 text-gray-500' />
+                    ) : (
+                      <Eye className='w-3 h-3 text-gray-500' />
+                    )}
+                  </button>
+                </div>
               </div>
             )}
           </div>
