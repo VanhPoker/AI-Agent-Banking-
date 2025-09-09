@@ -536,11 +536,15 @@ function VoiceAssistantWidget({
                       receiver,
                       amount,
                       description,
-                      transaction_id, // SỬA: Lấy transaction_id từ backend
-                      receiver_account_number
+                      transaction_id,
+                      receiver_account_number,
+                      bank_name,
+                      // THÊM: Lấy thông tin tài khoản nguồn
+                      source_account_type,
+                      sender_account_number,
+                      sender_name
                     } = metadata.data
 
-                    // SỬA: Không tự tạo transactionId nữa, dùng transaction_id từ backend
                     if (!transaction_id) {
                       console.error(
                         'initTransaction missing transaction_id from backend'
@@ -553,15 +557,21 @@ function VoiceAssistantWidget({
                       metadata.data
                     )
 
-                    // Lưu thông tin giao dịch với transaction_id từ backend
+                    // THÊM: Lưu cả thông tin sender và receiver
                     pendingTransactions.current.set(transaction_id, {
                       data: {
+                        // Receiver info
                         receiver: receiver || 'Người nhận không xác định',
                         amount: amount || 0,
                         description: description || '',
                         timestamp: new Date().toISOString(),
-                        transaction_id: transaction_id, // Lưu backend transaction_id
-                        accountNumber: receiver_account_number
+                        transaction_id: transaction_id,
+                        accountNumber: receiver_account_number,
+                        bankName: bank_name || 'PVcomBank',
+                        // THÊM: Sender info
+                        senderAccountNumber: sender_account_number,
+                        senderName: sender_name,
+                        sourceAccountType: source_account_type
                       },
                       createdAt: new Date()
                     })
@@ -571,20 +581,26 @@ function VoiceAssistantWidget({
                       metadata.data
                     )
 
-                    // Phát sự kiện với transaction_id từ backend
+                    // SỬA: Truyền cả sender info vào event
                     window.dispatchEvent(
                       new CustomEvent('livekit-rpc-transaction', {
                         detail: {
                           action: 'getBankingTransaction',
                           params: {
+                            // Receiver info
                             receiver: receiver || 'Người nhận không xác định',
                             amount: amount || 0,
                             description: description || '',
                             accountNumber: receiver_account_number
                               ? receiver_account_number
-                              : '(Không có số tài khoản)'
+                              : '(Không có số tài khoản)',
+                            bankName: bank_name || 'PVcomBank',
+                            // THÊM: Sender info
+                            senderAccountNumber: sender_account_number,
+                            senderName: sender_name,
+                            sourceAccountType: source_account_type
                           },
-                          transactionId: transaction_id // SỬA: Sử dụng transaction_id từ backend
+                          transactionId: transaction_id
                         }
                       })
                     )

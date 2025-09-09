@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Check, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react'
+import {
+  Check,
+  ArrowRight,
+  Loader2,
+  Eye,
+  EyeOff,
+  ArrowLeft
+} from 'lucide-react'
 import PropTypes from 'prop-types'
 import { getSavedRecipients } from '@/integrations/supabase/userService'
 
@@ -11,9 +18,17 @@ export default function TransferWidgetComponent({
   flowId,
   onSetInputMessage
 }) {
-  const { step, recipient, amount, description, transactionId } = state
+  const {
+    step,
+    recipient,
+    sender,
+    amount,
+    description,
+    transactionId,
+    bankName
+  } = state
 
-  // State cho các input, khởi tạo từ prop state (LiveKit)
+  // State cho các input
   const [recipientName, setRecipientName] = useState(recipient?.name || '')
   const [accountNumber, setAccountNumber] = useState(
     recipient?.accountNumber || ''
@@ -23,8 +38,9 @@ export default function TransferWidgetComponent({
     description || ''
   )
   const [showFullAccount, setShowFullAccount] = useState(false)
+  const [showFullSenderAccount, setShowFullSenderAccount] = useState(false) // THÊM
 
-  // Khi prop thay đổi (LiveKit gửi data mới), cập nhật input
+  // Khi prop thay đổi, cập nhật input
   useEffect(() => {
     setRecipientName(recipient?.name || '')
     setAccountNumber(recipient?.accountNumber || '')
@@ -40,13 +56,40 @@ export default function TransferWidgetComponent({
     }).format(num)
   }
 
+  // THÊM: Function để format số tiền theo kiểu VN (dấu phẩy)
+  const formatAmount = (num) => {
+    if (!num) return ''
+    return Number(num).toLocaleString('vi-VN')
+  }
+
+  // THÊM: Function để lấy logo ngân hàng
+  const getBankLogo = (bankName) => {
+    switch (bankName?.toLowerCase()) {
+      case 'pvcombank':
+        return '/logo/icon-pvcombank.png'
+      case 'vietinbank':
+        return '/logo/vietinbank-logo.png'
+      case 'vcb':
+      case 'vietcombank':
+        return '/logo/vietcombank-logo.png'
+      default:
+        // Default banking icon
+        return (
+          <div className='w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center'>
+            <Check className='w-4 h-4 text-white' />
+          </div>
+        )
+    }
+  }
+
   const handleConfirm = () => {
     const payloadData = {
       recipientName,
       accountNumber,
       amount: Number(transferAmount),
       description: transferDescription,
-      transactionId
+      transactionId,
+      bankName
     }
 
     window.dispatchEvent(
@@ -75,115 +118,175 @@ export default function TransferWidgetComponent({
     }
   }
 
+  const handleCancel = () => {
+    window.dispatchEvent(
+      new CustomEvent('banking-transaction-confirmed', {
+        detail: { status: 'cancel', message: 'hủy' }
+      })
+    )
+
+    if (onAction) {
+      onAction({
+        type: 'CLOSE_WIDGET',
+        flowId
+      })
+    }
+  }
+
   if (step === 'confirm') {
     return (
-      <Card className='p-4 bg-white/95 border-0 w-full max-w-sm'>
-        <div className='space-y-4'>
-          <div className='flex items-center gap-2'>
-            <ArrowRight className='w-5 h-5 text-blue-500' />
-            <h4 className='font-semibold text-gray-800'>
-              Xác nhận chuyển khoản
+      <div className='w-full max-w-sm bg-white rounded-lg shadow-lg overflow-hidden'>
+        {/* Header giống ảnh */}
+        <div className='bg-white px-4 py-3 border-b border-gray-200 flex items-center justify-between'>
+          <div className='flex items-center gap-3'>
+            <button onClick={handleCancel} className='p-1'>
+              <ArrowLeft className='w-5 h-5 text-gray-600' />
+            </button>
+            <h4 className='text-lg font-medium text-gray-900'>
+              Xác nhận thông tin
             </h4>
           </div>
+          <button
+            onClick={handleCancel}
+            className='text-blue-500 font-medium text-sm'
+          >
+            Huỷ
+          </button>
+        </div>
 
-          <div className='space-y-2 text-sm'>
-            <RecipientInput
-              value={recipientName}
-              setValue={setRecipientName}
-              setAccountNumber={setAccountNumber}
-            />
-            <div className='flex items-center gap-2'>
-              <span className='text-gray-500 w-32'>Số tài khoản:</span>
-              <div className='flex-1 flex items-center'>
-                <input
-                  className='flex-1 border rounded px-2 py-1 text-right w-full'
-                  value={
-                    showFullAccount
-                      ? accountNumber
-                      : accountNumber
-                        ? `****${accountNumber.slice(-4)}`
-                        : ''
-                  }
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  placeholder='Số tài khoản'
-                  type={showFullAccount ? 'text' : 'password'}
-                  style={{ fontFamily: 'monospace' }}
+        <div className='p-4 space-y-4'>
+          {/* THÊM: Tài khoản nguồn (bản thân) */}
+          <div className='bg-blue-50 rounded-lg p-4'>
+            <div className='text-sm text-blue-700 font-medium mb-2'>
+              Từ tài khoản
+            </div>
+            <div className='flex items-center gap-3 p-3 bg-white rounded-lg border border-blue-200'>
+              <div className='w-12 h-12 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
+                <img
+                  src='/logo/icon-pvcombank.png'
+                  alt='PVcomBank'
+                  className='w-8 h-8 object-contain'
                 />
-                <button
-                  type='button'
-                  className='ml-1'
-                  onClick={() => setShowFullAccount((v) => !v)}
-                  tabIndex={-1}
-                >
-                  {showFullAccount ? (
-                    <EyeOff className='w-4 h-4 text-gray-500' />
+              </div>
+              <div className='flex-1'>
+                <div className='font-medium text-gray-900 text-sm'>
+                  {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
+                </div>
+                <div className='text-gray-500 text-sm'>
+                  PVcomBank - {sender?.accountType || 'Thanh toán'}
+                </div>
+                <div className='text-gray-500 text-sm font-mono'>
+                  {sender?.accountNumber
+                    ? showFullSenderAccount
+                      ? sender.accountNumber
+                      : `${sender.accountNumber.slice(0, 4)} ${sender.accountNumber.slice(4, 8)} ${sender.accountNumber.slice(8)}`
+                    : '••••'}
+                </div>
+              </div>
+              <button
+                type='button'
+                className='p-1'
+                onClick={() => setShowFullSenderAccount((v) => !v)}
+              >
+                {showFullSenderAccount ? (
+                  <EyeOff className='w-4 h-4 text-gray-500' />
+                ) : (
+                  <Eye className='w-4 h-4 text-gray-500' />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Danh sách người nhận - giống ảnh */}
+          <div className='bg-gray-50 rounded-lg p-4'>
+            <div className='text-sm text-gray-700 font-medium mb-2'>
+              Đến tài khoản
+            </div>
+            <div className='space-y-4'>
+              {/* Recipient 1 - Current selection */}
+              <div className='flex items-center gap-3 p-3 bg-white rounded-lg border-2 border-blue-500'>
+                <div className='w-12 h-12 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
+                  {getBankLogo(bankName) ? (
+                    <img
+                      src={getBankLogo(bankName)}
+                      alt={bankName}
+                      className='w-8 h-8 object-contain'
+                    />
                   ) : (
-                    <Eye className='w-4 h-4 text-gray-500' />
+                    getBankLogo(bankName)
                   )}
-                </button>
+                </div>
+                <div className='flex-1'>
+                  <div className='font-medium text-gray-900 text-sm'>
+                    {recipientName.toUpperCase()}
+                  </div>
+                  <div className='text-gray-500 text-sm'>
+                    {bankName || 'PVcomBank'}
+                  </div>
+                  <div className='text-gray-500 text-sm font-mono'>
+                    {showFullAccount
+                      ? accountNumber
+                      : `${accountNumber.slice(0, 4)} ${accountNumber.slice(4, 8)} ${accountNumber.slice(8)}`}
+                  </div>
+                </div>
+                <div className='w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center'>
+                  <div className='w-2 h-2 bg-white rounded-full'></div>
+                </div>
+              </div>
+
+              {/* Recipient 2 - Example (disabled) */}
+            </div>
+          </div>
+
+          {/* Số tiền cần chuyển - giống ảnh */}
+          <div className='bg-gray-50 rounded-lg p-4 text-center'>
+            <div className='text-gray-600 text-sm mb-2'>Số tiền cần chuyển</div>
+            <div className='text-3xl font-bold text-gray-900 mb-4'>
+              {formatAmount(transferAmount)} <span className='text-lg'>₫</span>
+            </div>
+
+            <div className='space-y-3'>
+              <div className='flex justify-between text-sm'>
+                <span className='text-gray-600'>Phí giao dịch</span>
+                <span className='text-green-500 font-medium'>Miễn phí</span>
+              </div>
+
+              <div className='flex justify-between text-sm'>
+                <span className='text-gray-600'>Hình thức</span>
+                <span className='text-gray-900 font-medium'>
+                  Chuyển nhanh{' '}
+                  <span className='text-blue-500 font-bold'>napas 24/7</span>
+                </span>
+              </div>
+
+              <div className='flex justify-between text-sm'>
+                <span className='text-gray-600'>Nội dung</span>
+                <span className='text-gray-900 font-medium text-right flex-1 ml-4'>
+                  {transferDescription || 'Chuyển tiền'}
+                </span>
               </div>
             </div>
-            <div className='flex items-center gap-2'>
-              <span className='text-gray-500 w-32'>Số tiền:</span>
-              <input
-                type='text'
-                inputMode='numeric'
-                className='flex-1 border rounded px-2 py-1 text-right w-full'
-                value={
-                  transferAmount
-                    ? Number(transferAmount).toLocaleString('vi-VN')
-                    : ''
-                }
-                onChange={(e) => {
-                  // Bỏ hết ký tự không phải số
-                  const raw = e.target.value.replace(/[^\d]/g, '')
-                  setTransferAmount(raw)
-                }}
-                placeholder='Số tiền'
-              />
-            </div>
-            <div className='flex items-center gap-2'>
-              <span className='text-gray-500 w-32'>Nội dung:</span>
-              <input
-                className='flex-1 border rounded px-2 py-1 text-right w-full'
-                value={transferDescription}
-                onChange={(e) => setTransferDescription(e.target.value)}
-                placeholder='Nội dung chuyển khoản'
-              />
-            </div>
           </div>
 
-          <div className='pt-2 flex gap-2'>
-            <Button
-              variant='outline'
-              className='flex-1'
-              onClick={() => {
-                // Gửi "hủy" về LiveKit
-                window.dispatchEvent(
-                  new CustomEvent('banking-transaction-confirmed', {
-                    detail: { status: 'cancel', message: 'hủy' }
-                  })
-                )
-                // Đóng widget (ví dụ: gọi onAction với action đóng)
-                if (onAction) {
-                  onAction({
-                    type: 'CLOSE_WIDGET',
-                    flowId
-                  })
-                }
-              }}
-            >
-              Hủy
-            </Button>
-            <Button
-              onClick={handleConfirm}
-              className='flex-1 bg-blue-500 hover:bg-blue-600'
-            >
-              Xác nhận
-            </Button>
+          {/* Xác thực - giống ảnh */}
+          <div className='flex items-center gap-2 p-3 bg-green-50 rounded-lg'>
+            <div className='w-5 h-5 bg-green-500 rounded-full flex items-center justify-center'>
+              <Check className='w-3 h-3 text-white' />
+            </div>
+            <span className='text-green-700 text-sm font-medium'>
+              Được xác thực và bảo mật bởi PVcomBank
+            </span>
           </div>
+
+          {/* Nút xác nhận - giống ảnh */}
+          <Button
+            onClick={handleConfirm}
+            className='w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-medium py-3 rounded-lg text-base'
+          >
+            Xác nhận
+          </Button>
         </div>
-      </Card>
+      </div>
     )
   }
 
@@ -211,10 +314,8 @@ export default function TransferWidgetComponent({
   if (step === 'completed') {
     return (
       <Card className='p-0 bg-white/95 border-0 w-full max-w-sm shadow-lg'>
-        {/* Header màu vàng như ảnh mẫu */}
         <div className='rounded-t-xl bg-amber-400 flex flex-col items-center py-4'>
           <div className='w-14 h-14 bg-white rounded-full flex items-center justify-center mb-2 overflow-hidden p-1'>
-            {/* Thay icon Check bằng logo PVcomBank */}
             <img
               src='/logo/icon-pvcombank.png'
               alt='PVcomBank Logo'
@@ -243,7 +344,6 @@ export default function TransferWidgetComponent({
               <span className='font-medium text-gray-900 text-sm'>
                 {recipient.name}
               </span>
-              {/* Thêm nút lưu người nhận ở đây */}
               <button
                 className='ml-2 text-blue-500 text-xs opacity-50 cursor-not-allowed flex items-center'
                 disabled
@@ -256,11 +356,10 @@ export default function TransferWidgetComponent({
           <div className='flex justify-between items-center'>
             <span className='text-gray-500 text-sm'>Ngân hàng nhận</span>
             <span className='flex items-center gap-1 font-medium text-gray-900 text-sm'>
-              {/* Thay đổi logo thành logo Vietcombank như ảnh */}
               <div className='w-4 h-4 bg-green-600 rounded-full flex items-center justify-center'>
                 <Check className='w-3 h-3 text-white' />
               </div>
-              PVcomBank
+              {bankName || 'PVcomBank'}
             </span>
           </div>
 
@@ -314,7 +413,6 @@ export default function TransferWidgetComponent({
     )
   }
 
-  // Default fallback
   return null
 }
 
