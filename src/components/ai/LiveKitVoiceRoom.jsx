@@ -1371,7 +1371,7 @@ function VoiceAssistantWidget({
           </div>
         </div>
 
-        <div className='flex gap-2 items-center'>
+        {/* <div className='flex gap-2 items-center'>
           <Switch
             checked={!(isMuted || isDeafened)}
             onCheckedChange={handleToggle}
@@ -1384,7 +1384,7 @@ function VoiceAssistantWidget({
           >
             {isMuted || isDeafened ? 'Bật Mic' : 'Tắt Mic'}
           </label>
-        </div>
+        </div> */}
       </div>
 
       {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}

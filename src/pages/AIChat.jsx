@@ -1176,6 +1176,19 @@ export default function AIChat() {
     )
   }, [messages])
 
+  const [isMicOn, setIsMicOn] = useState(true)
+
+  const handleToggleMic = () => {
+    setIsMicOn((prev) => !prev)
+    // Nếu muốn điều khiển mic của LiveKit, gọi hàm qua ref:
+    if (
+      sendVoiceChatMessageRef.current &&
+      typeof sendVoiceChatMessageRef.current.toggleMic === 'function'
+    ) {
+      sendVoiceChatMessageRef.current.toggleMic(!isMicOn)
+    }
+  }
+
   console.log('state :', voiceState)
   return (
     <div className='flex flex-col h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-yellow-50/20'>
@@ -1192,19 +1205,39 @@ export default function AIChat() {
           <h1 className='text-lg font-semibold text-gray-900'>AI Assistant</h1>
           <p className='text-sm text-gray-500'>Trợ lý tài chính thông minh</p>
         </div>
+
+        {/* Nút Tắt/Bật mic sát phải */}
+        <Button
+          onClick={handleToggleMic}
+          className={`ml-auto rounded-full px-3 py-2 flex items-center gap-2 ${
+            isMicOn ? 'bg-green-500 text-white' : 'bg-gray-300 text-gray-700'
+          }`}
+          title={isMicOn ? 'Tắt mic' : 'Bật mic'}
+        >
+          {isMicOn ? (
+            <Mic className='w-5 h-5' />
+          ) : (
+            <Mic className='w-5 h-5 opacity-40' />
+          )}
+          <span className='hidden md:inline'>
+            {isMicOn ? 'Tắt mic' : 'Bật mic'}
+          </span>
+        </Button>
       </header>
 
       {/* THÊM: Voice Controls - cố định ở top */}
       <div className='flex-shrink-0 px-4 py-2 bg-white/95 border-b border-gray-200'>
-        <LiveKitVoiceRoom
-          onConnectionChange={setIsVoiceConnected}
-          onMessageReceived={handleVoiceAssistantMessage}
-          sendMessageRef={sendVoiceChatMessageRef}
-          handleSendMessage={handleSendMessage}
-          addMessage={addMessage}
-          onTranscriptReceived={handleTranscriptMessage}
-          onVoiceStateChange={setVoiceState}
-        />
+        <div className='hidden md:block'>
+          <LiveKitVoiceRoom
+            onConnectionChange={setIsVoiceConnected}
+            onMessageReceived={handleVoiceAssistantMessage}
+            sendMessageRef={sendVoiceChatMessageRef}
+            handleSendMessage={handleSendMessage}
+            addMessage={addMessage}
+            onTranscriptReceived={handleTranscriptMessage}
+            onVoiceStateChange={setVoiceState}
+          />
+        </div>
       </div>
 
       {/* Main content - scrollable, giữa 2 phần cố định */}
