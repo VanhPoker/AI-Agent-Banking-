@@ -1390,7 +1390,7 @@ function VoiceAssistantWidget({
       {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}
       {showEkycWidget && <EkycCameraWidget onDone={handleEkycDone} />}
 
-      {/* Thay thế phần visualizer hiện tại bằng avatar bot với animation theo state */}
+      {/* Thay thế phần visualizer - chỉ giữ avatar bot với vòng tròn audio level */}
       <div className='flex items-center justify-center py-4'>
         <div className='relative'>
           {/* Avatar Bot ở giữa */}
@@ -1414,7 +1414,7 @@ function VoiceAssistantWidget({
               }`}
               style={{
                 opacity: isAudioActive
-                  ? Math.min(1.2, 0.4 + audioLevel / 80)
+                  ? Math.min(0.9, 0.4 + audioLevel / 80)
                   : 0.3,
                 transform: isAudioActive
                   ? `scale(${1 + audioLevel / 300})`
@@ -1492,143 +1492,6 @@ function VoiceAssistantWidget({
               />
             )}
           </div>
-
-          {/* Đám mây hiển thị trạng thái */}
-          <motion.div
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{
-              scale: state !== 'idle' ? 1 : 0,
-              opacity: state !== 'idle' ? 1 : 0,
-              x: state === 'listening' ? -60 : state === 'thinking' ? 0 : 60
-            }}
-            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            className={`absolute ${
-              state === 'listening'
-                ? 'top-0 -left-8'
-                : state === 'thinking'
-                  ? 'top-0 left-1/2 -translate-x-1/2 -translate-y-full'
-                  : 'top-0 -right-8'
-            } bg-white rounded-2xl p-3 shadow-lg speech-bubble-${state} z-20`}
-          >
-            <div className='flex items-center space-x-1'>
-              {state === 'listening' && (
-                <>
-                  <span className='text-lg'>🎧</span>
-                  <motion.div
-                    className='flex items-center'
-                    initial={{ opacity: 1 }}
-                  >
-                    <motion.span
-                      animate={{ y: [0, -2, 0] }}
-                      transition={{ duration: 1.2, repeat: Infinity, delay: 0 }}
-                    >
-                      ●
-                    </motion.span>
-                    <motion.span
-                      animate={{ y: [0, -2, 0] }}
-                      transition={{
-                        duration: 1.2,
-                        repeat: Infinity,
-                        delay: 0.2
-                      }}
-                    >
-                      ●
-                    </motion.span>
-                    <motion.span
-                      animate={{ y: [0, -2, 0] }}
-                      transition={{
-                        duration: 1.2,
-                        repeat: Infinity,
-                        delay: 0.4
-                      }}
-                    >
-                      ●
-                    </motion.span>
-                  </motion.div>
-                </>
-              )}
-
-              {state === 'thinking' && (
-                <>
-                  <span className='text-lg'>🤔</span>
-                  <motion.div
-                    className='flex items-center'
-                    initial={{ opacity: 1 }}
-                  >
-                    <motion.span
-                      animate={{ y: [0, -3, 0] }}
-                      transition={{ duration: 0.8, repeat: Infinity, delay: 0 }}
-                    >
-                      ●
-                    </motion.span>
-                    <motion.span
-                      animate={{ y: [0, -3, 0] }}
-                      transition={{
-                        duration: 0.8,
-                        repeat: Infinity,
-                        delay: 0.2
-                      }}
-                    >
-                      ●
-                    </motion.span>
-                    <motion.span
-                      animate={{ y: [0, -3, 0] }}
-                      transition={{
-                        duration: 0.8,
-                        repeat: Infinity,
-                        delay: 0.4
-                      }}
-                    >
-                      ●
-                    </motion.span>
-                  </motion.div>
-                </>
-              )}
-
-              {state === 'speaking' && (
-                <>
-                  <span className='text-lg'>🗣️</span>
-                  <motion.div
-                    animate={{
-                      opacity: isAudioActive ? [1, 0.7, 1] : 1
-                    }}
-                    transition={{
-                      duration: 0.5,
-                      repeat: isAudioActive ? Infinity : 0
-                    }}
-                    className='ml-1'
-                  >
-                    {/* Animated sound waves */}
-                    <div className='flex items-center h-4 space-x-0.5'>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <motion.div
-                          key={i}
-                          className='w-1 bg-green-400 rounded-full'
-                          animate={{
-                            height: isAudioActive
-                              ? [
-                                  4,
-                                  4 +
-                                    Math.min(12, audioLevel / 10) *
-                                      Math.random(),
-                                  4
-                                ]
-                              : 4
-                          }}
-                          transition={{
-                            duration: 0.2,
-                            repeat: Infinity,
-                            repeatType: 'reverse',
-                            delay: i * 0.1
-                          }}
-                        ></motion.div>
-                      ))}
-                    </div>
-                  </motion.div>
-                </>
-              )}
-            </div>
-          </motion.div>
         </div>
       </div>
 
