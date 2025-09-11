@@ -1327,7 +1327,20 @@ function VoiceAssistantWidget({
     }
   }
 
-  // ... existing code và other useEffect from your component
+  // 1. Đầu tiên, cập nhật useEffect để gán volume trực tiếp vào audioLevel
+  useEffect(() => {
+    if (volume > 0) {
+      const speechThreshold = 0.01
+      const isActive = volume > speechThreshold
+      setIsAudioActive(isActive)
+
+      // Sửa đoạn này để sử dụng volume trực tiếp
+      setAudioLevel(volume * 100) // Đổi scale cho phù hợp với visualizer
+    } else {
+      setIsAudioActive(false)
+      setAudioLevel(0)
+    }
+  }, [volume])
 
   return (
     <div
@@ -1418,151 +1431,245 @@ function VoiceAssistantWidget({
       {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}
       {showEkycWidget && <EkycCameraWidget onDone={handleEkycDone} />}
 
-      {/* Enhanced Audio visualizer */}
+      {/* Thay thế phần visualizer hiện tại bằng avatar bot với animation theo state */}
       <div className='flex items-center justify-center py-4'>
-        <div
-          className={`flex flex-col items-center p-3 rounded-lg transition-all duration-300 ${getStateColor(state)}`}
-        >
-          <div className='flex items-center gap-2 mb-2'>
-            <motion.div
-              animate={{
-                scale: isAudioActive ? [1, 1.2, 1] : 1,
-                opacity: isAudioActive ? [0.7, 1, 0.7] : 0.7
-              }}
-              transition={{
-                duration: 1.5,
-                repeat: isAudioActive ? Infinity : 0,
-                repeatType: 'mirror'
-              }}
-            >
-              <Mic
-                className={`w-5 h-5 transition-colors duration-300 ${
-                  state === 'listening'
-                    ? 'text-blue-500'
-                    : state === 'thinking'
-                      ? 'text-purple-500'
-                      : state === 'speaking'
-                        ? 'text-green-500'
-                        : 'text-gray-500'
-                }`}
-              />
-            </motion.div>
+        <div className='relative'>
+          {/* Avatar Bot ở giữa */}
+          <div className='w-20 h-20 rounded-full bg-white flex items-center justify-center shadow-md relative z-10'>
+            <img
+              src='/logo/bot-avatar.jpg'
+              alt='Bot Avatar'
+              className='w-16 h-16 object-contain rounded-full'
+            />
 
-            {audioTrack && (
-              <div className='w-40 h-10 relative'>
-                {/* Enhanced audio visualizer */}
-                <motion.div className='absolute inset-0 flex items-end justify-center space-x-1'>
-                  {Array.from({ length: 20 }).map((_, index) => (
-                    <motion.div
-                      key={index}
-                      className={`w-1 rounded-t bg-gradient-to-t ${
-                        state === 'listening'
-                          ? 'from-blue-500 to-blue-300'
-                          : state === 'thinking'
-                            ? 'from-purple-500 to-purple-300'
-                            : state === 'speaking'
-                              ? 'from-green-500 to-green-300'
-                              : 'from-gray-500 to-gray-300'
-                      }`}
-                      animate={{
-                        height: isAudioActive
-                          ? Math.max(
-                              4,
-                              Math.min(
-                                32,
-                                audioLevel * (0.2 + Math.random() * 0.3)
-                              )
-                            )
-                          : 4 + Math.random() * 4 * (state !== 'idle' ? 1 : 0.5)
-                      }}
-                      transition={{
-                        duration: isAudioActive ? 0.1 : 0.6,
-                        ease: 'easeInOut'
-                      }}
-                    />
-                  ))}
-                </motion.div>
-
-                <BarVisualizer
-                  trackRef={audioTrack}
-                  barCount={20}
-                  options={{ minHeight: 4, maxHeight: 32 }}
-                  className='opacity-0' // Hide default visualizer but keep functionality
-                />
-              </div>
-            )}
-
+            {/* Vòng tròn ngoài thứ nhất - đổi màu theo trạng thái */}
             <div
-              className={`text-xs font-medium ml-2 transition-colors duration-300 ${
+              className={`absolute inset-0 rounded-full border-3 audio-ring-dynamic ${
                 state === 'listening'
-                  ? 'text-blue-500'
+                  ? 'border-blue-400/60'
                   : state === 'thinking'
-                    ? 'text-purple-500'
+                    ? 'border-purple-400/60'
                     : state === 'speaking'
-                      ? 'text-green-500'
-                      : 'text-gray-500'
+                      ? 'border-green-400/60'
+                      : 'border-gray-400/60'
               }`}
-            >
-              {state === 'listening' && (
-                <motion.span
-                  animate={{ opacity: [1, 0.7, 1] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  🎧 Đang nghe...
-                </motion.span>
-              )}
-              {state === 'thinking' && (
-                <motion.span
-                  animate={{ y: [0, -2, 0] }}
-                  transition={{ duration: 0.8, repeat: Infinity }}
-                >
-                  🤔 Đang xử lý...
-                </motion.span>
-              )}
-              {state === 'speaking' && (
-                <motion.span
-                  animate={{
-                    opacity: isAudioActive ? [1, 0.8, 1] : 1,
-                    scale: isAudioActive ? [1, 1.02, 1] : 1
-                  }}
-                  transition={{
-                    duration: 0.5,
-                    repeat: isAudioActive ? Infinity : 0
-                  }}
-                >
-                  🗣️ Đang nói...
-                </motion.span>
-              )}
-              {state === 'idle' && '⏸️ Chờ...'}
-            </div>
+              style={{
+                opacity: isAudioActive
+                  ? Math.min(0.9, 0.4 + audioLevel / 80)
+                  : 0.3,
+                transform: isAudioActive
+                  ? `scale(${1 + audioLevel / 300})`
+                  : 'scale(1.02)',
+                borderWidth: isAudioActive
+                  ? `${Math.max(2, Math.min(6, audioLevel / 10))}px`
+                  : '3px',
+                animationName: !isAudioActive ? 'audio-pulse' : undefined,
+                animationDuration: !isAudioActive ? '2s' : undefined,
+                animationTimingFunction: !isAudioActive
+                  ? 'ease-in-out'
+                  : undefined,
+                animationIterationCount: !isAudioActive ? 'infinite' : undefined
+              }}
+            />
+
+            {/* Vòng tròn ngoài thứ hai */}
+            <div
+              className={`absolute inset-0 rounded-full border-2 audio-ring-dynamic ${
+                state === 'listening'
+                  ? 'border-blue-300/50'
+                  : state === 'thinking'
+                    ? 'border-purple-300/50'
+                    : state === 'speaking'
+                      ? 'border-green-300/50'
+                      : 'border-gray-300/50'
+              }`}
+              style={{
+                opacity: isAudioActive
+                  ? Math.min(0.7, 0.3 + audioLevel / 120)
+                  : 0.2,
+                transform: isAudioActive
+                  ? `scale(${1 + audioLevel / 200})`
+                  : 'scale(1.1)',
+                borderWidth: isAudioActive
+                  ? `${Math.max(1, Math.min(4, audioLevel / 15))}px`
+                  : '2px',
+                animationName: !isAudioActive ? 'audio-pulse' : undefined,
+                animationDuration: !isAudioActive ? '2s' : undefined,
+                animationTimingFunction: !isAudioActive
+                  ? 'ease-in-out'
+                  : undefined,
+                animationIterationCount: !isAudioActive
+                  ? 'infinite'
+                  : undefined,
+                animationDelay: !isAudioActive ? '0.5s' : undefined
+              }}
+            />
+
+            {/* Vòng tròn ngoài thứ ba */}
+            {(audioLevel > 10 || state !== 'idle') && (
+              <div
+                className={`absolute inset-0 rounded-full border-1 audio-ring-dynamic ${
+                  state === 'listening'
+                    ? 'border-blue-200/40'
+                    : state === 'thinking'
+                      ? 'border-purple-200/40'
+                      : state === 'speaking'
+                        ? 'border-green-200/40'
+                        : 'border-gray-200/40'
+                }`}
+                style={{
+                  opacity: isAudioActive
+                    ? Math.min(0.5, audioLevel / 150)
+                    : 0.15,
+                  transform: isAudioActive
+                    ? `scale(${1 + audioLevel / 100})`
+                    : 'scale(1.2)',
+                  animationName: 'audio-pulse',
+                  animationDuration: `${isAudioActive ? Math.max(0.5, 2 - audioLevel / 50) : 3}s`,
+                  animationTimingFunction: 'ease-in-out',
+                  animationIterationCount: 'infinite',
+                  animationDelay: '1s'
+                }}
+              />
+            )}
           </div>
 
-          {/* Wave animation when active */}
-          {(state === 'speaking' || state === 'listening') && (
-            <div className='relative w-full h-1 mt-1'>
-              <motion.div
-                className={`absolute inset-0 h-0.5 rounded-full ${
-                  state === 'listening' ? 'bg-blue-300' : 'bg-green-300'
-                }`}
-                animate={{
-                  backgroundPosition: ['0% 0%', '100% 0%'],
-                  opacity: [0.3, 0.6, 0.3]
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: 'linear'
-                }}
-                style={{
-                  backgroundSize: '200% 100%',
-                  backgroundImage:
-                    state === 'listening'
-                      ? 'linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.5), transparent)'
-                      : 'linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.5), transparent)'
-                }}
-              />
+          {/* Đám mây hiển thị trạng thái */}
+          <motion.div
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{
+              scale: state !== 'idle' ? 1 : 0,
+              opacity: state !== 'idle' ? 1 : 0,
+              x: state === 'listening' ? -60 : state === 'thinking' ? 0 : 60
+            }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            className={`absolute ${
+              state === 'listening'
+                ? 'top-0 -left-8'
+                : state === 'thinking'
+                  ? 'top-0 left-1/2 -translate-x-1/2 -translate-y-full'
+                  : 'top-0 -right-8'
+            } bg-white rounded-2xl p-3 shadow-lg speech-bubble-${state} z-20`}
+          >
+            <div className='flex items-center space-x-1'>
+              {state === 'listening' && (
+                <>
+                  <span className='text-lg'>🎧</span>
+                  <motion.div
+                    className='flex items-center'
+                    initial={{ opacity: 1 }}
+                  >
+                    <motion.span
+                      animate={{ y: [0, -2, 0] }}
+                      transition={{ duration: 1.2, repeat: Infinity, delay: 0 }}
+                    >
+                      ●
+                    </motion.span>
+                    <motion.span
+                      animate={{ y: [0, -2, 0] }}
+                      transition={{
+                        duration: 1.2,
+                        repeat: Infinity,
+                        delay: 0.2
+                      }}
+                    >
+                      ●
+                    </motion.span>
+                    <motion.span
+                      animate={{ y: [0, -2, 0] }}
+                      transition={{
+                        duration: 1.2,
+                        repeat: Infinity,
+                        delay: 0.4
+                      }}
+                    >
+                      ●
+                    </motion.span>
+                  </motion.div>
+                </>
+              )}
+
+              {state === 'thinking' && (
+                <>
+                  <span className='text-lg'>🤔</span>
+                  <motion.div
+                    className='flex items-center'
+                    initial={{ opacity: 1 }}
+                  >
+                    <motion.span
+                      animate={{ y: [0, -3, 0] }}
+                      transition={{ duration: 0.8, repeat: Infinity, delay: 0 }}
+                    >
+                      ●
+                    </motion.span>
+                    <motion.span
+                      animate={{ y: [0, -3, 0] }}
+                      transition={{
+                        duration: 0.8,
+                        repeat: Infinity,
+                        delay: 0.2
+                      }}
+                    >
+                      ●
+                    </motion.span>
+                    <motion.span
+                      animate={{ y: [0, -3, 0] }}
+                      transition={{
+                        duration: 0.8,
+                        repeat: Infinity,
+                        delay: 0.4
+                      }}
+                    >
+                      ●
+                    </motion.span>
+                  </motion.div>
+                </>
+              )}
+
+              {state === 'speaking' && (
+                <>
+                  <span className='text-lg'>🗣️</span>
+                  <motion.div
+                    animate={{
+                      opacity: isAudioActive ? [1, 0.7, 1] : 1
+                    }}
+                    transition={{
+                      duration: 0.5,
+                      repeat: isAudioActive ? Infinity : 0
+                    }}
+                    className='ml-1'
+                  >
+                    {/* Animated sound waves */}
+                    <div className='flex items-center h-4 space-x-0.5'>
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <motion.div
+                          key={i}
+                          className='w-1 bg-green-400 rounded-full'
+                          animate={{
+                            height: isAudioActive
+                              ? [
+                                  4,
+                                  4 +
+                                    Math.min(12, audioLevel / 10) *
+                                      Math.random(),
+                                  4
+                                ]
+                              : 4
+                          }}
+                          transition={{
+                            duration: 0.2,
+                            repeat: Infinity,
+                            repeatType: 'reverse',
+                            delay: i * 0.1
+                          }}
+                        ></motion.div>
+                      ))}
+                    </div>
+                  </motion.div>
+                </>
+              )}
             </div>
-          )}
+          </motion.div>
         </div>
       </div>
 
