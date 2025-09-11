@@ -121,15 +121,6 @@ export default function AIChat() {
           // Tắt streaming và thêm tin nhắn chính thức
           setCurrentAgentMessage('')
           setStreamingMessageId(null)
-
-          // Thêm tin nhắn chính thức
-          addMessage({
-            id: messageId,
-            type: 'text',
-            sender: sender,
-            content: content,
-            timestamp: new Date()
-          })
         }
       } else {
         console.log('📺 AI streaming text:', content?.substring(0, 50))
@@ -162,14 +153,26 @@ export default function AIChat() {
           // Tắt streaming và thêm tin nhắn chính thức
           setCurrentUserMessage('')
 
-          // Thêm tin nhắn chính thức
-          addMessage({
-            id: messageId,
-            type: 'text',
-            sender: sender,
-            content: content,
-            timestamp: new Date()
-          })
+          // QUAN TRỌNG: Kiểm tra nếu nội dung này đã có trong messages, không thêm nữa
+          const isDuplicate = messages.some(
+            (msg) =>
+              msg.sender === 'user' &&
+              msg.content === content &&
+              now - new Date(msg.timestamp).getTime() < 5000 // 5 giây window
+          )
+
+          if (!isDuplicate) {
+            // Thêm tin nhắn chính thức
+            addMessage({
+              id: messageId,
+              type: 'text',
+              sender: sender,
+              content: content,
+              timestamp: new Date()
+            })
+          } else {
+            console.log('⏭️ Skipping duplicate user message:', content)
+          }
         }
       } else {
         console.log('📺 User streaming text:', content?.substring(0, 50))
@@ -191,10 +194,6 @@ export default function AIChat() {
 
       // Nếu không trùng lặp và là từ lk.transcription, vẫn xử lý như trước
       // Nhưng chỉ trong trường hợp không nhận được isFinal từ TranscriptionTile
-      console.log(
-        '⚠️ Processing lk.transcription as fallback (no isFinal received)'
-      )
-      processLkTranscriptionMessage(transcriptMessage)
     }
   }
 
@@ -277,14 +276,30 @@ export default function AIChat() {
           (prev) => new Map([...prev, [contentKey, Date.now()]])
         )
 
-        // Thêm tin nhắn chính thức
-        addMessage({
-          id: messageId,
-          type: 'text',
-          sender: 'ai',
-          content: content,
-          timestamp: new Date()
-        })
+        // QUAN TRỌNG: Kiểm tra xem message này đã tồn tại chưa
+        const isDuplicate = messages.some(
+          (msg) =>
+            msg.sender === 'ai' &&
+            msg.content === content &&
+            Date.now() - new Date(msg.timestamp).getTime() < 5000 // 5 giây window
+        )
+
+        // Chỉ thêm nếu không duplicate
+        if (!isDuplicate) {
+          // Thêm tin nhắn chính thức
+          addMessage({
+            id: messageId,
+            type: 'text',
+            sender: 'ai',
+            content: content,
+            timestamp: new Date()
+          })
+        } else {
+          console.log(
+            '⏭️ Skipping duplicate AI message from voiceState change:',
+            content.substring(0, 30)
+          )
+        }
       } else {
         // Nếu không có nội dung, chỉ reset stream
         setCurrentAgentMessage('')
