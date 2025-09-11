@@ -1348,67 +1348,26 @@ function VoiceAssistantWidget({
     >
       <div className='flex items-center justify-between mb-3'>
         <div className='flex items-center gap-3'>
-          {/* Logo with animation */}
-          <motion.div
-            className='relative'
-            animate={{
-              rotate: state === 'thinking' ? [0, 10, -10, 0] : 0,
-              scale: state === 'speaking' && isAudioActive ? [1, 1.05, 1] : 1
-            }}
-            transition={{
-              duration: state === 'thinking' ? 1 : 0.5,
-              repeat:
-                state === 'thinking' || (state === 'speaking' && isAudioActive)
-                  ? Infinity
-                  : 0,
-              repeatType: 'loop'
-            }}
-          >
+          {/* Logo KHÔNG nhấp nháy */}
+          <div className='relative'>
             <img
               src='/logo/icon-pvcombank.png'
               alt='PVcomBank'
               className='h-6 w-6 object-contain mr-1 drop-shadow'
             />
-
-            {/* Pulse ring when active */}
-            {state !== 'idle' && (
-              <motion.div
-                className={`absolute inset-0 rounded-full border-2 ${
-                  state === 'listening'
-                    ? 'border-blue-400'
-                    : state === 'thinking'
-                      ? 'border-purple-400'
-                      : 'border-green-400'
-                }`}
-                animate={{
-                  scale: [1, 1.6],
-                  opacity: [0.8, 0]
-                }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                  ease: 'easeOut'
-                }}
-              />
-            )}
-          </motion.div>
+          </div>
 
           <span className='text-sm font-medium text-gray-700'>
             PVcomBank ChatBot
           </span>
 
-          {/* Status indicator with dynamic animation */}
+          {/* Chấm online KHÔNG hiệu ứng ping */}
           <div className='relative'>
             <span
               className={`w-3 h-3 rounded-full inline-block border border-gray-300 ${
                 botExists ? 'bg-green-500' : 'bg-red-400'
               }`}
             ></span>
-
-            {/* Pulse effect when bot is active */}
-            {botExists && (
-              <span className='absolute inset-0 w-3 h-3 rounded-full animate-ping opacity-75 bg-green-400'></span>
-            )}
           </div>
         </div>
 
@@ -1423,7 +1382,7 @@ function VoiceAssistantWidget({
             htmlFor='mic-speaker-switch'
             className='text-sm font-medium text-gray-700 select-none'
           >
-            {isMuted || isDeafened ? 'Only Chat' : 'Voice Chat'}
+            {isMuted || isDeafened ? 'Bật Mic' : 'Tắt Mic'}
           </label>
         </div>
       </div>
@@ -1455,7 +1414,7 @@ function VoiceAssistantWidget({
               }`}
               style={{
                 opacity: isAudioActive
-                  ? Math.min(0.9, 0.4 + audioLevel / 80)
+                  ? Math.min(1.2, 0.4 + audioLevel / 80)
                   : 0.3,
                 transform: isAudioActive
                   ? `scale(${1 + audioLevel / 300})`
