@@ -25,6 +25,7 @@ import { Mic } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { TranscriptionTile } from './TranscriptionTile'
+import useAudioStore from '@/stores/audioStore'
 
 export default function LiveKitVoiceRoom({
   onConnectionChange,
@@ -244,8 +245,9 @@ function VoiceAssistantWidget({
   const [otpResolve, setOtpResolve] = useState(null)
   const [showEkycWidget, setShowEkycWidget] = useState(false)
   const [ekycResolve, setEkycResolve] = useState(null)
-  const [isMuted, setIsMuted] = useState(false)
-  const [isDeafened, setIsDeafened] = useState(false)
+  // Sử dụng store thay vì local state
+  const { isMuted, isDeafened, setMicState, setDeafenedState } = useAudioStore()
+
   const pendingTransactions = useRef(new Map())
   const room = useRoomContext()
   const { localParticipant } = useLocalParticipant()
@@ -1169,6 +1171,49 @@ function VoiceAssistantWidget({
       }
     }
   }, [room, localParticipant, send])
+  useEffect(() => {
+    const handleToggleMic = (event) => {
+      const { enabled } = event.detail
+      // Call the LiveKit SDK method to enable/disable microphone
+      if (room) {
+        const localParticipant = room.localParticipant
+
+        // Fix: Check for localParticipant and use the correct method
+        if (localParticipant) {
+          if (enabled) {
+            // Enable microphone
+            localParticipant
+              .setMicrophoneEnabled(true)
+              .then(() => {
+                console.log('Microphone enabled')
+                // Cập nhật state trong store
+                setMicState(true)
+              })
+              .catch((error) =>
+                console.error('Failed to enable microphone:', error)
+              )
+          } else {
+            // Disable microphone
+            localParticipant
+              .setMicrophoneEnabled(false)
+              .then(() => {
+                console.log('Microphone disabled')
+                // Cập nhật state trong store
+                setMicState(false)
+              })
+              .catch((error) =>
+                console.error('Failed to disable microphone:', error)
+              )
+          }
+        }
+      }
+    }
+
+    window.addEventListener('livekit-toggle-mic', handleToggleMic)
+    return () => {
+      window.removeEventListener('livekit-toggle-mic', handleToggleMic)
+    }
+  }, [room, setMicState])
 
   // Đăng ký handler cho lk-transcription
   useEffect(() => {
@@ -1288,11 +1333,11 @@ function VoiceAssistantWidget({
   const handleToggle = () => {
     if (localParticipant) {
       localParticipant.setMicrophoneEnabled(isMuted)
-      setIsMuted((prev) => !prev)
+      setMicState(!isMuted)
     }
     if (room) {
       room.setAudioEnabled(isDeafened)
-      setIsDeafened((prev) => !prev)
+      setDeafenedState(!isDeafened)
     }
   }
 
@@ -1493,6 +1538,22 @@ function VoiceAssistantWidget({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Hiển thị trạng thái mic */}
+      <div className='flex gap-2 items-center'>
+        <Switch
+          checked={!(isMuted || isDeafened)}
+          onCheckedChange={handleToggle}
+          className='data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-gray-300'
+          id='mic-speaker-switch'
+        />
+        <label
+          htmlFor='mic-speaker-switch'
+          className='text-sm font-medium text-gray-700 select-none'
+        >
+          {isMuted || isDeafened ? 'Bật Mic' : 'Tắt Mic'}
+        </label>
       </div>
 
       {/* Hidden audio component for playback */}

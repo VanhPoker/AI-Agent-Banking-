@@ -11,6 +11,8 @@ import EkycCameraWidget from '@/components/ai/widgets/EkycCameraWidget'
 
 import LiveKitVoiceRoom from '../components/ai/LiveKitVoiceRoom'
 import pvcombankLogo from '/logo/icon-pvcombank.png'
+import useAudioStore from '@/stores/audioStore'
+
 export default function AIChat() {
   const [messages, setMessages] = useState([])
 
@@ -1176,16 +1178,39 @@ export default function AIChat() {
     )
   }, [messages])
 
-  const [isMicOn, setIsMicOn] = useState(true)
+  // Thay đổi từ local state sang store
+  // const [isMicOn, setIsMicOn] = useState(true)
+  const { isMuted, setMicState } = useAudioStore()
+  const isMicOn = !isMuted
 
   const handleToggleMic = () => {
-    setIsMicOn((prev) => !prev)
-    // Nếu muốn điều khiển mic của LiveKit, gọi hàm qua ref:
-    if (
-      sendVoiceChatMessageRef.current &&
-      typeof sendVoiceChatMessageRef.current.toggleMic === 'function'
-    ) {
-      sendVoiceChatMessageRef.current.toggleMic(!isMicOn)
+    const newMicState = isMuted // Nếu đang tắt (isMuted=true), sẽ bật (enabled=true)
+    // Cập nhật state trong store
+    setMicState(newMicState)
+
+    // Send the updated mic state to LiveKit
+    if (sendVoiceChatMessageRef.current) {
+      try {
+        // Dispatch a custom event for browser mic control
+        window.dispatchEvent(
+          new CustomEvent('livekit-toggle-mic', {
+            detail: { enabled: newMicState }
+          })
+        )
+
+        // Also try using any available direct controls
+        if (typeof sendVoiceChatMessageRef.current.toggleMic === 'function') {
+          sendVoiceChatMessageRef.current.toggleMic(newMicState)
+        } else if (
+          sendVoiceChatMessageRef.current.controls &&
+          typeof sendVoiceChatMessageRef.current.controls.toggleMic ===
+            'function'
+        ) {
+          sendVoiceChatMessageRef.current.controls.toggleMic(newMicState)
+        }
+      } catch (error) {
+        console.error('Error toggling microphone:', error)
+      }
     }
   }
 
@@ -1227,7 +1252,7 @@ export default function AIChat() {
 
       {/* THÊM: Voice Controls - cố định ở top */}
       <div className='flex-shrink-0 px-4 py-2 bg-white/95 border-b border-gray-200'>
-        <div className='hidden md:block'>
+        <div className='hidden'>
           <LiveKitVoiceRoom
             onConnectionChange={setIsVoiceConnected}
             onMessageReceived={handleVoiceAssistantMessage}
@@ -1387,3 +1412,5 @@ export default function AIChat() {
     </div>
   )
 }
+
+// Inside LiveKitVoiceRoom component
