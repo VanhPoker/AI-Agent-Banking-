@@ -1,9 +1,12 @@
+import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/integrations/supabase/client'
 import OtpInputWidget from './widgets/OtpInputWidget'
 import EkycCameraWidget from './widgets/EkycCameraWidget'
 import { Switch } from '@/components/ui/switch' // Thêm dòng này nếu dùng shadcn/ui
 // import { RpcError, RpcInvocationData } from 'livekit-client'
+import { useTrackVolume } from '@livekit/components-react'
+
 import {
   AudioTrack,
   BarVisualizer,
@@ -237,19 +240,29 @@ function VoiceAssistantWidget({
   onVoiceStateChange
 }) {
   const { state, audioTrack } = useVoiceAssistant()
-  const pendingTransactions = useRef(new Map())
   const [showOtpWidget, setShowOtpWidget] = useState(false)
   const [otpResolve, setOtpResolve] = useState(null)
   const [showEkycWidget, setShowEkycWidget] = useState(false)
   const [ekycResolve, setEkycResolve] = useState(null)
+  const [isMuted, setIsMuted] = useState(false)
+  const [isDeafened, setIsDeafened] = useState(false)
+  const pendingTransactions = useRef(new Map())
   const room = useRoomContext()
   const { localParticipant } = useLocalParticipant()
   const participants = useParticipants()
   const { send } = useChat()
   const messageCallbackRef = useRef(onMessageReceived)
+  // Thêm state mới để theo dõi audio level
+  const [audioLevel, setAudioLevel] = useState(0)
+  const [isAudioActive, setIsAudioActive] = useState(false)
+  // Track audio level với useTrackVolume
+  const volume = useTrackVolume(audioTrack, {
+    fftSize: 32,
+    smoothingTimeConstant: 0.8
+  })
   useEffect(() => {
     onVoiceStateChange && onVoiceStateChange(state)
-  }, [state])
+  }, [state, onVoiceStateChange])
 
   useEffect(() => {
     messageCallbackRef.current = onMessageReceived
@@ -1272,9 +1285,6 @@ function VoiceAssistantWidget({
     }
   }, [room]) // THÊM: Chỉ depend vào room, không depend vào onTranscriptReceived
 
-  const [isMuted, setIsMuted] = useState(false)
-  const [isDeafened, setIsDeafened] = useState(false)
-
   const handleToggle = () => {
     if (localParticipant) {
       localParticipant.setMicrophoneEnabled(isMuted)
@@ -1286,52 +1296,109 @@ function VoiceAssistantWidget({
     }
   }
 
-  // THÊM: Handler để gửi metadata khi nhận event từ widgets
-  useEffect(() => {
-    const handleSendMetadata = (event) => {
-      const { topic, data } = event.detail
-
-      if (room && localParticipant && topic === 'metadata-topic' && send) {
-        try {
-          const jsonData = JSON.stringify(data)
-          console.log(`📤 Sending metadata to ${topic}:`, data)
-
-          // SỬA: Sử dụng send từ useChat thay vì sendText
-          send(jsonData)
-          console.log(`✅ Metadata sent successfully via send (useChat)`)
-        } catch (error) {
-          console.error('❌ Error processing metadata send request:', error)
-        }
-      }
+  // Helper functions để lấy style theo state
+  const getStateColor = (state) => {
+    switch (state) {
+      case 'listening':
+        return 'text-blue-500 bg-blue-100/50'
+      case 'thinking':
+        return 'text-purple-500 bg-purple-100/50'
+      case 'speaking':
+        return 'text-green-500 bg-green-100/50'
+      default:
+        return 'text-gray-500 bg-gray-100/50'
     }
+  }
 
-    window.addEventListener('livekit-send-metadata', handleSendMetadata)
-
-    return () => {
-      window.removeEventListener('livekit-send-metadata', handleSendMetadata)
+  const getGlowEffect = (state) => {
+    switch (state) {
+      case 'listening':
+        return isAudioActive
+          ? 'shadow-[0_0_15px_rgba(59,130,246,0.5)]'
+          : 'shadow-[0_0_5px_rgba(59,130,246,0.3)]'
+      case 'thinking':
+        return 'shadow-[0_0_10px_rgba(168,85,247,0.4)]'
+      case 'speaking':
+        return isAudioActive
+          ? 'shadow-[0_0_15px_rgba(34,197,94,0.5)]'
+          : 'shadow-[0_0_5px_rgba(34,197,94,0.3)]'
+      default:
+        return ''
     }
-  }, [room, localParticipant, send]) // THÊM send vào dependency
+  }
+
+  // ... existing code và other useEffect from your component
 
   return (
-    <div className='p-4 bg-white/90 rounded-lg border border-gray-200'>
+    <div
+      className={`p-4 bg-white/90 rounded-lg border border-gray-200 transition-all duration-300 ${getGlowEffect(state)}`}
+    >
       <div className='flex items-center justify-between mb-3'>
         <div className='flex items-center gap-3'>
-          {/* THÊM: Logo PVcomBank */}
-          <img
-            src='/logo/icon-pvcombank.png'
-            alt='PVcomBank'
-            className='h-6 w-6 object-contain mr-1'
-          />
+          {/* Logo with animation */}
+          <motion.div
+            className='relative'
+            animate={{
+              rotate: state === 'thinking' ? [0, 10, -10, 0] : 0,
+              scale: state === 'speaking' && isAudioActive ? [1, 1.05, 1] : 1
+            }}
+            transition={{
+              duration: state === 'thinking' ? 1 : 0.5,
+              repeat:
+                state === 'thinking' || (state === 'speaking' && isAudioActive)
+                  ? Infinity
+                  : 0,
+              repeatType: 'loop'
+            }}
+          >
+            <img
+              src='/logo/icon-pvcombank.png'
+              alt='PVcomBank'
+              className='h-6 w-6 object-contain mr-1 drop-shadow'
+            />
+
+            {/* Pulse ring when active */}
+            {state !== 'idle' && (
+              <motion.div
+                className={`absolute inset-0 rounded-full border-2 ${
+                  state === 'listening'
+                    ? 'border-blue-400'
+                    : state === 'thinking'
+                      ? 'border-purple-400'
+                      : 'border-green-400'
+                }`}
+                animate={{
+                  scale: [1, 1.6],
+                  opacity: [0.8, 0]
+                }}
+                transition={{
+                  duration: 1.5,
+                  repeat: Infinity,
+                  ease: 'easeOut'
+                }}
+              />
+            )}
+          </motion.div>
 
           <span className='text-sm font-medium text-gray-700'>
             PVcomBank ChatBot
           </span>
-          <span
-            className={`ml-2 w-3 h-3 rounded-full inline-block ${
-              botExists ? 'bg-green-500' : 'bg-red-400'
-            } border border-gray-300`}
-          ></span>
+
+          {/* Status indicator with dynamic animation */}
+          <div className='relative'>
+            <span
+              className={`w-3 h-3 rounded-full inline-block border border-gray-300 ${
+                botExists ? 'bg-green-500' : 'bg-red-400'
+              }`}
+            ></span>
+
+            {/* Pulse effect when bot is active */}
+            {botExists && (
+              <span className='absolute inset-0 w-3 h-3 rounded-full animate-ping opacity-75 bg-green-400'></span>
+            )}
+          </div>
         </div>
+
         <div className='flex gap-2 items-center'>
           <Switch
             checked={!(isMuted || isDeafened)}
@@ -1347,27 +1414,155 @@ function VoiceAssistantWidget({
           </label>
         </div>
       </div>
+
       {showOtpWidget && <OtpInputWidget onSubmit={handleOtpSubmit} />}
       {showEkycWidget && <EkycCameraWidget onDone={handleEkycDone} />}
-      {/* Audio visualizer */}
+
+      {/* Enhanced Audio visualizer */}
       <div className='flex items-center justify-center py-4'>
-        <div className='flex items-center gap-2'>
-          <Mic className='w-5 h-5 text-green-500' />
-          {audioTrack && (
-            <div className='w-32 h-8'>
-              <BarVisualizer
-                trackRef={audioTrack}
-                barCount={20}
-                options={{ minHeight: 4, maxHeight: 32 }}
+        <div
+          className={`flex flex-col items-center p-3 rounded-lg transition-all duration-300 ${getStateColor(state)}`}
+        >
+          <div className='flex items-center gap-2 mb-2'>
+            <motion.div
+              animate={{
+                scale: isAudioActive ? [1, 1.2, 1] : 1,
+                opacity: isAudioActive ? [0.7, 1, 0.7] : 0.7
+              }}
+              transition={{
+                duration: 1.5,
+                repeat: isAudioActive ? Infinity : 0,
+                repeatType: 'mirror'
+              }}
+            >
+              <Mic
+                className={`w-5 h-5 transition-colors duration-300 ${
+                  state === 'listening'
+                    ? 'text-blue-500'
+                    : state === 'thinking'
+                      ? 'text-purple-500'
+                      : state === 'speaking'
+                        ? 'text-green-500'
+                        : 'text-gray-500'
+                }`}
+              />
+            </motion.div>
+
+            {audioTrack && (
+              <div className='w-40 h-10 relative'>
+                {/* Enhanced audio visualizer */}
+                <motion.div className='absolute inset-0 flex items-end justify-center space-x-1'>
+                  {Array.from({ length: 20 }).map((_, index) => (
+                    <motion.div
+                      key={index}
+                      className={`w-1 rounded-t bg-gradient-to-t ${
+                        state === 'listening'
+                          ? 'from-blue-500 to-blue-300'
+                          : state === 'thinking'
+                            ? 'from-purple-500 to-purple-300'
+                            : state === 'speaking'
+                              ? 'from-green-500 to-green-300'
+                              : 'from-gray-500 to-gray-300'
+                      }`}
+                      animate={{
+                        height: isAudioActive
+                          ? Math.max(
+                              4,
+                              Math.min(
+                                32,
+                                audioLevel * (0.2 + Math.random() * 0.3)
+                              )
+                            )
+                          : 4 + Math.random() * 4 * (state !== 'idle' ? 1 : 0.5)
+                      }}
+                      transition={{
+                        duration: isAudioActive ? 0.1 : 0.6,
+                        ease: 'easeInOut'
+                      }}
+                    />
+                  ))}
+                </motion.div>
+
+                <BarVisualizer
+                  trackRef={audioTrack}
+                  barCount={20}
+                  options={{ minHeight: 4, maxHeight: 32 }}
+                  className='opacity-0' // Hide default visualizer but keep functionality
+                />
+              </div>
+            )}
+
+            <div
+              className={`text-xs font-medium ml-2 transition-colors duration-300 ${
+                state === 'listening'
+                  ? 'text-blue-500'
+                  : state === 'thinking'
+                    ? 'text-purple-500'
+                    : state === 'speaking'
+                      ? 'text-green-500'
+                      : 'text-gray-500'
+              }`}
+            >
+              {state === 'listening' && (
+                <motion.span
+                  animate={{ opacity: [1, 0.7, 1] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                >
+                  🎧 Đang nghe...
+                </motion.span>
+              )}
+              {state === 'thinking' && (
+                <motion.span
+                  animate={{ y: [0, -2, 0] }}
+                  transition={{ duration: 0.8, repeat: Infinity }}
+                >
+                  🤔 Đang xử lý...
+                </motion.span>
+              )}
+              {state === 'speaking' && (
+                <motion.span
+                  animate={{
+                    opacity: isAudioActive ? [1, 0.8, 1] : 1,
+                    scale: isAudioActive ? [1, 1.02, 1] : 1
+                  }}
+                  transition={{
+                    duration: 0.5,
+                    repeat: isAudioActive ? Infinity : 0
+                  }}
+                >
+                  🗣️ Đang nói...
+                </motion.span>
+              )}
+              {state === 'idle' && '⏸️ Chờ...'}
+            </div>
+          </div>
+
+          {/* Wave animation when active */}
+          {(state === 'speaking' || state === 'listening') && (
+            <div className='relative w-full h-1 mt-1'>
+              <motion.div
+                className={`absolute inset-0 h-0.5 rounded-full ${
+                  state === 'listening' ? 'bg-blue-300' : 'bg-green-300'
+                }`}
+                animate={{
+                  backgroundPosition: ['0% 0%', '100% 0%'],
+                  opacity: [0.3, 0.6, 0.3]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: 'linear'
+                }}
+                style={{
+                  backgroundSize: '200% 100%',
+                  backgroundImage:
+                    state === 'listening'
+                      ? 'linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.5), transparent)'
+                      : 'linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.5), transparent)'
+                }}
               />
             </div>
           )}
-          <div className='text-xs text-gray-500 ml-2'>
-            {state === 'listening' && '🎧 Đang nghe...'}
-            {state === 'thinking' && '🤔 Đang xử lý...'}
-            {state === 'speaking' && '🗣️ Đang nói...'}
-            {state === 'idle' && '⏸️ Chờ...'}
-          </div>
         </div>
       </div>
 
