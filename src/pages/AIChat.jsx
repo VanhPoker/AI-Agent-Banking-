@@ -1180,7 +1180,7 @@ export default function AIChat() {
 
   // Thay đổi từ local state sang store
   // const [isMicOn, setIsMicOn] = useState(true)
-  const { isMuted, setMicState } = useAudioStore()
+  const { isMuted, botExists, setMicState } = useAudioStore()
   const isMicOn = !isMuted
 
   const handleToggleMic = () => {
@@ -1227,7 +1227,16 @@ export default function AIChat() {
         </Link>
 
         <div className='flex-1'>
-          <h1 className='text-lg font-semibold text-gray-900'>AI Assistant</h1>
+          <h1 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
+            AI Assistant
+            {/* Chấm online cho bot */}
+            <span
+              className={`w-3 h-3 rounded-full inline-block border border-gray-300 ml-2 ${
+                botExists ? 'bg-green-500' : 'bg-red-400'
+              }`}
+              title={botExists ? 'Bot đang online' : 'Bot chưa kết nối'}
+            ></span>
+          </h1>
           <p className='text-sm text-gray-500'>Trợ lý tài chính thông minh</p>
         </div>
 

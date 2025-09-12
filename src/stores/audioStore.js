@@ -5,7 +5,7 @@ const useAudioStore = create((set) => ({
   // Các state mặc định
   isMuted: false,
   isDeafened: false,
-  
+  botExists: false,
   // Action để toggle mic
   toggleMic: () => set((state) => ({ isMuted: !state.isMuted })),
   
@@ -17,6 +17,8 @@ const useAudioStore = create((set) => ({
   
   // Action để set trạng thái deafened trực tiếp
   setDeafenedState: (enabled) => set({ isDeafened: !enabled }),
+
+  setBotExists: (exists) => set({ botExists: exists }),
 }))
 
 export default useAudioStore

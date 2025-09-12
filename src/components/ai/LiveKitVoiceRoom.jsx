@@ -246,7 +246,8 @@ function VoiceAssistantWidget({
   const [showEkycWidget, setShowEkycWidget] = useState(false)
   const [ekycResolve, setEkycResolve] = useState(null)
   // Sử dụng store thay vì local state
-  const { isMuted, isDeafened, setMicState, setDeafenedState } = useAudioStore()
+  const { isMuted, isDeafened, setMicState, setDeafenedState, setBotExists } =
+    useAudioStore()
 
   const pendingTransactions = useRef(new Map())
   const room = useRoomContext()
@@ -367,14 +368,16 @@ function VoiceAssistantWidget({
   }
 
   // Check if bot participant exists
-  const botExists = participants.some(
-    (p) =>
-      p.identity === 'bot_ai' ||
-      p.identity.startsWith('agent') ||
-      p.identity.toLowerCase().includes('bot') ||
-      p.identity.toLowerCase().includes('assistant')
-  )
-
+  useEffect(() => {
+    const botExists = participants.some(
+      (p) =>
+        p.identity === 'bot_ai' ||
+        p.identity.startsWith('agent') ||
+        p.identity.toLowerCase().includes('bot') ||
+        p.identity.toLowerCase().includes('assistant')
+    )
+    setBotExists(botExists)
+  }, [participants, setBotExists])
   // Đăng ký hàm gửi tin nhắn thông qua Chat API
   useEffect(() => {
     if (sendMessageRef) {
@@ -1405,15 +1408,6 @@ function VoiceAssistantWidget({
           <span className='text-sm font-medium text-gray-700'>
             PVcomBank ChatBot
           </span>
-
-          {/* Chấm online KHÔNG hiệu ứng ping */}
-          <div className='relative'>
-            <span
-              className={`w-3 h-3 rounded-full inline-block border border-gray-300 ${
-                botExists ? 'bg-green-500' : 'bg-red-400'
-              }`}
-            ></span>
-          </div>
         </div>
 
         {/* <div className='flex gap-2 items-center'>

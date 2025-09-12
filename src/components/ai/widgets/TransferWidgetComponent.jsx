@@ -146,9 +146,6 @@ export default function TransferWidgetComponent({
         {/* Header giống ảnh */}
         <div className='bg-white px-4 py-3 border-b border-gray-200 flex items-center justify-between'>
           <div className='flex items-center gap-3'>
-            <button onClick={handleCancel} className='p-1'>
-              <ArrowLeft className='w-5 h-5 text-gray-600' />
-            </button>
             <h4 className='text-lg font-medium text-gray-900'>
               Xác nhận thông tin
             </h4>
