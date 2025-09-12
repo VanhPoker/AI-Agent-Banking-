@@ -120,16 +120,16 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
   }
 
   return (
-    <Card className='p-4 bg-white/95 border-0 w-full max-w-md'>
-      <div className='space-y-4'>
+    <Card className='p-2 bg-white/95 border-0 w-full max-w-md'>
+      <div className='space-y-2'>
         <div className='flex items-center gap-2'>
-          <CreditCard className='w-5 h-5 text-blue-500' />
-          <h4 className='font-semibold text-gray-800'>
+          <CreditCard className='w-4 h-4 text-blue-500' />
+          <h4 className='font-semibold text-gray-800 text-base'>
             {action === 'showAll' ? 'Danh sách tài khoản' : 'Tài khoản của bạn'}
           </h4>
         </div>
 
-        <div className='space-y-3'>
+        <div className='space-y-1'>
           {accounts
             .filter(
               (account) => !pendingAccounts.includes(account.account_number)
@@ -137,16 +137,16 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
             .map((account, index) => (
               <div
                 key={index}
-                className={`p-3 rounded-lg border ${getAccountColor(account.type)}`}
+                className={`p-2 rounded-lg border ${getAccountColor(account.type)}`}
               >
-                <div className='flex items-center justify-between mb-2'>
+                <div className='flex items-center justify-between mb-1'>
                   <div className='flex items-center gap-2'>
-                    <span className='text-lg'>
+                    <span className='text-base'>
                       {getAccountIcon(account.type)}
                     </span>
-                    <span className='font-medium'>{account.type}</span>
+                    <span className='font-medium text-sm'>{account.type}</span>
                   </div>
-                  <span className='text-xs bg-white/70 px-2 py-1 rounded'>
+                  <span className='text-xs bg-white/70 px-2 py-0.5 rounded'>
                     {account.currency_type || 'VND'}
                   </span>
                 </div>
@@ -164,32 +164,31 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
                     tabIndex={-1}
                   >
                     {showFullAccount[account.account_number] ? (
-                      <EyeOff className='w-4 h-4 text-gray-500' />
+                      <EyeOff className='w-3 h-3 text-gray-500' />
                     ) : (
-                      <Eye className='w-4 h-4 text-gray-500' />
+                      <Eye className='w-3 h-3 text-gray-500' />
                     )}
                   </button>
                 </div>
                 <div className='text-right'>
-                  <p className='text-lg font-bold'>
+                  <p className='text-base font-bold'>
                     {formatCurrency(account.amount, account.currency_type)}
                   </p>
                 </div>
 
-                <div className='flex gap-2 mt-3'>
+                <div className='flex gap-2 mt-2'>
                   <Button
                     size='sm'
-                    className='flex-1 text-xs bg-blue-500 hover:bg-blue-600'
+                    className='flex-1 text-xs bg-blue-500 hover:bg-blue-600 py-1'
                     onClick={() => handleAccountAction(account, 'transfer')}
                   >
                     <Send className='w-3 h-3 mr-1' />
                     Chuyển khoản
                   </Button>
-                  {/* Nút Khóa/Mở tài khoản */}
                   {account.status === 'active' ? (
                     <Button
                       size='sm'
-                      className='flex-1 text-xs bg-red-500 hover:bg-red-600'
+                      className='flex-1 text-xs bg-red-500 hover:bg-red-600 py-1'
                       onClick={() => handleLockUnlock(account, true)}
                     >
                       Khóa
@@ -197,7 +196,7 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
                   ) : (
                     <Button
                       size='sm'
-                      className='flex-1 text-xs bg-green-500 hover:bg-green-600'
+                      className='flex-1 text-xs bg-green-500 hover:bg-green-600 py-1'
                       onClick={() => handleLockUnlock(account, false)}
                     >
                       Mở
@@ -208,7 +207,7 @@ export default function AccountListWidget({ state = {}, onAction, flowId }) {
             ))}
         </div>
 
-        <div className='text-xs text-gray-500 text-center mt-3'>
+        <div className='text-xs text-gray-500 text-center mt-2'>
           💡 Chọn tài khoản để thực hiện giao dịch
         </div>
       </div>

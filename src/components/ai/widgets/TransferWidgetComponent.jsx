@@ -143,43 +143,39 @@ export default function TransferWidgetComponent({
   if (step === 'confirm') {
     return (
       <div className='w-full max-w-sm bg-white rounded-lg shadow-lg overflow-hidden'>
-        {/* Header giống ảnh */}
-        <div className='bg-white px-4 py-3 border-b border-gray-200 flex items-center justify-between'>
-          <div className='flex items-center gap-3'>
-            <h4 className='text-lg font-medium text-gray-900'>
-              Xác nhận thông tin
-            </h4>
-          </div>
+        {/* Header */}
+        <div className='bg-white px-2 py-2 border-b border-gray-200 flex items-center justify-between'>
+          <h4 className='text-base font-medium text-gray-900'>Xác nhận</h4>
           <button
             onClick={handleCancel}
-            className='text-blue-500 font-medium text-sm'
+            className='text-blue-500 font-medium text-xs'
           >
             Huỷ
           </button>
         </div>
 
-        <div className='p-4 space-y-4'>
-          {/* THÊM: Tài khoản nguồn (bản thân) */}
-          <div className='bg-blue-50 rounded-lg p-4'>
-            <div className='text-sm text-blue-700 font-medium mb-2'>
+        <div className='p-2 space-y-2'>
+          {/* Tài khoản nguồn */}
+          <div className='bg-blue-50 rounded-lg p-2'>
+            <div className='text-xs text-blue-700 font-medium mb-1'>
               Từ tài khoản
             </div>
-            <div className='flex items-center gap-3 p-3 bg-white rounded-lg border border-blue-200'>
-              <div className='w-12 h-12 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
+            <div className='flex items-center gap-2 p-2 bg-white rounded-lg border border-blue-200'>
+              <div className='w-8 h-8 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
                 <img
                   src='/logo/icon-pvcombank.png'
                   alt='PVcomBank'
-                  className='w-8 h-8 object-contain'
+                  className='w-6 h-6 object-contain'
                 />
               </div>
               <div className='flex-1'>
-                <div className='font-medium text-gray-900 text-sm'>
+                <div className='font-medium text-gray-900 text-xs'>
                   {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
                 </div>
-                <div className='text-gray-500 text-sm'>
+                <div className='text-gray-500 text-xs'>
                   PVcomBank - {sender?.accountType || 'Thanh toán'}
                 </div>
-                <div className='text-gray-500 text-sm font-mono'>
+                <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
                     ? showFullSenderAccount
                       ? sender.accountNumber
@@ -189,103 +185,95 @@ export default function TransferWidgetComponent({
               </div>
               <button
                 type='button'
-                className='p-1'
+                className='p-0.5'
                 onClick={() => setShowFullSenderAccount((v) => !v)}
               >
                 {showFullSenderAccount ? (
-                  <EyeOff className='w-4 h-4 text-gray-500' />
+                  <EyeOff className='w-3 h-3 text-gray-500' />
                 ) : (
-                  <Eye className='w-4 h-4 text-gray-500' />
+                  <Eye className='w-3 h-3 text-gray-500' />
                 )}
               </button>
             </div>
           </div>
 
-          {/* Danh sách người nhận - giống ảnh */}
-          <div className='bg-gray-50 rounded-lg p-4'>
-            <div className='text-sm text-gray-700 font-medium mb-2'>
+          {/* Người nhận */}
+          <div className='bg-gray-50 rounded-lg p-2'>
+            <div className='text-xs text-gray-700 font-medium mb-1'>
               Đến tài khoản
             </div>
-            <div className='space-y-4'>
-              {/* Recipient 1 - Current selection */}
-              <div className='flex items-center gap-3 p-3 bg-white rounded-lg border-2 border-blue-500'>
-                <div className='w-12 h-12 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
-                  {getBankLogo(bankName) ? (
-                    <img
-                      src={getBankLogo(bankName)}
-                      alt={bankName}
-                      className='w-8 h-8 object-contain'
-                    />
-                  ) : (
-                    getBankLogo(bankName)
-                  )}
+            <div className='flex items-center gap-2 p-2 bg-white rounded-lg border-2 border-blue-500'>
+              <div className='w-8 h-8 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
+                {getBankLogo(bankName) ? (
+                  <img
+                    src={getBankLogo(bankName)}
+                    alt={bankName}
+                    className='w-6 h-6 object-contain'
+                  />
+                ) : (
+                  getBankLogo(bankName)
+                )}
+              </div>
+              <div className='flex-1'>
+                <div className='font-medium text-gray-900 text-xs'>
+                  {recipientName.toUpperCase()}
                 </div>
-                <div className='flex-1'>
-                  <div className='font-medium text-gray-900 text-sm'>
-                    {recipientName.toUpperCase()}
-                  </div>
-                  <div className='text-gray-500 text-sm'>
-                    {bankName || 'PVcomBank'}
-                  </div>
-                  <div className='text-gray-500 text-sm font-mono'>
-                    {showFullAccount
-                      ? accountNumber
-                      : `${accountNumber.slice(0, 4)} ${accountNumber.slice(4, 8)} ${accountNumber.slice(8)}`}
-                  </div>
+                <div className='text-gray-500 text-xs'>
+                  {bankName || 'PVcomBank'}
                 </div>
-                <div className='w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center'>
-                  <div className='w-2 h-2 bg-white rounded-full'></div>
+                <div className='text-gray-500 text-xs font-mono'>
+                  {showFullAccount
+                    ? accountNumber
+                    : `${accountNumber.slice(0, 4)} ${accountNumber.slice(4, 8)} ${accountNumber.slice(8)}`}
                 </div>
               </div>
-
-              {/* Recipient 2 - Example (disabled) */}
+              <div className='w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center'>
+                <div className='w-1.5 h-1.5 bg-white rounded-full'></div>
+              </div>
             </div>
           </div>
 
-          {/* Số tiền cần chuyển - giống ảnh */}
-          <div className='bg-gray-50 rounded-lg p-4 text-center'>
-            <div className='text-gray-600 text-sm mb-2'>Số tiền cần chuyển</div>
-            <div className='text-3xl font-bold text-gray-900 mb-4'>
-              {formatAmount(transferAmount)} <span className='text-lg'>₫</span>
+          {/* Số tiền */}
+          <div className='bg-gray-50 rounded-lg p-2 text-center'>
+            <div className='text-gray-600 text-xs mb-1'>Số tiền</div>
+            <div className='text-xl font-bold text-gray-900 mb-2'>
+              {formatAmount(transferAmount)} <span className='text-xs'>₫</span>
             </div>
-
-            <div className='space-y-3'>
-              <div className='flex justify-between text-sm'>
-                <span className='text-gray-600'>Phí giao dịch</span>
+            <div className='space-y-1'>
+              <div className='flex justify-between text-xs'>
+                <span className='text-gray-600'>Phí</span>
                 <span className='text-green-500 font-medium'>Miễn phí</span>
               </div>
-
-              <div className='flex justify-between text-sm'>
+              <div className='flex justify-between text-xs'>
                 <span className='text-gray-600'>Hình thức</span>
                 <span className='text-gray-900 font-medium'>
                   Chuyển nhanh{' '}
                   <span className='text-blue-500 font-bold'>napas 24/7</span>
                 </span>
               </div>
-
-              <div className='flex justify-between text-sm'>
+              <div className='flex justify-between text-xs'>
                 <span className='text-gray-600'>Nội dung</span>
-                <span className='text-gray-900 font-medium text-right flex-1 ml-4'>
+                <span className='text-gray-900 font-medium text-right flex-1 ml-2'>
                   {transferDescription || 'Chuyển tiền'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Xác thực - giống ảnh */}
-          <div className='flex items-center gap-2 p-3 bg-green-50 rounded-lg'>
-            <div className='w-5 h-5 bg-green-500 rounded-full flex items-center justify-center'>
-              <Check className='w-3 h-3 text-white' />
+          {/* Xác thực */}
+          <div className='flex items-center gap-1 p-2 bg-green-50 rounded-lg'>
+            <div className='w-4 h-4 bg-green-500 rounded-full flex items-center justify-center'>
+              <Check className='w-2.5 h-2.5 text-white' />
             </div>
-            <span className='text-green-700 text-sm font-medium'>
-              Được xác thực và bảo mật bởi PVcomBank
+            <span className='text-green-700 text-xs font-medium'>
+              Được xác thực bởi PVcomBank
             </span>
           </div>
 
-          {/* Nút xác nhận - giống ảnh */}
+          {/* Nút xác nhận */}
           <Button
             onClick={handleConfirm}
-            className='w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-medium py-3 rounded-lg text-base'
+            className='w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-medium py-2 rounded-lg text-sm'
           >
             Xác nhận
           </Button>
