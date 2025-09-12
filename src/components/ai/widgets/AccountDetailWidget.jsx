@@ -240,58 +240,6 @@ export default function AccountDetailWidget({ state = {}, onAction, flowId }) {
           </Button>
         </div>
 
-        {/* Account Info */}
-        <div className='bg-gray-50 rounded-lg p-3'>
-          <h5 className='font-medium text-gray-800 mb-2'>
-            Thông tin tài khoản
-          </h5>
-          <div className='space-y-1 text-sm'>
-            <div className='flex justify-between'>
-              <span className='text-gray-500'>Loại tài khoản:</span>
-              <span className='font-medium'>{account.type}</span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-gray-500'>Đơn vị tiền tệ:</span>
-              <span className='font-medium'>
-                {account.currency_type || 'VND'}
-              </span>
-            </div>
-            {account.interest_rate && (
-              <div className='flex justify-between'>
-                <span className='text-gray-500'>Lãi suất:</span>
-                <span className='font-medium text-green-600'>
-                  {account.interest_rate}%/năm
-                </span>
-              </div>
-            )}
-            {/* THÊM: Hiển thị số tài khoản đầy đủ trong phần thông tin */}
-            {account.account_number && (
-              <div className='flex justify-between items-center'>
-                <span className='text-gray-500'>Số tài khoản:</span>
-                <div className='flex items-center gap-2'>
-                  <span className='font-mono text-xs'>
-                    {showFullAccount
-                      ? account.account_number
-                      : `****${account.account_number.slice(-4)}`}
-                  </span>
-                  <button
-                    type='button'
-                    onClick={toggleShowAccount}
-                    className='p-1 hover:bg-gray-200 rounded transition-colors'
-                    tabIndex={-1}
-                  >
-                    {showFullAccount ? (
-                      <EyeOff className='w-3 h-3 text-gray-500' />
-                    ) : (
-                      <Eye className='w-3 h-3 text-gray-500' />
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
         <div className='text-xs text-gray-500 text-center mt-3'>
           💡 Chọn thao tác bạn muốn thực hiện với tài khoản này
         </div>
