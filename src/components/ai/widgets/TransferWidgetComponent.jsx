@@ -140,6 +140,20 @@ export default function TransferWidgetComponent({
     }
   }
 
+  const formatAccountNumber = (accountNumber) => {
+    if (!accountNumber || accountNumber.toString().trim() === '') {
+      return '(Không có số tài khoản)'
+    }
+
+    const cleanNumber = accountNumber.toString().replace(/\s+/g, '')
+    if (cleanNumber.length < 4) {
+      return cleanNumber
+    }
+
+    // Format: xxxx xxxx xxxx
+    return cleanNumber.replace(/(\d{4})(?=\d)/g, '$1 ')
+  }
+
   if (step === 'confirm') {
     return (
       <div className='w-full max-w-sm bg-white rounded-lg shadow-lg overflow-hidden'>
@@ -222,9 +236,7 @@ export default function TransferWidgetComponent({
                   {bankName || 'PVcomBank'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
-                  {showFullAccount
-                    ? accountNumber
-                    : `${accountNumber.slice(0, 4)} ${accountNumber.slice(4, 8)} ${accountNumber.slice(8)}`}
+                  {accountNumber}
                 </div>
               </div>
               <div className='w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center'>
