@@ -122,6 +122,7 @@ export default function LiveKitVoiceRoom({
           participantName,
           user_id: user?.id,
           metadata: {
+            project: 'PV-Bank',
             user_id: user?.id,
             user_email: user.email,
             user_created_at: user.created_at,
