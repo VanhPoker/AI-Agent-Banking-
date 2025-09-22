@@ -17,7 +17,7 @@ export const SavingsGoalWidgetDefinition = {
     {
       name: 'setGoalName',
       description: 'Đặt tên cho mục tiêu',
-      handler: async (state, { name }, actionManager) => {
+      handler: async (state: any, { name }: any, actionManager: any) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           goalName: name,
           step: 'input_amount'
@@ -28,7 +28,7 @@ export const SavingsGoalWidgetDefinition = {
     {
       name: 'setTargetAmount',
       description: 'Đặt số tiền mục tiêu',
-      handler: async (state, { amount }, actionManager) => {
+      handler: async (state: any, { amount }: any, actionManager: any) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           targetAmount: amount,
           step: 'confirm'
@@ -39,7 +39,7 @@ export const SavingsGoalWidgetDefinition = {
     {
       name: 'confirmGoal',
       description: 'Xác nhận và tạo mục tiêu',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         // Simulate API call to create goal
         await new Promise((resolve) => setTimeout(resolve, 1000))
         actionManager.updateFlowState(state._metadata.flowId, {

@@ -5,7 +5,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BellRing, CheckCircle } from 'lucide-react'
 
-export default function ReminderWidgetComponent({ state, onAction, flowId }) {
+export default function ReminderWidgetComponent({ 
+  state = {}, 
+  onAction, 
+  flowId 
+}) {
   const { step, task: initialTask } = state
   const [task, setTask] = useState(initialTask || '')
   const [date, setDate] = useState('')

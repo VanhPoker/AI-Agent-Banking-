@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { useRecentTransactions } from '@/hooks/useTransactions'
+import { usePaginatedTransactions } from '@/hooks/useTransactions'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default function History() {
@@ -34,8 +34,19 @@ export default function History() {
   const [selectedType, setSelectedType] = useState('all')
   const [dateRange, setDateRange] = useState({ from: null, to: null })
 
-  // Lấy tất cả giao dịch (không giới hạn số lượng)
-  const { transactions, loading, error } = useRecentTransactions(100)
+  // Sử dụng pagination với 15 giao dịch mỗi trang
+  const {
+    transactions,
+    loading,
+    error,
+    currentPage,
+    totalCount,
+    totalPages,
+    pageSize,
+    goToPage,
+    nextPage,
+    prevPage
+  } = usePaginatedTransactions(15)
 
   const formatCurrency = (amount, transactionType) => {
     let displayAmount = amount
@@ -184,26 +195,25 @@ export default function History() {
 
   return (
     <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50'>
-      <div className='px-6 py-8 max-w-4xl mx-auto'>
-        <div className='flex items-center justify-between mb-8'>
+        <div className='px-4 sm:px-6 py-6 sm:py-8 max-w-4xl mx-auto'>
+        <div className='flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4'>
           <div>
-            <h1 className='text-2xl font-bold text-gray-900 mb-2'>
+            <h1 className='text-xl sm:text-2xl font-bold text-gray-900 mb-2'>
               Lịch sử giao dịch
             </h1>
-            <p className='text-gray-600'>
-              Xem và quản lý các giao dịch của bạn ({transactions.length} giao
-              dịch)
+            <p className='text-sm sm:text-base text-gray-600'>
+              Xem và quản lý các giao dịch của bạn ({totalCount} giao dịch)
             </p>
           </div>
-          <Button className='gold-gradient text-white'>
+          <Button className='gold-gradient text-white w-full sm:w-auto'>
             <Download className='w-4 h-4 mr-2' />
             Xuất Excel
           </Button>
         </div>
 
         {/* Filters */}
-        <Card className='p-6 shadow-luxury border-0 mb-6'>
-          <div className='grid md:grid-cols-4 gap-4'>
+        <Card className='p-4 sm:p-6 shadow-luxury border-0 mb-6'>
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4'>
             <div className='relative'>
               <Search className='absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4' />
               <Input
@@ -273,20 +283,20 @@ export default function History() {
               filteredTransactions.map((transaction) => (
                 <div
                   key={transaction.id}
-                  className='p-6 hover:bg-gray-50 transition-colors'
+                  className='p-4 sm:p-6 hover:bg-gray-50 transition-colors'
                 >
-                  <div className='flex items-center justify-between'>
-                    <div className='flex items-center gap-4'>
-                      <div className='w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center'>
+                  <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+                    <div className='flex items-center gap-3 sm:gap-4'>
+                      <div className='w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0'>
                         {getTransactionIcon(transaction.transaction_type)}
                       </div>
-                      <div>
-                        <p className='font-medium text-gray-900'>
+                      <div className='min-w-0 flex-1'>
+                        <p className='font-medium text-gray-900 text-sm sm:text-base truncate'>
                           {transaction.merchant ||
                             transaction.description ||
                             'Giao dịch'}
                         </p>
-                        <div className='flex items-center gap-4 text-sm text-gray-500'>
+                        <div className='flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-500 mt-1'>
                           <span>
                             {format(
                               new Date(
@@ -297,7 +307,7 @@ export default function History() {
                               { locale: vi }
                             )}
                           </span>
-                          <span>ID: {generateTransactionId(transaction)}</span>
+                          <span className='hidden sm:inline'>ID: {generateTransactionId(transaction)}</span>
                           <span className='px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs'>
                             Thành công
                           </span>
@@ -309,16 +319,16 @@ export default function History() {
                         </div>
                       </div>
                     </div>
-                    <div className='text-right'>
+                    <div className='text-right sm:text-right flex-shrink-0'>
                       <p
-                        className={`text-lg font-semibold ${getAmountColor(transaction.amount, transaction.transaction_type)}`}
+                        className={`text-base sm:text-lg font-semibold ${getAmountColor(transaction.amount, transaction.transaction_type)}`}
                       >
                         {formatCurrency(
                           transaction.amount,
                           transaction.transaction_type
                         )}
                       </p>
-                      <p className='text-sm text-gray-500'>
+                      <p className='text-xs sm:text-sm text-gray-500'>
                         {getTransactionTypeLabel(transaction.transaction_type)}
                       </p>
                     </div>
@@ -332,6 +342,68 @@ export default function History() {
             )}
           </div>
         </Card>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <Card className='shadow-luxury border-0 mt-6'>
+            <div className='p-4 sm:p-6'>
+              <div className='flex flex-col sm:flex-row items-center justify-between gap-4'>
+                <div className='text-sm text-gray-600'>
+                  Hiển thị {((currentPage - 1) * pageSize) + 1} - {Math.min(currentPage * pageSize, totalCount)} của {totalCount} giao dịch
+                </div>
+                
+                <div className='flex items-center gap-2'>
+                  <Button
+                    variant='outline'
+                    onClick={prevPage}
+                    disabled={currentPage === 1}
+                    className='h-8 w-8 p-0'
+                  >
+                    ‹
+                  </Button>
+                  
+                  <div className='flex items-center gap-1 max-w-xs overflow-x-auto'>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(pageNum => {
+                        // Show first page, last page, current page and adjacent pages
+                        return pageNum === 1 || 
+                               pageNum === totalPages || 
+                               Math.abs(pageNum - currentPage) <= 1
+                      })
+                      .map((pageNum, index, array) => {
+                        const prevPageNum = array[index - 1]
+                        const showEllipsis = prevPageNum && pageNum - prevPageNum > 1
+                        
+                        return (
+                          <React.Fragment key={pageNum}>
+                            {showEllipsis && (
+                              <span className='px-2 py-1 text-gray-400'>...</span>
+                            )}
+                            <Button
+                              variant={currentPage === pageNum ? 'default' : 'outline'}
+                              onClick={() => goToPage(pageNum)}
+                              className='h-8 w-8 p-0 text-sm'
+                            >
+                              {pageNum}
+                            </Button>
+                          </React.Fragment>
+                        )
+                      })}
+                  </div>
+                  
+                  <Button
+                    variant='outline'
+                    onClick={nextPage}
+                    disabled={currentPage === totalPages}
+                    className='h-8 w-8 p-0'
+                  >
+                    ›
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   )

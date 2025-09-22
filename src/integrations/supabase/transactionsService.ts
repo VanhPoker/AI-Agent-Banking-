@@ -68,6 +68,53 @@ export async function fetchAllTransactions(): Promise<Transaction[]> {
   return mappedData
 }
 
+export async function fetchPaginatedTransactions(
+  page: number = 1,
+  pageSize: number = 10
+): Promise<{ transactions: Transaction[]; totalCount: number; totalPages: number }> {
+  const offset = (page - 1) * pageSize
+
+  // Get total count first
+  const { count, error: countError } = await supabase
+    .from('transactions')
+    .select('*', { count: 'exact', head: true })
+
+  if (countError) {
+    console.error('[fetchPaginatedTransactions] count error:', countError)
+    throw countError
+  }
+
+  // Get paginated data
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + pageSize - 1)
+
+  if (error) {
+    console.error('[fetchPaginatedTransactions] error:', error)
+    throw error
+  }
+
+  // Map dữ liệu để tương thích với frontend
+  const mappedData =
+    (data as Transaction[])?.map((transaction) => ({
+      ...transaction,
+      transaction_date: transaction.created_at,
+      category: transaction.category || 'other',
+      merchant: transaction.merchant || transaction.description || 'Unknown'
+    })) ?? []
+
+  const totalCount = count || 0
+  const totalPages = Math.ceil(totalCount / pageSize)
+
+  return {
+    transactions: mappedData,
+    totalCount,
+    totalPages
+  }
+}
+
 export function subscribeTransactions(onChange: (payload: any) => void) {
   const channel = supabase
     .channel('transactions-realtime')

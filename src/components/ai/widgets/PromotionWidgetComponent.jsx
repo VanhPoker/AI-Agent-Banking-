@@ -3,7 +3,11 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Gift, CheckCircle } from 'lucide-react'
 
-export default function PromotionWidgetComponent({ state, onAction, flowId }) {
+export default function PromotionWidgetComponent({ 
+  state = {}, 
+  onAction, 
+  flowId 
+}) {
   const { step, promotion } = state
 
   useEffect(() => {

@@ -18,7 +18,7 @@ export const SecurityWidgetDefinition = {
     {
       name: 'init',
       description: 'Hiển thị thông tin cảnh báo bảo mật',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         const alerts = [
           {
             id: 1,
