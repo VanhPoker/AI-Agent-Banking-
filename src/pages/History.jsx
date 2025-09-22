@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { vi } from 'date-fns/locale'
-import { useRecentTransactions } from '@/hooks/useTransactions'
+import { usePaginatedTransactions } from '@/hooks/useTransactions'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default function History() {
@@ -34,8 +34,19 @@ export default function History() {
   const [selectedType, setSelectedType] = useState('all')
   const [dateRange, setDateRange] = useState({ from: null, to: null })
 
-  // Lấy tất cả giao dịch (không giới hạn số lượng)
-  const { transactions, loading, error } = useRecentTransactions(100)
+  // Sử dụng pagination với 15 giao dịch mỗi trang
+  const {
+    transactions,
+    loading,
+    error,
+    currentPage,
+    totalCount,
+    totalPages,
+    pageSize,
+    goToPage,
+    nextPage,
+    prevPage
+  } = usePaginatedTransactions(15)
 
   const formatCurrency = (amount, transactionType) => {
     let displayAmount = amount
@@ -191,8 +202,7 @@ export default function History() {
               Lịch sử giao dịch
             </h1>
             <p className='text-sm sm:text-base text-gray-600'>
-              Xem và quản lý các giao dịch của bạn ({transactions.length} giao
-              dịch)
+              Xem và quản lý các giao dịch của bạn ({totalCount} giao dịch)
             </p>
           </div>
           <Button className='gold-gradient text-white w-full sm:w-auto'>
@@ -332,6 +342,68 @@ export default function History() {
             )}
           </div>
         </Card>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <Card className='shadow-luxury border-0 mt-6'>
+            <div className='p-4 sm:p-6'>
+              <div className='flex flex-col sm:flex-row items-center justify-between gap-4'>
+                <div className='text-sm text-gray-600'>
+                  Hiển thị {((currentPage - 1) * pageSize) + 1} - {Math.min(currentPage * pageSize, totalCount)} của {totalCount} giao dịch
+                </div>
+                
+                <div className='flex items-center gap-2'>
+                  <Button
+                    variant='outline'
+                    onClick={prevPage}
+                    disabled={currentPage === 1}
+                    className='h-8 w-8 p-0'
+                  >
+                    ‹
+                  </Button>
+                  
+                  <div className='flex items-center gap-1 max-w-xs overflow-x-auto'>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(pageNum => {
+                        // Show first page, last page, current page and adjacent pages
+                        return pageNum === 1 || 
+                               pageNum === totalPages || 
+                               Math.abs(pageNum - currentPage) <= 1
+                      })
+                      .map((pageNum, index, array) => {
+                        const prevPageNum = array[index - 1]
+                        const showEllipsis = prevPageNum && pageNum - prevPageNum > 1
+                        
+                        return (
+                          <React.Fragment key={pageNum}>
+                            {showEllipsis && (
+                              <span className='px-2 py-1 text-gray-400'>...</span>
+                            )}
+                            <Button
+                              variant={currentPage === pageNum ? 'default' : 'outline'}
+                              onClick={() => goToPage(pageNum)}
+                              className='h-8 w-8 p-0 text-sm'
+                            >
+                              {pageNum}
+                            </Button>
+                          </React.Fragment>
+                        )
+                      })}
+                  </div>
+                  
+                  <Button
+                    variant='outline'
+                    onClick={nextPage}
+                    disabled={currentPage === totalPages}
+                    className='h-8 w-8 p-0'
+                  >
+                    ›
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   )
