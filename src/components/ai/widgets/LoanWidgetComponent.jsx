@@ -3,7 +3,11 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Banknote, Building2, FileCheck } from 'lucide-react'
 
-export default function LoanWidgetComponent({ state, onAction, flowId }) {
+export default function LoanWidgetComponent({ 
+  state = {}, 
+  onAction, 
+  flowId 
+}) {
   const { step, loanTypes, loanType, loanOptions } = state
 
   useEffect(() => {

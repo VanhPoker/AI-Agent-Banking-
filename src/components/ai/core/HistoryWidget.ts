@@ -26,7 +26,7 @@ export const HistoryWidgetDefinition = {
     {
       name: 'init',
       description: 'Load lịch sử giao dịch',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         // Mock transaction history for 6 months
         const transactions = [
           {

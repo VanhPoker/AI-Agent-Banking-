@@ -60,13 +60,13 @@ export default function Cards() {
 
   return (
     <div className='min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50'>
-      <div className='px-6 py-8 max-w-4xl mx-auto'>
-        <div className='flex items-center justify-between mb-8'>
+      <div className='px-4 sm:px-6 py-6 sm:py-8 max-w-4xl mx-auto'>
+        <div className='flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4'>
           <div>
-            <h1 className='text-2xl font-bold text-gray-900'>Quản lý thẻ</h1>
-            <p className='text-gray-600'>Theo dõi và quản lý các thẻ của bạn</p>
+            <h1 className='text-xl sm:text-2xl font-bold text-gray-900'>Quản lý thẻ</h1>
+            <p className='text-sm sm:text-base text-gray-600'>Theo dõi và quản lý các thẻ của bạn</p>
           </div>
-          <Button className='gold-gradient text-white'>
+          <Button className='gold-gradient text-white w-full sm:w-auto'>
             <Plus className='w-4 h-4 mr-2' />
             Thêm thẻ mới
           </Button>
@@ -89,49 +89,49 @@ export default function Cards() {
                 key={account.id}
                 className='overflow-hidden shadow-luxury border-0'
               >
-                <div className='p-6'>
-                  <div className='flex items-start justify-between mb-4'>
+                <div className='p-4 sm:p-6'>
+                  <div className='flex flex-col sm:flex-row sm:items-start justify-between mb-4 gap-3'>
                     <div className='flex items-center gap-3'>
-                      <div className='w-12 h-12 rounded-xl flex items-center justify-center gold-gradient'>
-                        <CreditCard className='w-6 h-6 text-white' />
+                      <div className='w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center gold-gradient flex-shrink-0'>
+                        <CreditCard className='w-5 h-5 sm:w-6 sm:h-6 text-white' />
                       </div>
-                      <div>
-                        <h3 className='font-semibold text-gray-900'>
+                      <div className='min-w-0 flex-1'>
+                        <h3 className='font-semibold text-gray-900 text-sm sm:text-base'>
                           PVCombank {getAccountTypeDisplay(account.account_name)}
                         </h3>
-                        <p className='text-sm text-gray-500'>
+                        <p className='text-xs sm:text-sm text-gray-500'>
                           {getAccountTypeDisplay(account.account_name)}
                         </p>
                       </div>
                     </div>
-                    <div className='flex gap-2'>
-                      <Button variant='outline' size='sm'>
-                        <Settings className='w-4 h-4' />
+                    <div className='flex gap-2 flex-shrink-0'>
+                      <Button variant='outline' size='sm' className='h-8 w-8 p-0'>
+                        <Settings className='w-3 h-3 sm:w-4 sm:h-4' />
                       </Button>
                       <Button 
                         variant='outline' 
                         size='sm'
-                        className={account.status === 'frozen' ? 'text-red-600' : ''}
+                        className={`h-8 w-8 p-0 ${account.status === 'frozen' ? 'text-red-600' : ''}`}
                       >
-                        <Lock className='w-4 h-4' />
+                        <Lock className='w-3 h-3 sm:w-4 sm:h-4' />
                       </Button>
                     </div>
                   </div>
 
-                  <div className='grid md:grid-cols-3 gap-4'>
-                    <div>
-                      <p className='text-sm text-gray-500 mb-1'>Số thẻ</p>
-                      <p className='font-mono text-lg'>{maskAccountNumber(account.account_number)}</p>
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4'>
+                    <div className='p-3 bg-gray-50 rounded-lg'>
+                      <p className='text-xs sm:text-sm text-gray-500 mb-1'>Số thẻ</p>
+                      <p className='font-mono text-sm sm:text-base font-medium'>{maskAccountNumber(account.account_number)}</p>
                     </div>
-                    <div>
-                      <p className='text-sm text-gray-500 mb-1'>Số dư</p>
-                      <p className='text-lg font-semibold text-green-600'>
+                    <div className='p-3 bg-gray-50 rounded-lg'>
+                      <p className='text-xs sm:text-sm text-gray-500 mb-1'>Số dư</p>
+                      <p className='text-sm sm:text-base font-semibold text-green-600'>
                         {formatCurrency(account.balance || 0)}
                       </p>
                     </div>
-                    <div>
-                      <p className='text-sm text-gray-500 mb-1'>Trạng thái</p>
-                      <p className={`text-lg font-semibold ${
+                    <div className='p-3 bg-gray-50 rounded-lg sm:col-span-2 lg:col-span-1'>
+                      <p className='text-xs sm:text-sm text-gray-500 mb-1'>Trạng thái</p>
+                      <p className={`text-sm sm:text-base font-semibold ${
                         account.status === 'active' ? 'text-green-600' : 
                         account.status === 'frozen' ? 'text-red-600' : 'text-yellow-600'
                       }`}>

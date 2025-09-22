@@ -17,7 +17,7 @@ export const TaxWidgetDefinition = {
     {
       name: 'init',
       description: 'Hiển thị thông tin chung về thuế',
-      handler: async (state, data, actionManager) => {
+      handler: async (state: any, data: any, actionManager: any) => {
         actionManager.updateFlowState(state._metadata.flowId, {
           step: 'info'
         })
