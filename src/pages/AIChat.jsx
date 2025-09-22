@@ -549,6 +549,12 @@ export default function AIChat() {
   const renderMessage = (message) => {
     const isUser = message.sender === 'user'
 
+    // Bỏ qua message đã được đánh dấu ẩn
+    if (message.hidden) {
+      console.log('Skip rendering hidden message:', message.id)
+      return null
+    }
+
     if (message.type === 'widget') {
       return (
         <motion.div
@@ -616,67 +622,71 @@ export default function AIChat() {
           transactionId
         )
 
+        // LOGIC ĐƠN GIẢN: Xóa tất cả widget transfer trước khi thêm mới
+        console.log('Removing all previous transfer widgets')
+        setMessages((prevMessages) => {
+          // Tạo danh sách messages mới không bao gồm widget transfer
+          return prevMessages.filter(
+            (msg) => !(msg.type === 'widget' && msg.widgetType === 'transfer')
+          )
+        })
+
+        // Sau khi đã xóa tất cả widget transfer cũ, tiếp tục tạo widget mới
         // SỬA: Luôn tạo widget mới với unique ID
         const uniqueWidgetId = `widget-${transactionId}-${Date.now()}`
         const flowId = transactionId
 
-        // Trước khi thêm widget, tạo flow với ActionManager
-        if (actionManagerRef.current) {
-          // SỬA: Tạo flow mới với unique flowId mỗi lần
-          const uniqueFlowId = `${flowId}-${Date.now()}`
-          actionManagerRef.current.createFlow('transfer', uniqueFlowId, {
-            step: 'confirm',
-            recipient: {
-              name: params.receiver || 'Người nhận không xác định',
-              accountNumber: params.accountNumber || '(Không có số tài khoản)'
+        // Thêm widget mới sau khi đã xóa các widget cũ
+        setTimeout(() => {
+          // Trước khi thêm widget, tạo flow với ActionManager
+          if (actionManagerRef.current) {
+            // SỬA: Tạo flow mới với unique flowId mỗi lần
+            const uniqueFlowId = `${flowId}-${Date.now()}`
+            actionManagerRef.current.createFlow('transfer', uniqueFlowId, {
+              step: 'confirm',
+              recipient: {
+                name: params.receiver || 'Người nhận không xác định',
+                accountNumber: params.accountNumber || '(Không có số tài khoản)'
+              },
+              // THÊM: Sender info
+              sender: {
+                name: params.senderName || 'Tài khoản của bạn',
+                accountNumber: params.senderAccountNumber || '',
+                accountType: params.sourceAccountType || 'Thanh toán'
+              },
+              amount: params.amount || 0,
+              description: params.description || '',
+              transactionId: transactionId,
+              bankName: params.bankName || 'PVcomBank'
+            })
+          }
+
+          // Thêm widget mới
+          addMessage({
+            id: uniqueWidgetId,
+            type: 'widget',
+            sender: 'ai',
+            widgetType: 'transfer',
+            flowId,
+            state: {
+              step: 'confirm',
+              recipient: {
+                name: params.receiver || 'Người nhận không xác định',
+                accountNumber: params.accountNumber || '(Không có số tài khoản)'
+              },
+              sender: {
+                name: params.senderName || 'Tài khoản của bạn',
+                accountNumber: params.senderAccountNumber || '',
+                accountType: params.sourceAccountType || 'Thanh toán'
+              },
+              amount: params.amount || 0,
+              description: params.description || '',
+              transactionId: transactionId,
+              bankName: params.bankName || 'PVcomBank'
             },
-            // THÊM: Sender info
-            sender: {
-              name: params.senderName || 'Tài khoản của bạn',
-              accountNumber: params.senderAccountNumber || '',
-              accountType: params.sourceAccountType || 'Thanh toán'
-            },
-            amount: params.amount || 0,
-            description: params.description || '',
-            transactionId: transactionId,
-            bankName: params.bankName || 'PVcomBank'
+            timestamp: new Date()
           })
-
-          console.log(
-            `Created ActionManager flow with backend transaction_id: ${uniqueFlowId}`
-          )
-        }
-
-        // SỬA: Luôn thêm widget mới với unique ID
-        addMessage({
-          id: uniqueWidgetId, // Unique ID mỗi lần
-          type: 'widget',
-          sender: 'ai',
-          widgetType: 'transfer',
-          flowId, // flowId = backend transaction_id
-          state: {
-            step: 'confirm',
-            recipient: {
-              name: params.receiver || 'Người nhận không xác định',
-              accountNumber: params.accountNumber || '(Không có số tài khoản)'
-            },
-            // THÊM: Sender info
-            sender: {
-              name: params.senderName || 'Tài khoản của bạn',
-              accountNumber: params.senderAccountNumber || '',
-              accountType: params.sourceAccountType || 'Thanh toán'
-            },
-            amount: params.amount || 0,
-            description: params.description || '',
-            transactionId: transactionId,
-            bankName: params.bankName || 'PVcomBank'
-          },
-          timestamp: new Date() // THÊM timestamp để đảm bảo unique
-        })
-
-        console.log(
-          `Added NEW widget message with ID: ${uniqueWidgetId}, transaction_id: ${flowId}`
-        )
+        }, 100) // Thêm một khoảng thời gian nhỏ để đảm bảo state được cập nhật
       }
     }
 
@@ -688,7 +698,7 @@ export default function AIChat() {
         handleRpcTransaction
       )
     }
-  }, []) // THÊM: Empty dependency để tránh re-register
+  }, []) // Empty dependency để tránh re-register
 
   // Thêm useEffect này vào AIChat.jsx
 
