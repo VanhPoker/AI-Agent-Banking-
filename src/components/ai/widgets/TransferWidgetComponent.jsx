@@ -187,13 +187,13 @@ export default function TransferWidgetComponent({
                   {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  PVcomBank - {sender?.accountType || 'Thanh toán'}
+                  PVComBank - {sender?.accountType || 'Thanh toán'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
                     ? showFullSenderAccount
-                      ? sender.accountNumber
-                      : `${sender.accountNumber.slice(0, 4)} ${sender.accountNumber.slice(4, 8)} ${sender.accountNumber.slice(8)}`
+                      ? formatAccountNumber(sender.accountNumber)
+                      : `****${sender.accountNumber.slice(-4)}`
                     : '••••'}
                 </div>
               </div>
@@ -236,12 +236,27 @@ export default function TransferWidgetComponent({
                   {bankName || 'PVcomBank'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
-                  {accountNumber}
+                  {accountNumber
+                    ? showFullAccount
+                      ? formatAccountNumber(accountNumber)
+                      : `****${accountNumber.slice(-4)}`
+                    : '(Không có số tài khoản)'}
                 </div>
               </div>
-              <div className='w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center'>
-                <div className='w-1.5 h-1.5 bg-white rounded-full'></div>
-              </div>
+              {/* Thêm nút ẩn hiện số tài khoản */}
+              {accountNumber && (
+                <button
+                  type='button'
+                  className='p-0.5'
+                  onClick={() => setShowFullAccount(!showFullAccount)}
+                >
+                  {showFullAccount ? (
+                    <EyeOff className='w-3 h-3 text-gray-500' />
+                  ) : (
+                    <Eye className='w-3 h-3 text-gray-500' />
+                  )}
+                </button>
+              )}
             </div>
           </div>
 
