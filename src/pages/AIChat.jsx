@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Bot, Send, ArrowLeft, Mic, Sparkles } from 'lucide-react'
@@ -163,18 +163,18 @@ export default function AIChat() {
               now - new Date(msg.timestamp).getTime() < 5000 // 5 giây window
           )
 
-          if (!isDuplicate) {
-            // Thêm tin nhắn chính thức
-            addMessage({
-              id: messageId,
-              type: 'text',
-              sender: sender,
-              content: content,
-              timestamp: new Date()
-            })
-          } else {
-            console.log('⏭️ Skipping duplicate user message:', content)
-          }
+          // if (!isDuplicate) {
+          //   // Thêm tin nhắn chính thức
+          //   addMessage({
+          //     id: messageId,
+          //     type: 'text',
+          //     sender: sender,
+          //     content: content,
+          //     timestamp: new Date()
+          //   })
+          // } else {
+          //   console.log('⏭️ Skipping duplicate user message:', content)
+          // }
         }
       } else {
         console.log('📺 User streaming text:', content?.substring(0, 50))
@@ -204,52 +204,52 @@ export default function AIChat() {
     // Bỏ logic pending vì đã xử lý bằng setTimeout
   }, [])
 
-  const processLkTranscriptionMessage = (transcriptMessage) => {
-    const { content, sender, id } = transcriptMessage
+  // const processLkTranscriptionMessage = (transcriptMessage) => {
+  //   const { content, sender, id } = transcriptMessage
 
-    // Chỉ xử lý nếu không tìm thấy nội dung này trong danh sách đã xử lý
-    const contentKey = `${sender}-${content}`
-    const now = Date.now()
+  //   // Chỉ xử lý nếu không tìm thấy nội dung này trong danh sách đã xử lý
+  //   const contentKey = `${sender}-${content}`
+  //   const now = Date.now()
 
-    if (processedTranscriptContent.has(contentKey)) {
-      console.log(
-        '⏭️ Skipping duplicate lk.transcription content (fallback):',
-        contentKey
-      )
-      return
-    }
+  //   if (processedTranscriptContent.has(contentKey)) {
+  //     console.log(
+  //       '⏭️ Skipping duplicate lk.transcription content (fallback):',
+  //       contentKey
+  //     )
+  //     return
+  //   }
 
-    console.log('⚠️ Adding message from lk.transcription (fallback):', content)
+  //   console.log('⚠️ Adding message from lk.transcription (fallback):', content)
 
-    // Cập nhật timestamp
-    setProcessedTranscriptContent(
-      (prev) => new Map([...prev, [contentKey, now]])
-    )
+  //   // Cập nhật timestamp
+  //   setProcessedTranscriptContent(
+  //     (prev) => new Map([...prev, [contentKey, now]])
+  //   )
 
-    // Tạo unique message ID
-    const messageId =
-      id ||
-      `transcript-${sender}-${now}-${Math.random().toString(36).substr(2, 9)}`
+  //   // Tạo unique message ID
+  //   const messageId =
+  //     id ||
+  //     `transcript-${sender}-${now}-${Math.random().toString(36).substr(2, 9)}`
 
-    if (processedTranscriptIds.has(messageId)) {
-      console.log('⏭️ Skipping duplicate message ID:', messageId)
-      return
-    }
+  //   if (processedTranscriptIds.has(messageId)) {
+  //     console.log('⏭️ Skipping duplicate message ID:', messageId)
+  //     return
+  //   }
 
-    if (content.trim()) {
-      // Đánh dấu đã xử lý
-      setProcessedTranscriptIds((prev) => new Set([...prev, messageId]))
+  //   if (content.trim()) {
+  //     // Đánh dấu đã xử lý
+  //     setProcessedTranscriptIds((prev) => new Set([...prev, messageId]))
 
-      // Thêm message
-      addMessage({
-        id: messageId,
-        type: 'text',
-        sender: sender,
-        content: content,
-        timestamp: new Date()
-      })
-    }
-  }
+  //     // Thêm message
+  //     addMessage({
+  //       id: messageId,
+  //       type: 'text',
+  //       sender: sender,
+  //       content: content,
+  //       timestamp: new Date()
+  //     })
+  //   }
+  // }
 
   // THÊM: Reset streaming text khi voice state thay đổi và lưu thành tin nhắn chính thức
   useEffect(() => {
@@ -345,7 +345,7 @@ export default function AIChat() {
 
   // Kiểm tra lại hàm addMessage - đảm bảo nó đang hoạt động đúng:
   // SỬA: addMessage function - bỏ duplicate check để luôn add widget mới
-  const addMessage = (message) => {
+  const addMessage = useCallback((message) => {
     setMessages((prev) => {
       // SỬA: Bỏ check duplicate cho widget transfer
       if (message.type === 'widget' && message.widgetType === 'transfer') {
@@ -372,7 +372,7 @@ export default function AIChat() {
       )
       return [...prev, message]
     })
-  }
+  })
 
   const updateMessage = (messageId, updates) => {
     setMessages((prev) =>
@@ -1146,7 +1146,61 @@ export default function AIChat() {
         handleAccountBlockStatus
       )
   }, [])
+  // useEffect(() => {
+  //   const handleCompletedTranscript = (event) => {
+  //     const { segmentId, content, sender, timestamp } = event.detail
 
+  //     console.log('🎯 Received completed transcript:', {
+  //       segmentId,
+  //       content: content.substring(0, 50) + '...',
+  //       sender
+  //     })
+
+  //     // Kiểm tra duplicate trong messages hiện tại
+  //     const isDuplicate = messages.some(
+  //       (msg) =>
+  //         msg.type === 'text' &&
+  //         msg.sender === sender &&
+  //         msg.content === content &&
+  //         Math.abs(new Date(msg.timestamp).getTime() - timestamp) < 5000 // 5 giây
+  //     )
+
+  //     if (!isDuplicate && content.trim()) {
+  //       // Tạo message từ completed transcript
+  //       const messageId = `completed-transcript-${sender}-${segmentId}`
+
+  //       // Tắt streaming khi có final transcript
+  //       if (sender === 'ai') {
+  //         setCurrentAgentMessage('')
+  //         setStreamingMessageId(null)
+  //       } else if (sender === 'user') {
+  //         setCurrentUserMessage('')
+  //       }
+
+  //       // Add message chính thức
+  //       addMessage({
+  //         id: messageId,
+  //         type: 'text',
+  //         sender: sender,
+  //         content: content,
+  //         timestamp: new Date(timestamp)
+  //       })
+
+  //       console.log('✅ Added completed transcript as message:', messageId)
+  //     } else {
+  //       console.log('⏭️ Skipping duplicate or empty completed transcript')
+  //     }
+  //   }
+
+  //   window.addEventListener('transcript-completed', handleCompletedTranscript)
+
+  //   return () => {
+  //     window.removeEventListener(
+  //       'transcript-completed',
+  //       handleCompletedTranscript
+  //     )
+  //   }
+  // }, [messages, addMessage, setCurrentAgentMessage, setCurrentUserMessage])
   useEffect(() => {
     const handleAccountUnblockStatus = (event) => {
       const { account_number, status, message } = event.detail
@@ -1238,7 +1292,7 @@ export default function AIChat() {
 
         <div className='flex-1'>
           <h1 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-            AI Assistant
+            Pivi
             {/* Chấm online cho bot */}
             <span
               className={`w-3 h-3 rounded-full inline-block border border-gray-300 ml-2 ${

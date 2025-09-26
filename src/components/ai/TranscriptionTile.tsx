@@ -12,6 +12,7 @@ import {
   TranscriptionSegment,
 } from "livekit-client";
 import { useEffect, useState } from "react";
+import useAudioStore from '@/stores/audioStore'
 
 export function TranscriptionTile({
   agentAudioTrack,
@@ -35,16 +36,18 @@ export function TranscriptionTile({
     participant: localParticipant.localParticipant,
   });
 
+  // THÊM: Sử dụng audio store
+  const { addCompletedTranscript, clearOldTranscripts } = useAudioStore()
+
   const [transcripts, setTranscripts] = useState<Map<string, ChatMessageType>>(new Map());
-  const [userTranscripts, setUserTranscripts] = useState<Map<string, ChatMessageType>>(new Map()); // THÊM: Map cho user transcripts
+  const [userTranscripts, setUserTranscripts] = useState<Map<string, ChatMessageType>>(new Map());
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const { chatMessages, send: sendChat } = useChat();
 
-  // EFFECT: Xử lý agent và user transcript  
+  // EFFECT: Xử lý agent transcript và lưu vào Zustand
   useEffect(() => {
     console.log('=== TRANSCRIPT PROCESSING DEBUG ===');
     console.log('agentAudioTrack:', agentAudioTrack);
-    console.log('agentMessages.segments:', agentMessages.segments);
     
     // XỬ LÝ: Agent transcript  
     if (agentAudioTrack && onAgentTranscript && agentMessages.segments) {
@@ -52,17 +55,40 @@ export function TranscriptionTile({
         const existingTranscript = transcripts.get(segment.id);
         
         if (!existingTranscript || existingTranscript.message !== segment.text) {
-          console.log('📤 Sending AGENT transcript for streaming:', {
-            content: segment.text,
-            isFinal: segment.final
+          console.log('📤 Processing AGENT segment:', {
+            id: segment.id,
+            content: segment.text?.substring(0, 50) + '...',
+            final: segment.final
           });
           
+          // LUÔN gửi transcript để streaming
           onAgentTranscript({
             content: segment.text,
             isFinal: segment.final,
             sender: 'ai'
-            // KHÔNG có source - để phân biệt với lk.transcription
           });
+          
+          // THÊM: Nếu final === true, lưu vào Zustand
+          if (segment.final === true) {
+            const isNewTranscript = addCompletedTranscript(
+              segment.id, 
+              segment.text, 
+              'ai'
+            )
+            
+            // Nếu là transcript mới, trigger event để AIChat add message
+            if (isNewTranscript) {
+              console.log('🔔 Dispatching completed transcript event for AI')
+              window.dispatchEvent(new CustomEvent('transcript-completed', {
+                detail: {
+                  segmentId: segment.id,
+                  content: segment.text,
+                  sender: 'ai',
+                  timestamp: Date.now()
+                }
+              }))
+            }
+          }
           
           // Cập nhật transcripts map
           transcripts.set(segment.id, {
@@ -83,26 +109,46 @@ export function TranscriptionTile({
         console.log(`👤 User Segment ${index}:`, {
           id: segment.id,
           text: segment.text?.substring(0, 50) + '...',
-          final: segment.final,
-          typeof_final: typeof segment.final
+          final: segment.final
         });
         
         const existingTranscript = userTranscripts.get(segment.id);
         
         if (!existingTranscript || existingTranscript.message !== segment.text) {
-     
-          
-          console.log('📤 Sending USER transcript:', {
-            content: segment.text,
-            isFinal: segment.final,
-            original_final: segment.final
+          console.log('📤 Processing USER segment:', {
+            id: segment.id,
+            content: segment.text?.substring(0, 50) + '...',
+            final: segment.final
           });
           
+          // LUÔN gửi transcript để streaming
           onUserTranscript({
             content: segment.text,
             isFinal: segment.final,
             sender: 'user'
           });
+          
+          // THÊM: Nếu final === true, lưu vào Zustand
+          if (segment.final === true) {
+            const isNewTranscript = addCompletedTranscript(
+              segment.id, 
+              segment.text, 
+              'user'
+            )
+            
+            // Nếu là transcript mới, trigger event để AIChat add message
+            if (isNewTranscript) {
+              console.log('🔔 Dispatching completed transcript event for User')
+              window.dispatchEvent(new CustomEvent('transcript-completed', {
+                detail: {
+                  segmentId: segment.id,
+                  content: segment.text,
+                  sender: 'user',
+                  timestamp: Date.now()
+                }
+              }))
+            }
+          }
           
           // CẬP NHẬT userTranscripts map
           userTranscripts.set(segment.id, {
@@ -111,8 +157,6 @@ export function TranscriptionTile({
             isSelf: true,
             timestamp: Date.now()
           });
-        } else {
-          console.log('⏭️ Skipping duplicate user transcript for segment:', segment.id);
         }
       });
     }
@@ -121,8 +165,15 @@ export function TranscriptionTile({
     localMessages.segments, 
     onAgentTranscript, 
     onUserTranscript, 
-    agentAudioTrack
-  ]); // BỎ transcripts và userTranscripts khỏi dependency để tránh infinite loop
+    agentAudioTrack,
+    addCompletedTranscript
+  ]);
+
+  // THÊM: Cleanup old transcripts mỗi 5 phút
+  useEffect(() => {
+    const interval = setInterval(clearOldTranscripts, 5 * 60 * 1000)
+    return () => clearInterval(interval)
+  }, [clearOldTranscripts])
 
   // store transcripts
   useEffect(() => {
