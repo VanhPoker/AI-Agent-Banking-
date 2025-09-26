@@ -44,7 +44,7 @@ export function TranscriptionTile({
   useEffect(() => {
     console.log('=== TRANSCRIPT PROCESSING DEBUG ===');
     console.log('agentAudioTrack:', agentAudioTrack);
-    console.log('agentMessages.segments:', agentMessages.segments);
+    // console.log('agentMessages.segments:', agentMessages.segments);
     
     // XỬ LÝ: Agent transcript  
     if (agentAudioTrack && onAgentTranscript && agentMessages.segments) {
