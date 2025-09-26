@@ -187,7 +187,7 @@ export default function TransferWidgetComponent({
                   {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  PVcomBank - {sender?.accountType || 'Thanh toán'}
+                  PVComBank - {sender?.accountType || 'Thanh toán'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
