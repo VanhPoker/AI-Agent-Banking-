@@ -5,12 +5,12 @@ export interface Invoice {
   id: string
   invoice_code: string
   supplier_name: string
-  invoice_type: 'electricity' | 'water' | 'internet' | 'phone' | 'gas' | 'insurance'
+  invoice_type: 'DIEN' | 'NUOC' | 'INTERNET'
   amount: number
   billing_month: string
   due_date: string
   payment_date?: string
-  payment_status: 'pending' | 'paid' | 'overdue'
+  payment_status: 'pending' | 'done' | 'expired'
   notes?: string
   user_id: string
   created_at: string
@@ -47,7 +47,7 @@ export async function fetchUserInvoices(): Promise<Invoice[]> {
 
 export async function updateInvoicePaymentStatus(
   invoiceId: string,
-  status: 'pending' | 'paid' | 'overdue'
+  status: 'pending' | 'done' | 'expired'
 ): Promise<void> {
   try {
     // Get current authenticated user
@@ -61,7 +61,7 @@ export async function updateInvoicePaymentStatus(
       .from('invoice_payments')
       .update({
         payment_status: status,
-        payment_date: status === 'paid' ? new Date().toISOString() : null,
+        payment_date: status === 'done' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString()
       })
       .eq('id', invoiceId)
