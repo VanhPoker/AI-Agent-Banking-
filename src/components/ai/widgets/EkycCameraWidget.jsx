@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card'
 
 export default function EkycCameraWidget({ onDone }) {
   const webcamRef = useRef(null)
-  const [countdown, setCountdown] = useState(5)
+  const [countdown, setCountdown] = useState(3)
   const [captured, setCaptured] = useState(false)
   const [image, setImage] = useState(null)
 

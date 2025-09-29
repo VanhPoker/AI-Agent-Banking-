@@ -1,14 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import {
-  Check,
-  ArrowRight,
-  Loader2,
-  Eye,
-  EyeOff,
-  ArrowLeft
-} from 'lucide-react'
+import { Check, ArrowRight, Loader2 } from 'lucide-react'
 import PropTypes from 'prop-types'
 import { getSavedRecipients } from '@/integrations/supabase/userService'
 
@@ -37,10 +30,7 @@ export default function TransferWidgetComponent({
   const [transferDescription, setTransferDescription] = useState(
     description || ''
   )
-  const [showFullAccount, setShowFullAccount] = useState(false)
-  const [showFullSenderAccount, setShowFullSenderAccount] = useState(false) // THÊM
 
-  // Khi prop thay đổi, cập nhật input
   useEffect(() => {
     setRecipientName(recipient?.name || '')
     setAccountNumber(recipient?.accountNumber || '')
@@ -56,13 +46,13 @@ export default function TransferWidgetComponent({
     }).format(num)
   }
 
-  // THÊM: Function để format số tiền theo kiểu VN (dấu phẩy)
+  // Function để format số tiền theo kiểu VN (dấu phẩy)
   const formatAmount = (num) => {
     if (!num) return ''
     return Number(num).toLocaleString('vi-VN')
   }
 
-  // THÊM: Function để lấy logo ngân hàng
+  // Function để lấy logo ngân hàng
   const getBankLogo = (bankName) => {
     switch (bankName?.toLowerCase()) {
       case 'pvcombank':
@@ -159,7 +149,9 @@ export default function TransferWidgetComponent({
       <div className='w-full max-w-sm bg-white rounded-lg shadow-lg overflow-hidden'>
         {/* Header */}
         <div className='bg-white px-2 py-2 border-b border-gray-200 flex items-center justify-between'>
-          <h4 className='text-base font-medium text-gray-900'>Xác nhận</h4>
+          <h4 className='text-base font-medium text-gray-900'>
+            Xác nhận chuyển tiền
+          </h4>
           <button
             onClick={handleCancel}
             className='text-blue-500 font-medium text-xs'
@@ -191,23 +183,10 @@ export default function TransferWidgetComponent({
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
-                    ? showFullSenderAccount
-                      ? formatAccountNumber(sender.accountNumber)
-                      : `****${sender.accountNumber.slice(-4)}`
+                    ? formatAccountNumber(sender.accountNumber)
                     : '••••'}
                 </div>
               </div>
-              <button
-                type='button'
-                className='p-0.5'
-                onClick={() => setShowFullSenderAccount((v) => !v)}
-              >
-                {showFullSenderAccount ? (
-                  <EyeOff className='w-3 h-3 text-gray-500' />
-                ) : (
-                  <Eye className='w-3 h-3 text-gray-500' />
-                )}
-              </button>
             </div>
           </div>
 
@@ -237,26 +216,10 @@ export default function TransferWidgetComponent({
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {accountNumber
-                    ? showFullAccount
-                      ? formatAccountNumber(accountNumber)
-                      : `****${accountNumber.slice(-4)}`
+                    ? formatAccountNumber(accountNumber)
                     : '(Không có số tài khoản)'}
                 </div>
               </div>
-              {/* Thêm nút ẩn hiện số tài khoản */}
-              {accountNumber && (
-                <button
-                  type='button'
-                  className='p-0.5'
-                  onClick={() => setShowFullAccount(!showFullAccount)}
-                >
-                  {showFullAccount ? (
-                    <EyeOff className='w-3 h-3 text-gray-500' />
-                  ) : (
-                    <Eye className='w-3 h-3 text-gray-500' />
-                  )}
-                </button>
-              )}
             </div>
           </div>
 
@@ -375,7 +338,6 @@ export default function TransferWidgetComponent({
           <div className='flex justify-between items-center'>
             <span className='text-gray-500 text-sm'>Ngân hàng nhận</span>
             <span className='flex items-center gap-1 font-medium text-gray-900 text-sm'>
-              {/* SỬA: Thay check icon bằng logo ngân hàng */}
               <div className='w-6 h-6 rounded-full flex items-center justify-center overflow-hidden bg-white border border-gray-200'>
                 {typeof getBankLogo(bankName) === 'string' ? (
                   <img
@@ -391,27 +353,12 @@ export default function TransferWidgetComponent({
             </span>
           </div>
 
+          {/* SỬA: Bỏ icon ẩn/hiện và luôn hiển thị số tài khoản đầy đủ */}
           <div className='flex justify-between items-center'>
             <span className='text-gray-500 text-sm'>Số tài khoản nhận</span>
-            <div className='flex items-center'>
-              <span className='font-mono font-semibold text-gray-900 text-sm'>
-                {showFullAccount
-                  ? recipient.accountNumber
-                  : `****${recipient.accountNumber.slice(-4)}`}
-              </span>
-              <button
-                type='button'
-                className='ml-1'
-                onClick={() => setShowFullAccount((v) => !v)}
-                tabIndex={-1}
-              >
-                {showFullAccount ? (
-                  <EyeOff className='w-4 h-4 text-gray-500' />
-                ) : (
-                  <Eye className='w-4 h-4 text-gray-500' />
-                )}
-              </button>
-            </div>
+            <span className='font-mono font-semibold text-gray-900 text-sm'>
+              {formatAccountNumber(recipient.accountNumber)}
+            </span>
           </div>
 
           <div className='flex justify-between items-center'>
@@ -513,5 +460,5 @@ TransferWidgetComponent.propTypes = {
   }).isRequired,
   onAction: PropTypes.func.isRequired,
   flowId: PropTypes.string.isRequired,
-  onSetInputMessage: PropTypes.func // Thêm propType cho onSetInputMessage nếu cần thiết
+  onSetInputMessage: PropTypes.func
 }
