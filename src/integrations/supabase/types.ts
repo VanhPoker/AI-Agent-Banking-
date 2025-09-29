@@ -22,6 +22,7 @@ export type Database = {
           created_at: string | null
           currency: string | null
           id: string
+          metadata: Json | null
           status: Database["public"]["Enums"]["account_status"] | null
           updated_at: string | null
           user_id: string | null
@@ -33,6 +34,7 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           id?: string
+          metadata?: Json | null
           status?: Database["public"]["Enums"]["account_status"] | null
           updated_at?: string | null
           user_id?: string | null
@@ -44,6 +46,7 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           id?: string
+          metadata?: Json | null
           status?: Database["public"]["Enums"]["account_status"] | null
           updated_at?: string | null
           user_id?: string | null
