@@ -90,7 +90,6 @@ export default function AccountChoiceWidget({ state = {}, onAction }) {
                 {isSelected && (
                   <div className='mt-2 text-sm text-blue-600 flex items-center gap-1'>
                     <div className='w-1 h-1 bg-blue-600 rounded-full animate-pulse'></div>
-                    <span>Đang xử lý...</span>
                   </div>
                 )}
               </div>
