@@ -35,7 +35,7 @@ export default function AIChat() {
   const processingContentRef = useRef(null)
   // THÊM state cho user streaming
   const [currentUserMessage, setCurrentUserMessage] = useState('')
-
+  const finalizeMessageTimerRef = useRef(null)
   // THÊM state để track pending lk.transcription
   const [pendingLkTranscript, setPendingLkTranscript] = useState(null)
 
@@ -79,73 +79,119 @@ export default function AIChat() {
   )
   // SỬA: Xử lý transcript message để tạo message từ chính nội dung stream
   // SỬA: handleTranscriptMessage
+  // SỬA ĐỔI HOÀN TOÀN: handleTranscriptMessage với payload đầy đủ
   const handleTranscriptMessage = (transcriptMessage) => {
     const { content, isFinal, sender } = transcriptMessage
 
-    if (!content?.trim() || !isFinal) {
-      // Chỉ xử lý streaming hoặc bỏ qua nếu không có nội dung
-      if (sender === 'ai' && !isFinal) setCurrentAgentMessage(content)
-      if (sender === 'user' && !isFinal) setCurrentUserMessage(content)
-      return
-    }
+    // Luôn xóa bộ đếm giờ cũ mỗi khi có transcript mới đến
+    clearTimeout(finalizeMessageTimerRef.current)
 
-    // --- BỘ LỌC ĐỒNG BỘ ---
-    // 1. Kiểm tra xem nội dung này có đang được xử lý hay không
-    if (processingContentRef.current === content) {
-      console.log(
-        '⏭️ Skipping message, content is already being processed:',
-        content.substring(0, 30)
+    // --- LUỒNG CHÍNH: Khi nhận được isFinal: true ---
+    if (isFinal && content?.trim()) {
+      console.log('✅ Received isFinal, adding message normally:', content)
+
+      // Logic chống trùng lặp
+      if (processingContentRef.current === content) return
+      processingContentRef.current = content
+      setTimeout(() => {
+        if (processingContentRef.current === content) {
+          processingContentRef.current = null
+        }
+      }, 500)
+
+      const isDuplicateInState = messagesRef.current.some(
+        (msg) =>
+          msg.sender === sender &&
+          msg.content === content &&
+          Date.now() - new Date(msg.timestamp).getTime() < 500
       )
-      return
-    }
+      if (isDuplicateInState) return
 
-    // 2. Nếu không, hãy "khóa" nội dung này ngay lập tức
-    processingContentRef.current = content
-
-    // 3. Đặt hẹn giờ để "mở khóa" sau một khoảng thời gian ngắn (ví dụ 2s)
-    // Điều này cho phép người dùng hoặc bot có thể gửi lại tin nhắn y hệt sau đó.
-    setTimeout(() => {
-      if (processingContentRef.current === content) {
-        processingContentRef.current = null
+      if (sender === 'ai') {
+        setCurrentAgentMessage('')
+        // THÊM PAYLOAD ĐẦY ĐỦ
+        addMessage({
+          id: `transcript-ai-${Date.now()}`,
+          type: 'text',
+          sender: 'ai',
+          content: content,
+          timestamp: new Date()
+        })
+      } else if (sender === 'user') {
+        setCurrentUserMessage('')
+        // THÊM PAYLOAD ĐẦY ĐỦ
+        addMessage({
+          id: `transcript-user-${Date.now()}`,
+          type: 'text',
+          sender: 'user',
+          content: content,
+          timestamp: new Date()
+        })
       }
-    }, 2000)
-    // --- KẾT THÚC BỘ LỌC ---
-
-    // Logic kiểm tra trùng lặp trong mảng messages vẫn có giá trị như một lớp bảo vệ thứ hai
-    const isDuplicateInState = messagesRef.current.some(
-      (msg) =>
-        msg.sender === sender &&
-        msg.content === content &&
-        Date.now() - new Date(msg.timestamp).getTime() < 2000
-    )
-
-    if (isDuplicateInState) {
-      console.log(
-        '⏭️ Skipping message, duplicate found in state:',
-        content.substring(0, 30)
-      )
       return
     }
 
-    // Nếu mọi thứ đều ổn, thêm tin nhắn
-    if (sender === 'ai') {
-      setCurrentAgentMessage('') // Reset streaming
-      addMessage({
-        id: `transcript-ai-${Date.now()}`,
-        type: 'text',
-        sender: 'ai',
-        content: content,
-        timestamp: new Date()
-      })
-    } else if (sender === 'user') {
-      setCurrentUserMessage('') // Reset streaming
-      addMessage({
-        id: `transcript-user-${Date.now()}`,
-        type: 'text',
-        sender: 'user',
-        content: content,
-        timestamp: new Date()
-      })
+    // --- LUỒNG DỰ PHÒNG: Khi chỉ nhận được streaming (isFinal: false) ---
+    if (!isFinal && content?.trim()) {
+      // 1. Cập nhật UI streaming
+      if (sender === 'ai') setCurrentAgentMessage(content)
+      if (sender === 'user') setCurrentUserMessage(content)
+
+      // 2. Hẹn giờ để "chốt hạ" tin nhắn sau một khoảng lặng
+      finalizeMessageTimerRef.current = setTimeout(() => {
+        console.log(
+          '⏳ Timeout! Finalizing message due to inactivity:',
+          content
+        )
+
+        // Đọc state mới nhất tại thời điểm timeout
+        const finalContent =
+          sender === 'ai'
+            ? document.getElementById('agent-streaming-content')?.innerText ||
+              currentAgentMessage // Trick to get latest state if needed
+            : currentUserMessage // For user, state is usually more stable
+
+        if (!finalContent) return
+
+        // Chạy lại logic chống trùng lặp
+        if (processingContentRef.current === finalContent) return
+        processingContentRef.current = finalContent
+        setTimeout(() => {
+          if (processingContentRef.current === finalContent) {
+            processingContentRef.current = null
+          }
+        }, 500)
+
+        const isDuplicateInState = messagesRef.current.some(
+          (msg) =>
+            msg.sender === sender &&
+            msg.content === finalContent &&
+            Date.now() - new Date(msg.timestamp).getTime() < 500
+        )
+        if (isDuplicateInState) return
+
+        if (sender === 'ai') {
+          setCurrentAgentMessage('')
+          // THÊM PAYLOAD ĐẦY ĐỦ
+          addMessage({
+            id: `transcript-ai-fallback-${Date.now()}`,
+            type: 'text',
+            sender: 'ai',
+            content: finalContent,
+            timestamp: new Date()
+          })
+        } else if (sender === 'user') {
+          setCurrentUserMessage('')
+          // THÊM PAYLOAD ĐẦY ĐỦ
+          addMessage({
+            id: `transcript-user-fallback-${Date.now()}`,
+            type: 'text',
+            sender: 'user',
+            content: finalContent,
+            timestamp: new Date()
+          })
+        }
+      }, 1200)
     }
   }
 
