@@ -1,3 +1,5 @@
+/// <reference lib="deno.ns" />
+
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { create, getNumericDate } from 'https://deno.land/x/djwt@v2.8/mod.ts'
 
@@ -96,7 +98,7 @@ serve(async (req) => {
     console.error('Error generating LiveKit token:', error)
     return new Response(
       JSON.stringify({
-        error: error.message
+        error: error instanceof Error ? error.message : 'Unknown error'
       }),
       {
         status: 500,
