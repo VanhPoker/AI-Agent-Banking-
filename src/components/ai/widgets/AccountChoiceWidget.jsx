@@ -53,11 +53,12 @@ export default function AccountChoiceWidget({ state = {}, onAction }) {
             return (
               <div
                 key={acc.id || idx}
-                className={`relative border rounded-lg p-4 transition-all duration-200 ${
+                className={`relative border rounded-lg p-4 transition-all duration-200 cursor-pointer ${
                   isSelected
                     ? 'border-blue-500 bg-blue-50 shadow-sm'
                     : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
                 }`}
+                onClick={() => handleSelect(acc, idx)}
               >
                 {/* Selection indicator */}
                 {isSelected && (
@@ -78,11 +79,17 @@ export default function AccountChoiceWidget({ state = {}, onAction }) {
 
                   <Button
                     size='sm'
-                    onClick={() => handleSelect(acc, idx)}
-                    disabled={isSelected}
-                    className={isSelected ? 'bg-blue-500 text-white' : ''}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleSelect(acc, idx)
+                    }}
+                    className={
+                      isSelected
+                        ? 'bg-blue-500 text-white hover:bg-blue-600'
+                        : 'hover:bg-gray-100'
+                    }
                   >
-                    {isSelected ? 'Đã chọn' : 'Chọn'}
+                    {isSelected ? 'Xác nhận' : 'Chọn'}
                   </Button>
                 </div>
 
