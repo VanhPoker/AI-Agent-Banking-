@@ -1186,7 +1186,7 @@ export default function AIChat() {
 
         <div className='flex-1'>
           <h1 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-            Pivi
+            Techainer AI
             {/* Chấm online cho bot */}
             <span
               className={`w-3 h-3 rounded-full inline-block border border-gray-300 ml-2 ${

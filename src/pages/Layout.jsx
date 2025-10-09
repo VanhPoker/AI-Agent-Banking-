@@ -31,14 +31,14 @@ const Layout = ({ children, currentPageName }) => {
   const menuItems = [
     { name: 'Trang chủ', icon: Home, path: '/' },
     { name: 'Trợ lý AI', icon: MessageSquare, path: '/AIChat' },
-    { name: 'Thẻ', icon: CreditCard, path: '/Cards' },
-    { name: 'Chuyển khoản', icon: ArrowLeftRight, path: '/Transfer' },
-    { name: 'Thanh toán', icon: DollarSign, path: '/Payment' },
-    { name: 'QR Pay', icon: QrCode, path: '/QRPay' },
-    { name: 'Lịch sử', icon: History, path: '/History' },
-    { name: 'Quy đổi', icon: ArrowLeftRight, path: '/Exchange' },
-    { name: 'Tài khoản', icon: User, path: '/Profile' },
-    { name: 'Cài đặt', icon: Settings, path: '/Settings' }
+    // { name: 'Thẻ', icon: CreditCard, path: '/Cards' },
+    // { name: 'Chuyển khoản', icon: ArrowLeftRight, path: '/Transfer' },
+    // { name: 'Thanh toán', icon: DollarSign, path: '/Payment' },
+    // { name: 'QR Pay', icon: QrCode, path: '/QRPay' },
+    // { name: 'Lịch sử', icon: History, path: '/History' },
+    // { name: 'Quy đổi', icon: ArrowLeftRight, path: '/Exchange' },
+    { name: 'Tài khoản', icon: User, path: '/Profile' }
+    // { name: 'Cài đặt', icon: Settings, path: '/Settings' }
   ]
 
   // THÊM: Sử dụng scroll event để kiểm soát hiển thị nav trên mobile
