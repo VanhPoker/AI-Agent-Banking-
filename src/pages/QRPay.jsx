@@ -14,7 +14,7 @@ export default function QRPay() {
   const generateQR = () => {
     // Generate QR code logic
     setQrCode(
-      'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=PVCOMBANK_PAY_' +
+      'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TECHAINER_PAY_' +
         amount
     )
   }

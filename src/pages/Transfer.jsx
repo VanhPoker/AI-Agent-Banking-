@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Send, Users, Clock, Search } from 'lucide-react'
 
 const recentRecipients = [
-  { name: 'Nguyễn Văn A', account: '123456789', bank: 'PVCombank' },
+  { name: 'Nguyễn Văn A', account: '123456789', bank: 'Techainer' },
   { name: 'Trần Thị B', account: '987654321', bank: 'Vietcombank' },
   { name: 'Lê Văn C', account: '456789123', bank: 'Techcombank' }
 ]
@@ -24,7 +24,7 @@ const savedBeneficiaries = [
     name: 'Mẹ',
     fullName: 'Nguyễn Thị D',
     account: '111222333',
-    bank: 'PVCombank'
+    bank: 'Techainer'
   },
   {
     name: 'Anh Trai',
@@ -38,7 +38,7 @@ export default function Transfer() {
   const [transferData, setTransferData] = useState({
     recipient: '',
     account: '',
-    bank: 'PVCombank',
+    bank: 'Techainer',
     amount: '',
     note: ''
   })
@@ -78,8 +78,8 @@ export default function Transfer() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value='PVCombank'>
-                        PVCombank (Trong hệ thống)
+                      <SelectItem value='Techainer'>
+                        Techainer (Trong hệ thống)
                       </SelectItem>
                       <SelectItem value='Vietcombank'>Vietcombank</SelectItem>
                       <SelectItem value='Techcombank'>Techcombank</SelectItem>

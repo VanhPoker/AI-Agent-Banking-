@@ -89,7 +89,7 @@ export default function ComparisonWidgetComponent({ state, onAction, flowId }) {
         </div>
         <div className='text-center'>
           <p className='text-sm text-green-600 font-medium'>
-            ✅ PVCombank có lãi suất cạnh tranh nhất!
+            ✅ Techainer có lãi suất cạnh tranh nhất!
           </p>
         </div>
       </Card>

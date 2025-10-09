@@ -88,7 +88,7 @@ export default function Dashboard() {
             <div className='flex items-center gap-3'>
               <img
                 src={pvcombankLogo}
-                alt='PVcomBank Logo'
+                alt='Techainer Logo'
                 className='h-10 w-10'
                 style={{ objectFit: 'contain' }}
               />
@@ -96,7 +96,7 @@ export default function Dashboard() {
                 <h1 className='text-2xl font-bold text-gray-900'>
                   Xin chào! 👋
                 </h1>
-                <p className='text-gray-600'>Chào mừng trở lại với PVCombank</p>
+                <p className='text-gray-600'>Chào mừng trở lại với Techainer</p>
               </div>
             </div>
             <div className='flex items-center gap-3'>

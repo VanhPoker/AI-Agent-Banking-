@@ -53,7 +53,7 @@ export const InterestInfoWidgetDefinition = {
         ]
 
         const marketComparison = {
-          pvcombank: '6.2%',
+          techainer: '6.2%',
           market_avg: '5.8%',
           advantage: '+0.4%'
         }

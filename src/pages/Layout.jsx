@@ -129,11 +129,11 @@ const Layout = ({ children, currentPageName }) => {
             <div className='flex items-center gap-2'>
               <img
                 src='/logo/icon-pvcombank.png'
-                alt='PVcomBank Logo'
+                alt='Techainer Logo'
                 className='h-8 w-8'
                 style={{ objectFit: 'contain' }}
               />
-              <h1 className='text-lg font-bold text-foreground'>PVcomBank</h1>
+              <h1 className='text-lg font-bold text-foreground'>Techainer</h1>
             </div>
             <UserMenu />
           </div>
@@ -193,11 +193,11 @@ const Layout = ({ children, currentPageName }) => {
           <div className='flex items-center gap-3'>
             <img
               src='/logo/icon-pvcombank.png'
-              alt='PVcomBank Logo'
+              alt='Techainer Logo'
               className='h-10 w-10'
               style={{ objectFit: 'contain' }}
             />
-            <h1 className='text-2xl font-bold text-foreground'>PVcomBank</h1>
+            <h1 className='text-2xl font-bold text-foreground'>Techainer</h1>
           </div>
           <div className='flex items-center space-x-4'>
             <UserMenu />

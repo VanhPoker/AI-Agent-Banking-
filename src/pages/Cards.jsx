@@ -97,7 +97,7 @@ export default function Cards() {
                       </div>
                       <div className='min-w-0 flex-1'>
                         <h3 className='font-semibold text-gray-900 text-sm sm:text-base'>
-                          PVCombank {getAccountTypeDisplay(account.account_name)}
+                          Techainer {getAccountTypeDisplay(account.account_name)}
                         </h3>
                         <p className='text-xs sm:text-sm text-gray-500'>
                           {getAccountTypeDisplay(account.account_name)}

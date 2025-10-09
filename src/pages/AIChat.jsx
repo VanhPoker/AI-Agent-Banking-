@@ -605,7 +605,7 @@ export default function AIChat() {
               amount: params.amount || 0,
               description: params.description || '',
               transactionId: transactionId,
-              bankName: params.bankName || 'PVcomBank'
+              bankName: params.bankName || 'Techainer'
             })
           }
 
@@ -630,7 +630,7 @@ export default function AIChat() {
               amount: params.amount || 0,
               description: params.description || '',
               transactionId: transactionId,
-              bankName: params.bankName || 'PVcomBank'
+              bankName: params.bankName || 'Techainer'
             },
             timestamp: new Date()
           })

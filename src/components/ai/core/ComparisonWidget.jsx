@@ -48,7 +48,7 @@ export const ComparisonWidgetDefinition = {
         // Mock comparison data
         const comparisonData = [
           {
-            bank: 'PVCombank',
+            bank: 'Techainer',
             rate: '6.2%',
             features: ['Miễn phí chuyển tiền', '24/7 support']
           },

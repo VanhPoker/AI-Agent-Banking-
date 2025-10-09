@@ -23,19 +23,19 @@ export const CreditCardWidgetDefinition = {
         const cardTypes = [
           {
             id: 'cashback',
-            name: 'PVCombank Cashback',
+            name: 'Techainer Cashback',
             icon: '💸',
             feature: 'Hoàn tiền đến 5% mọi chi tiêu'
           },
           {
             id: 'miles',
-            name: 'PVCombank TravelMiles',
+            name: 'Techainer TravelMiles',
             icon: '✈️',
             feature: 'Tích lũy dặm bay, tận hưởng du lịch'
           },
           {
             id: 'platinum',
-            name: 'PVCombank Platinum',
+            name: 'Techainer Platinum',
             icon: '💎',
             feature: 'Đặc quyền thượng lưu, dịch vụ cao cấp'
           }

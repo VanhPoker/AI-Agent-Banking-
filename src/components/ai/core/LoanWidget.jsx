@@ -70,7 +70,7 @@ export const LoanWidgetDefinition = {
         // Generate loan options based on type
         const loanOptions = [
           {
-            bank: 'PVCombank',
+            bank: 'Techainer',
             rate: '8.5%',
             term: '24 tháng',
             monthlyPayment: 4500000,

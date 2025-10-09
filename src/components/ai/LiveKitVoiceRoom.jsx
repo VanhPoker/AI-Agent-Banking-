@@ -586,7 +586,7 @@ function VoiceAssistantWidget({
                         timestamp: new Date().toISOString(),
                         transaction_id: transaction_id,
                         accountNumber: receiver_account_number,
-                        bankName: bank_name || 'PVcomBank',
+                        bankName: bank_name || 'Techainer',
                         // THÊM: Sender info
                         senderAccountNumber: sender_account_number,
                         senderName: sender_name,
@@ -613,7 +613,7 @@ function VoiceAssistantWidget({
                             accountNumber: receiver_account_number
                               ? receiver_account_number
                               : '(Không có số tài khoản)',
-                            bankName: bank_name || 'PVcomBank',
+                            bankName: bank_name || 'Techainer',
                             // THÊM: Sender info
                             senderAccountNumber: sender_account_number,
                             senderName: sender_name,
@@ -1401,13 +1401,13 @@ function VoiceAssistantWidget({
           <div className='relative'>
             <img
               src='/logo/icon-pvcombank.png'
-              alt='PVcomBank'
+              alt='Techainer'
               className='h-6 w-6 object-contain mr-1 drop-shadow'
             />
           </div>
 
           <span className='text-sm font-medium text-gray-700'>
-            PVcomBank ChatBot
+            Techainer ChatBot
           </span>
         </div>
 
