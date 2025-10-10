@@ -116,26 +116,24 @@ export default function LiveKitVoiceRoom({
       })
 
       // SỬA: Gửi user_id và metadata trong request
-      const { data, error } = await supabase.functions.invoke('livekit-token', {
-        body: {
-          roomName,
-          participantName,
-          user_id: user?.id,
-          metadata: {
-            project: 'Fin',
-            mode: 'dev',
+      const { data, error } = await supabase.functions.invoke(
+        'livekit-token1',
+        {
+          body: {
+            roomName,
+            participantName,
             user_id: user?.id,
-            user_email: user.email,
-            user_created_at: user.created_at,
-            session_type: 'ai_chat',
-            device_info: {
-              userAgent: navigator.userAgent,
-              platform: navigator.platform,
-              language: navigator.language
+            metadata: {
+              project: 'Fin',
+              deploy_mode: 'dev',
+              user_id: user?.id,
+              user_email: user.email,
+              user_created_at: user.created_at,
+              session_type: 'ai_chat'
             }
           }
         }
-      })
+      )
 
       if (error) throw error
 
