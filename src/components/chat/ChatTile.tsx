@@ -38,7 +38,7 @@ export const ChatTile = ({ messages, accentColor, onSend }: ChatTileProps) => {
         <div className="flex flex-col min-h-full justify-end">
           {messages.map((message, index, allMsg) => {
             const hideName =
-              index >= 1 && allMsg[index - 1].name === message.name;
+              index >= 1 && allMsg[index - 1]?.name === message.name;
 
             return (
               <ChatMessage

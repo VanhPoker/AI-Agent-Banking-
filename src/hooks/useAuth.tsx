@@ -34,10 +34,9 @@ export function useAuth() {
     cleanupAuthState()
     try {
       // Cố gắng đăng xuất toàn cục (revokes all refresh tokens)
-      // @ts-expect-error v2 supports scope option
-      await supabase.auth.signOut({ scope: 'global' })
+      await supabase.auth.signOut()
     } catch (error) {
-      console.warn('Global signOut failed, continue anyway:', error)
+      console.warn('SignOut failed, continue anyway:', error)
     } finally {
       // Điều hướng cứng để đảm bảo state sạch hoàn toàn
       window.location.href = '/auth'

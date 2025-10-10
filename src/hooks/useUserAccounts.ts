@@ -27,16 +27,17 @@ export function useUserAccounts() {
   }, [])
 
   React.useEffect(() => {
+    let unsubscribe: (() => void) | undefined
+
     load().then(async () => {
       // After initial load, if authed then subscribe to realtime updates
       try {
         const { user } = await fetchUserAccounts()
         if (user) {
-          const unsubscribe = subscribeUserAccounts(user.id, () => {
+          unsubscribe = subscribeUserAccounts(user.id, () => {
             // Re-load accounts on any change
             load()
           })
-          return () => unsubscribe()
         }
       } catch (e) {
         console.warn(
@@ -46,7 +47,12 @@ export function useUserAccounts() {
       }
     })
 
-    // Cleanup handled in inner return when subscribed
+    // Cleanup subscription on unmount
+    return () => {
+      if (unsubscribe) {
+        unsubscribe()
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load])
 

@@ -3,13 +3,13 @@ import { supabase } from '@/integrations/supabase/client'
 export interface UserProfile {
   id: string
   email: string
-  full_name?: string
-  phone?: string
-  date_of_birth?: string
-  address?: string
-  status?: string
-  created_at?: string
-  updated_at?: string
+  full_name?: string | null
+  phone?: string | null
+  date_of_birth?: string | null
+  address?: string | null
+  status?: string | null
+  created_at?: string | null
+  updated_at?: string | null
 }
 
 export async function getCurrentUserProfile(): Promise<UserProfile | null> {
@@ -54,7 +54,7 @@ export async function updateUserProfile(updates: Partial<UserProfile>): Promise<
       .update({
         ...updates,
         updated_at: new Date().toISOString()
-      })
+      } as any)
       .eq('id', user.id)
 
     if (error) {
@@ -71,15 +71,15 @@ export async function updateUserProfile(updates: Partial<UserProfile>): Promise<
 
 export interface SavedRecipient {
   id: string
-  user_id: string
+  user_id: string | null
   nickname: string
   account_number: string
-  bank_code?: string
-  bank_name?: string
+  bank_code?: string | null
+  bank_name?: string | null
   recipient_name: string
-  is_favorite?: boolean
-  created_at?: string
-  updated_at?: string
+  is_favorite?: boolean | null
+  created_at?: string | null
+  updated_at?: string | null
 }
 
 // Lấy danh sách người nhận đã lưu cho user hiện tại
