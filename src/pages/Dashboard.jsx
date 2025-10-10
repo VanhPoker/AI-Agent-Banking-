@@ -85,19 +85,11 @@ export default function Dashboard() {
         {/* Welcome Section */}
         <div className='mb-8'>
           <div className='flex items-center justify-between mb-4'>
-            <div className='flex items-center gap-3'>
-              <img
-                src={pvcombankLogo}
-                alt='Techainer Logo'
-                className='h-10 w-10'
-                style={{ objectFit: 'contain' }}
-              />
-              <div>
-                <h1 className='text-2xl font-bold text-gray-900'>
-                  Xin chào! 👋
-                </h1>
-                <p className='text-gray-600'>Chào mừng trở lại với Techainer</p>
-              </div>
+            <div>
+              <h1 className='text-2xl font-bold text-gray-900'>
+                Xin chào! 👋
+              </h1>
+              <p className='text-gray-600'>Chào mừng trở lại với ABC Bank</p>
             </div>
             <div className='flex items-center gap-3'>
               <Button

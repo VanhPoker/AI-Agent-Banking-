@@ -1186,7 +1186,7 @@ export default function AIChat() {
 
         <div className='flex-1'>
           <h1 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-            Techainer AI
+            FinAI Assistant
             {/* Chấm online cho bot */}
             <span
               className={`w-3 h-3 rounded-full inline-block border border-gray-300 ml-2 ${
@@ -1195,7 +1195,7 @@ export default function AIChat() {
               title={botExists ? 'Bot đang online' : 'Bot chưa kết nối'}
             ></span>
           </h1>
-          <p className='text-sm text-gray-500'>Trợ lý tài chính thông minh</p>
+          <p className='text-sm text-gray-500'>Nền tảng Chatbot AI cho nghiệp vụ tài chính – ngân hàng</p>
         </div>
 
         {/* Nút Tắt/Bật mic sát phải */}
