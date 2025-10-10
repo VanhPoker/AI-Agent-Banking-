@@ -2,15 +2,14 @@ import { supabase } from '@/integrations/supabase/client'
 
 export interface Account {
   id: string
-  user_id: string
+  user_id: string | null
   account_number: string
   account_name: string
-  account_type_id: string
-  balance: number
-  currency: string
-  status: string
-  created_at: string
-  updated_at: string
+  balance: number | null
+  currency: string | null
+  status: string | null
+  created_at: string | null
+  updated_at: string | null
 }
 
 export async function getCurrentUser() {
@@ -41,7 +40,7 @@ export async function fetchUserAccounts(): Promise<{
       throw error
     }
 
-    return { user, accounts: (data as Account[]) ?? [] }
+    return { user, accounts: data ?? [] }
   }
 
   // Không có user -> lấy dữ liệu demo công khai (nếu có policy public SELECT)
@@ -56,7 +55,7 @@ export async function fetchUserAccounts(): Promise<{
     throw error
   }
 
-  return { user: null, accounts: (data as Account[]) ?? [] }
+  return { user: null, accounts: data ?? [] }
 }
 
 export function subscribeUserAccounts(

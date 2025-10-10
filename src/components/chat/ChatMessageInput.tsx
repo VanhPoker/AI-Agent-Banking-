@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-/**
- * Hook để theo dõi kích thước cửa sổ
- * @returns {{width: number, height: number}}
- */
 export const useWindowResize = () => {
   const [windowSize, setWindowSize] = useState({
     width: window.innerWidth,
@@ -22,29 +18,24 @@ export const useWindowResize = () => {
   return windowSize
 }
 
-/**
- * @typedef {Object} ChatMessageInputProps
- * @property {string} placeholder - Placeholder text
- * @property {string} accentColor - Màu chủ đạo
- * @property {number} height - Chiều cao
- * @property {(message: string) => void} [onSend] - Callback khi gửi tin nhắn
- */
+interface ChatMessageInputProps {
+  placeholder: string
+  accentColor: string
+  height: number
+  onSend?: (message: string) => void
+}
 
-/**
- * Component nhập tin nhắn
- * @param {ChatMessageInputProps} props
- */
 export const ChatMessageInput = ({
   placeholder,
   accentColor,
   height,
   onSend
-}) => {
+}: ChatMessageInputProps) => {
   const [message, setMessage] = useState('')
   const [inputTextWidth, setInputTextWidth] = useState(0)
   const [inputWidth, setInputWidth] = useState(0)
-  const hiddenInputRef = useRef(null)
-  const inputRef = useRef(null)
+  const hiddenInputRef = useRef<HTMLSpanElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const windowSize = useWindowResize()
   const [isTyping, setIsTyping] = useState(false)
   const [inputHasFocus, setInputHasFocus] = useState(false)
