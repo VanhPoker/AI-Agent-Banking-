@@ -10,11 +10,246 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: "13.0.4"
   }
   public: {
     Tables: {
-      [_ in never]: never
+      accounts: {
+        Row: {
+          account_name: Database["public"]["Enums"]["account_name_type"]
+          account_number: string
+          balance: number | null
+          created_at: string | null
+          currency: string | null
+          id: string
+          metadata: Json | null
+          status: Database["public"]["Enums"]["account_status"] | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          account_name?: Database["public"]["Enums"]["account_name_type"]
+          account_number: string
+          balance?: number | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["account_status"] | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          account_name?: Database["public"]["Enums"]["account_name_type"]
+          account_number?: string
+          balance?: number | null
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          metadata?: Json | null
+          status?: Database["public"]["Enums"]["account_status"] | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_payments: {
+        Row: {
+          amount: number
+          billing_month: string
+          created_at: string | null
+          due_date: string
+          id: string
+          invoice_code: string
+          invoice_type: Database["public"]["Enums"]["invoice_type"]
+          notes: string | null
+          payment_date: string | null
+          payment_status: Database["public"]["Enums"]["payment_status"] | null
+          supplier_name: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          billing_month: string
+          created_at?: string | null
+          due_date: string
+          id?: string
+          invoice_code: string
+          invoice_type: Database["public"]["Enums"]["invoice_type"]
+          notes?: string | null
+          payment_date?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"] | null
+          supplier_name: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          billing_month?: string
+          created_at?: string | null
+          due_date?: string
+          id?: string
+          invoice_code?: string
+          invoice_type?: Database["public"]["Enums"]["invoice_type"]
+          notes?: string | null
+          payment_date?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"] | null
+          supplier_name?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_recipients: {
+        Row: {
+          account_number: string
+          bank_code: string | null
+          bank_name: string | null
+          created_at: string | null
+          id: string
+          is_favorite: boolean | null
+          nickname: string
+          recipient_name: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          account_number: string
+          bank_code?: string | null
+          bank_name?: string | null
+          created_at?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          nickname: string
+          recipient_name: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          account_number?: string
+          bank_code?: string | null
+          bank_name?: string | null
+          created_at?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          nickname?: string
+          recipient_name?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_recipients_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string | null
+          currency: string | null
+          description: string | null
+          from_account_id: string | null
+          id: string
+          receiver_name: string
+          to_account_id: string | null
+          transaction_code: string
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          from_account_id?: string | null
+          id?: string
+          receiver_name?: string
+          to_account_id?: string | null
+          transaction_code: string
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          from_account_id?: string | null
+          id?: string
+          receiver_name?: string
+          to_account_id?: string | null
+          transaction_code?: string
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          address: string | null
+          created_at: string | null
+          date_of_birth: string | null
+          email: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          status: Database["public"]["Enums"]["user_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          status?: Database["public"]["Enums"]["user_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string | null
+          date_of_birth?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          status?: Database["public"]["Enums"]["user_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +258,12 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      account_name_type: "THANH_TOAN" | "TIET_KIEM" | "TIN_DUNG" | "THAU_CHI"
+      account_status: "active" | "inactive" | "frozen" | "closed"
+      invoice_type: "DIEN" | "NUOC" | "INTERNET"
+      payment_status: "pending" | "done" | "expired"
+      transfer_status: "processing" | "completed" | "failed" | "canceled"
+      user_status: "active" | "inactive" | "suspended" | "closed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +390,13 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_name_type: ["THANH_TOAN", "TIET_KIEM", "TIN_DUNG", "THAU_CHI"],
+      account_status: ["active", "inactive", "frozen", "closed"],
+      invoice_type: ["DIEN", "NUOC", "INTERNET"],
+      payment_status: ["pending", "done", "expired"],
+      transfer_status: ["processing", "completed", "failed", "canceled"],
+      user_status: ["active", "inactive", "suspended", "closed"],
+    },
   },
 } as const
