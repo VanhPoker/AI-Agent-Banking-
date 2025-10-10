@@ -123,6 +123,7 @@ export default function LiveKitVoiceRoom({
           user_id: user?.id,
           metadata: {
             project: 'Fin',
+            mode: 'dev',
             user_id: user?.id,
             user_email: user.email,
             user_created_at: user.created_at,
