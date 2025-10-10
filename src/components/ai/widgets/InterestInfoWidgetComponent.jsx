@@ -38,9 +38,9 @@ export default function InterestInfoWidgetComponent({
           </div>
           <div className='grid grid-cols-3 gap-2 text-xs'>
             <div className='text-center'>
-              <p className='text-gray-600'>Techainer</p>
+              <p className='text-gray-600'>ABC Bank</p>
               <p className='font-bold text-green-600'>
-                {marketComparison?.techainer}
+                {marketComparison?.ABC Bank}
               </p>
             </div>
             <div className='text-center'>

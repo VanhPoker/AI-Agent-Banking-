@@ -55,7 +55,7 @@ export default function TransferWidgetComponent({
   // Function để lấy logo ngân hàng
   const getBankLogo = (bankName) => {
     switch (bankName?.toLowerCase()) {
-      case 'techainer':
+      case 'ABC':
         return '/logo/icon-pvcombank.png'
       case 'bidv':
         return '/logo/bidv-logo.jpg'
@@ -170,7 +170,7 @@ export default function TransferWidgetComponent({
               <div className='w-8 h-8 bg-gradient-to-br from-blue-500 to-orange-400 rounded-lg flex items-center justify-center'>
                 <img
                   src='/logo/icon-pvcombank.png'
-                  alt='Techainer'
+                  alt='ABC'
                   className='w-6 h-6 object-contain'
                 />
               </div>
@@ -179,7 +179,7 @@ export default function TransferWidgetComponent({
                   {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  Techainer - {sender?.accountType || 'Thanh toán'}
+                  ABC Bank - {sender?.accountType || 'Thanh toán'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
@@ -212,7 +212,7 @@ export default function TransferWidgetComponent({
                   {recipientName.toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  {bankName || 'Techainer'}
+                  {bankName || 'ABC Bank'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {accountNumber
@@ -256,7 +256,7 @@ export default function TransferWidgetComponent({
               <Check className='w-2.5 h-2.5 text-white' />
             </div>
             <span className='text-green-700 text-xs font-medium'>
-              Được xác thực bởi Techainer
+              Được xác thực bởi ABC Bank
             </span>
           </div>
 
@@ -300,7 +300,7 @@ export default function TransferWidgetComponent({
           <div className='w-14 h-14 bg-white rounded-full flex items-center justify-center mb-2 overflow-hidden p-1'>
             <img
               src='/logo/icon-pvcombank.png'
-              alt='Techainer Logo'
+              alt='ABC Bank Logo'
               className='w-12 h-12 object-contain'
             />
           </div>
@@ -349,7 +349,7 @@ export default function TransferWidgetComponent({
                   getBankLogo(bankName)
                 )}
               </div>
-              {bankName || 'Techainer'}
+              {bankName || 'ABC Bank'}
             </span>
           </div>
 
