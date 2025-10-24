@@ -89,7 +89,7 @@ export default function Dashboard() {
               <h1 className='text-2xl font-bold text-gray-900'>
                 Xin chào! 👋
               </h1>
-              <p className='text-gray-600'>Chào mừng trở lại với ABC Bank</p>
+              <p className='text-gray-600'>Chào mừng trở lại với GIANTY</p>
             </div>
             <div className='flex items-center gap-3'>
               <Button

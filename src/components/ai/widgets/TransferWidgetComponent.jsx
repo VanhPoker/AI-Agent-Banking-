@@ -179,7 +179,7 @@ export default function TransferWidgetComponent({
                   {(sender?.name || 'Tài khoản của bạn').toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  ABC Bank - {sender?.accountType || 'Thanh toán'}
+                  GIANTY - {sender?.accountType || 'Thanh toán'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {sender?.accountNumber
@@ -212,7 +212,7 @@ export default function TransferWidgetComponent({
                   {recipientName.toUpperCase()}
                 </div>
                 <div className='text-gray-500 text-xs'>
-                  {bankName || 'ABC Bank'}
+                  {bankName || 'GIANTY'}
                 </div>
                 <div className='text-gray-500 text-xs font-mono'>
                   {accountNumber
@@ -256,7 +256,7 @@ export default function TransferWidgetComponent({
               <Check className='w-2.5 h-2.5 text-white' />
             </div>
             <span className='text-green-700 text-xs font-medium'>
-              Được xác thực bởi ABC Bank
+              Được xác thực bởi GIANTY
             </span>
           </div>
 
@@ -299,8 +299,8 @@ export default function TransferWidgetComponent({
         <div className='rounded-t-xl bg-amber-400 flex flex-col items-center py-4'>
           <div className='w-14 h-14 bg-white rounded-full flex items-center justify-center mb-2 overflow-hidden p-1'>
             <img
-              src='/logo/icon-pvcombank.png'
-              alt='ABC Bank Logo'
+              src='/logo/gianty-logo.png'
+              alt='GIANTY Logo'
               className='w-12 h-12 object-contain'
             />
           </div>
@@ -349,7 +349,7 @@ export default function TransferWidgetComponent({
                   getBankLogo(bankName)
                 )}
               </div>
-              {bankName || 'ABC Bank'}
+              {bankName || 'GIANTY'}
             </span>
           </div>
 

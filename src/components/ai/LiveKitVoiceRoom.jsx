@@ -1406,7 +1406,7 @@ function VoiceAssistantWidget({
           </div>
 
           <span className='text-sm font-medium text-gray-700'>
-            ABC Bank Assistant
+            GIANTY Assistant
           </span>
         </div>
 

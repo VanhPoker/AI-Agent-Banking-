@@ -127,7 +127,7 @@ const Layout = ({ children, currentPageName }) => {
         <header className='bg-card shadow-sm border-b border-border'>
           <div className='flex items-center justify-between px-4 py-3'>
           <div className='flex items-center gap-2'>
-              <h1 className='text-lg font-bold text-foreground'>ABC Bank</h1>
+              <h1 className='text-lg font-bold text-foreground'>GIANTY</h1>
             </div>
             <UserMenu />
           </div>
@@ -185,7 +185,7 @@ const Layout = ({ children, currentPageName }) => {
       <header className='bg-card shadow-sm border-b border-border'>
         <div className='flex items-center justify-between px-6 py-4'>
           <div className='flex items-center gap-3'>
-            <h1 className='text-2xl font-bold text-foreground'>ABC Bank</h1>
+            <h1 className='text-2xl font-bold text-foreground'>GIANTY</h1>
           </div>
           <div className='flex items-center space-x-4'>
             <UserMenu />
